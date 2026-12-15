@@ -228,6 +228,22 @@ body.light .settingtabs{background:#edf3f6}
 body.light .settingtabs button.active{background:#dcecf3;color:#214759}
 body.light .modal{background:rgba(22,38,50,.45)}
 
+
+.community-list{display:grid;gap:9px;max-width:920px}
+.community-list-row{display:flex;align-items:center;gap:14px;padding:13px;background:#1c2d3b;border:1px solid var(--line);border-radius:15px;min-width:0;transition:border-color .14s,background .14s}
+.community-list-row:hover{background:#203545;border-color:var(--line-strong)}
+.community-list-thumb{width:62px;height:62px;flex:none;border-radius:15px;overflow:hidden;background:#2b4a5e;display:grid;place-items:center;color:#e5f1f7;font-size:25px}
+.community-list-thumb img{width:100%;height:100%;object-fit:cover}
+.community-list-info{flex:1;min-width:0}
+.community-list-meta{display:flex;align-items:center;gap:8px}
+.community-access{font-size:10px;color:var(--subtle)}
+.community-list-title{display:block;font-size:14px;margin-top:4px}
+.community-list-info p{font-size:12px;color:var(--muted);line-height:1.4;margin:4px 0}
+.community-list-foot{font-size:10px;color:var(--subtle)}
+.community-list-actions{display:flex;align-items:center;gap:6px;flex:none}
+body.light .community-list-row{background:#fff}
+@media(max-width:650px){.community-list-row{align-items:flex-start;gap:10px;padding:10px}.community-list-thumb{width:48px;height:48px;border-radius:12px}.community-list-actions{flex-direction:column;align-items:stretch}.community-list-actions .btn{font-size:11px;padding:8px 9px}.community-list-info p{max-height:34px;overflow:hidden}}
+
 @media(max-width:900px){
  .app{padding:9px 9px 80px;gap:8px}
  .layout{grid-template-columns:minmax(0,1fr)}
@@ -510,9 +526,9 @@ function renderCommunities(){
 function drawCommunityList(filter='all'){
  const q=($('communitySearch')?.value||'').trim().toLowerCase();
  const list=myCommunities.filter(c=>(filter==='mine'?!!c.myRole:filter==='channels'?c.kind==='channel':filter==='groups'?c.kind==='group':true)&&(!q||(c.title+' '+(c.username||'')+' '+(c.description||'')).toLowerCase().includes(q)));
- $('communityContent').innerHTML=list.length?'<div class="community-grid">'+list.map(c=>{
-  const cover=c.banner_url?'<img src="'+esc(c.banner_url)+'" alt="">':'';
-  return '<article class="community-card"><div class="community-cover">'+cover+'</div><div class="community-row"><div class="community-avatar">'+avatar(c.avatar_url,c.title)+'</div><div style="min-width:0;flex:1"><span class="eyebrow">'+(c.kind==='channel'?'КАНАЛ':'ГРУППА')+' · '+(c.is_public?'ПУБЛИЧНОЕ':'ПРИВАТНОЕ')+'</span><b style="display:block;margin-top:4px">'+esc(c.title)+'</b></div><span class="small muted">'+(c.myRole==='owner'?'Владелец':c.myRole==='admin'?'Админ':c.myRole?'Участник':'')+'</span></div><p class="small muted" style="line-height:1.5;min-height:34px">'+esc(c.description||'Без описания')+'</p><div class="community-actions"><button class="btn primary" data-open-community="'+c.id+'">'+(c.myRole?'Открыть':'Подробнее')+'</button>'+(!c.myRole&&c.is_public?'<button class="btn" data-join-community="'+c.id+'">Вступить</button>':'')+'</div></article>';
+ $('communityContent').innerHTML=list.length?'<div class="community-list">'+list.map(c=>{
+  const cover=c.banner_url?'<img src="'+esc(c.banner_url)+'" alt="">':avatar(c.avatar_url,c.title);
+  return '<article class="community-list-row"><div class="community-list-thumb">'+cover+'</div><div class="community-list-info"><div class="community-list-meta"><span class="eyebrow">'+(c.kind==='channel'?'КАНАЛ':'ГРУППА')+'</span><span class="community-access">'+(c.is_public?'Публичное':'Приватное')+'</span></div><b class="community-list-title">'+esc(c.title)+'</b><p>'+esc(c.description||'Без описания')+'</p><div class="community-list-foot">'+(c.myRole==='owner'?'Владелец':c.myRole==='admin'?'Администратор':c.myRole?'Участник':'')+'</div></div><div class="community-list-actions"><button class="btn primary" data-open-community="'+c.id+'">'+(c.myRole?'Открыть':'Подробнее')+'</button>'+(!c.myRole&&c.is_public?'<button class="btn" data-join-community="'+c.id+'">Вступить</button>':'')+'</div></article>';
  }).join('')+'</div>':'<div class="card"><h3>Ничего не найдено</h3><p class="muted">Измени поиск или создай своё сообщество.</p><button class="btn primary" id="emptyCreate">＋ Создать сообщество</button></div>';
  $('communityContent').onclick=async e=>{const o=e.target.closest('[data-open-community]'),j=e.target.closest('[data-join-community]');if(o)openCommunity(o.dataset.openCommunity);if(j){const r=await sb.rpc('join_community',{p_community:j.dataset.joinCommunity});if(r.error)toast(r.error.message);else{toast('Ты вступил в сообщество');await loadCommunities();drawCommunityList(filter)}}};
  if($('emptyCreate'))$('emptyCreate').onclick=createCommunityDialog;
