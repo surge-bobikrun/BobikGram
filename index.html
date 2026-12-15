@@ -2788,7 +2788,7 @@ async function openCommunity(id){
   const vote=e.target.closest('[data-vote]');if(vote){const {error}=await sb.rpc('cast_community_vote',{p_poll:vote.dataset.poll,p_option:vote.dataset.vote});if(error)toast(error.message);else await openCommunity(id);return}
   const comments=e.target.closest('[data-comments]');if(comments){await openComments(id,Number(comments.dataset.comments));return}
   const postMenu=e.target.closest('[data-community-post-menu]');
-  if(postMenu){const m=communityPosts.find(x=>String(x.id)===String(postMenu.dataset.communityPostMenu));if(m)openCommunityMessageActions(m,c,admin);return}
+  if(postMenu){const m=communityPosts.find(x=>String(x.id)===String(postMenu.dataset.communityPostMenu));if(m)openCommunityMessageActions(m,c,admin,id);return}
   const react=e.target.closest('[data-post-react]');if(react){const m=communityPosts.find(x=>String(x.id)===String(react.dataset.postReact));if(!m)return;const r={...(m.reactions||{})},em=react.dataset.emoji;r[em]=Array.isArray(r[em])?[...r[em]]:[];r[em]=r[em].includes(user.id)?r[em].filter(x=>x!==user.id):[...r[em],user.id];const {error}=await sb.from('messages').update({reactions:r}).eq('id',m.id);if(error)toast(error.message);else await openCommunity(id);return}
   const act=e.target.closest('[data-community-act]');if(!act)return;
   const m=communityPosts.find(x=>String(x.id)===String(act.dataset.postId));if(!m)return;
@@ -2800,7 +2800,7 @@ async function openCommunity(id){
 }
 
 
-function openCommunityMessageActions(m,c,admin){
+function openCommunityMessageActions(m,c,admin,communityId){
  const mine=String(m.sender)===String(user.id);
  const emojis=QUICK_REACTIONS.map(x=>'<button type="button" class="message-action-emoji" data-community-menu-react="'+esc(x)+'">'+x+'</button>').join('');
  const extra=EXTRA_REACTIONS.map(x=>'<button type="button" class="message-action-emoji" data-community-menu-react="'+esc(x)+'">'+x+'</button>').join('');
@@ -2808,12 +2808,12 @@ function openCommunityMessageActions(m,c,admin){
  $('expandCommunityReactions').onclick=()=>{$('communityActionExtra').classList.toggle('open');$('expandCommunityReactions').textContent=$('communityActionExtra').classList.contains('open')?'Свернуть　⌃':'Ещё реакции　⌄'};
  $('modalContent').onclick=async e=>{
   const r=e.target.closest('[data-community-menu-react]');
-  if(r){closeModal();const reactions={...(m.reactions||{})},emoji=r.dataset.communityMenuReact,ids=Array.isArray(reactions[emoji])?[...reactions[emoji]]:[];reactions[emoji]=ids.includes(user.id)?ids.filter(x=>x!==user.id):[...ids,user.id];const {error}=await sb.from('messages').update({reactions}).eq('id',m.id);if(error)toast(error.message);else{m.reactions=reactions;openCommunity(id)}return}
+  if(r){closeModal();const reactions={...(m.reactions||{})},emoji=r.dataset.communityMenuReact,ids=Array.isArray(reactions[emoji])?[...reactions[emoji]]:[];reactions[emoji]=ids.includes(user.id)?ids.filter(x=>x!==user.id):[...ids,user.id];const {error}=await sb.from('messages').update({reactions}).eq('id',m.id);if(error)toast(error.message);else{m.reactions=reactions;openCommunity(communityId)}return}
   const b=e.target.closest('[data-community-menu-action]');if(!b)return;const action=b.dataset.communityMenuAction;closeModal();
   if(action==='copy'){try{await navigator.clipboard.writeText(m.body||m.file_url||'');toast('Скопировано')}catch(_){toast('Не удалось скопировать')}}
   if(action==='reply')toast('Ответы появятся после добавления связи reply_to в базе.');
   if(action==='edit'&&mine){const body=await openCustomText('Изменить публикацию','Обновлённый текст увидят участники.',m.body||'','Текст');if(body!==null){const {error}=await sb.from('messages').update({body}).eq('id',m.id);if(error)toast(error.message);else await openCommunity(id)}}
-  if(action==='delete'&&(mine||admin)){if(await openCustomConfirm('Удалить публикацию?','Она будет помечена как удалённая.','Удалить')){const {error}=await sb.from('messages').update({deleted:true}).eq('id',m.id);if(error)toast(error.message);else await openCommunity(id)}}
+  if(action==='delete'&&(mine||admin)){if(await openCustomConfirm('Удалить публикацию?','Она будет помечена как удалённая.','Удалить')){const {error}=await sb.from('messages').update({deleted:true}).eq('id',m.id);if(error)toast(error.message);else await openCommunity(communityId)}}
   if(action==='forward')toast('Пересылка публикаций будет добавлена в следующем обновлении.');
  };
 }
