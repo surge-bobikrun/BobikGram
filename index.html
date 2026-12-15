@@ -2913,8 +2913,8 @@ async function openCommunity(id){
 
 function openCommunityMessageActions(m,c,admin,communityId){
  const mine=String(m.sender)===String(user.id);
- const emojis=QUICK_REACTIONS.map(x=>'<button type="button" class="message-action-emoji" data-community-menu-react="'+esc(x)+'">'+x+'</button>').join('');
- const extra=EXTRA_REACTIONS.map(x=>'<button type="button" class="message-action-emoji" data-community-menu-react="'+esc(x)+'">'+x+'</button>').join('');
+ const emojis=c.reactions_enabled?QUICK_REACTIONS.map(x=>'<button type="button" class="message-action-emoji" data-community-menu-react="'+esc(x)+'">'+x+'</button>').join(''):'';
+ const extra=c.reactions_enabled?EXTRA_REACTIONS.map(x=>'<button type="button" class="message-action-emoji" data-community-menu-react="'+esc(x)+'">'+x+'</button>').join(''):'';
  openModal('<div class="message-action-dialog"><div class="message-action-reactions">'+emojis+'</div><button type="button" class="message-action-expand" id="expandCommunityReactions">Ещё реакции　⌄</button><div class="message-action-extra" id="communityActionExtra">'+extra+'</div><div class="message-action-list"><button data-community-menu-action="reply">↩　Ответить</button><button data-community-menu-action="copy">▣　Копировать</button><button data-community-menu-action="forward">➦　Переслать</button>'+(mine?'<button data-community-menu-action="edit">✎　Изменить</button>':'')+((mine||admin)?'<button class="danger" data-community-menu-action="delete">⌫　Удалить</button>':'')+'</div></div>');
  $('expandCommunityReactions').onclick=()=>{$('communityActionExtra').classList.toggle('open');$('expandCommunityReactions').textContent=$('communityActionExtra').classList.contains('open')?'Свернуть　⌃':'Ещё реакции　⌄'};
  $('modalContent').onclick=async e=>{
