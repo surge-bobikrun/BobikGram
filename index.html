@@ -1090,6 +1090,103 @@ body.light .nav button.active{color:#fff!important}
  .profile-editor-footer .btn{min-width:82px}
 }
 
+
+/* Conversation composer and media sheets */
+.legacy-emoji{display:none!important}
+.composer{display:flex;align-items:center;gap:9px}
+.composer-attach{width:38px;height:42px;display:grid;place-items:center;flex:none;color:var(--muted);border:0;background:transparent}
+.composer-attach svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.composebox{min-height:46px;align-items:center}
+.composebox textarea{max-height:140px;min-height:26px;font-size:14px;padding:7px 0}
+#sendBtn{width:43px;height:43px;min-width:43px;display:none;place-items:center;padding:0;border-radius:50%;font-size:19px;background:var(--accent-gradient);color:#fff;box-shadow:0 5px 16px var(--accent-glow);transition:transform .22s,opacity .18s}
+#sendBtn[data-empty="1"]{display:none!important}
+.voice-button{width:46px;height:46px;min-width:46px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--accent-gradient);color:#fff;box-shadow:0 5px 16px var(--accent-glow);transition:transform .2s,background .2s}
+.voice-button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.voice-button.recording{background:linear-gradient(135deg,#df6472,#b84258);animation:recordPulse 1.3s ease-in-out infinite}
+.voice-button.stopping{opacity:.65;animation:none}
+@keyframes recordPulse{50%{box-shadow:0 0 0 7px rgba(220,90,110,.14)}}
+.pinned-message{flex:none;min-height:54px;display:flex;align-items:center;gap:10px;padding:7px 13px;background:color-mix(in srgb,var(--surface-2) 90%,var(--accent) 10%);border-bottom:1px solid var(--line)}
+.pinned-message.hidden{display:none}
+.pin-mark{color:var(--accent);font-size:22px}
+.pin-copy{display:grid;gap:3px;min-width:0;flex:1}
+.pin-copy b{font-size:11px;color:var(--accent)}
+.pin-copy small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pin-jump,.pin-remove{border:0;background:transparent;color:var(--muted);padding:7px;font-size:18px}
+.bubblemenu{display:flex;opacity:0;pointer-events:none;position:absolute;z-index:2;right:8px;top:6px;gap:2px;transition:opacity .15s}
+.bubble:hover .bubblemenu,.bubble:focus-within .bubblemenu{opacity:1;pointer-events:auto}
+.bubblemenu button{border:0;border-radius:8px;background:rgba(12,25,36,.82);color:#dceaf2;padding:5px 7px;font-size:12px}
+.bubble{padding-top:28px}
+.direct-poll{min-width:min(250px,65vw);display:grid;gap:9px}
+.direct-poll-kicker{font-size:9px;color:var(--accent);letter-spacing:1px;font-weight:800}
+.direct-poll>b{font-size:14px}
+.direct-poll-option{position:relative;display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;background:rgba(7,22,33,.18);color:inherit;text-align:left;overflow:hidden}
+.direct-poll-option>span:first-child{font-size:12px}
+.direct-poll-option small{font-size:10px;color:var(--muted)}
+.poll-result{grid-column:1/-1;display:block;height:4px;background:rgba(128,154,171,.13);border-radius:4px;overflow:hidden}
+.poll-result i{display:block;height:100%;border-radius:4px;background:var(--accent-gradient)}
+.direct-poll-option.voted{border-color:var(--accent)}
+.direct-poll-foot{font-size:10px;color:var(--muted)}
+.contact-share{min-width:230px;display:flex;align-items:center;gap:10px}
+.contact-share-avatar{width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--surface-3);display:grid;place-items:center}
+.contact-share-avatar img{width:100%;height:100%;object-fit:cover}
+.contact-share>div:nth-child(2){display:grid;gap:3px;flex:1}
+.contact-share small{font-size:10px;color:var(--muted)}
+.contact-share button{border:0;border-radius:9px;padding:7px 10px;background:var(--accent-gradient);color:#fff;font-size:11px}
+.voice-message,.audio-message{display:flex;align-items:center;gap:10px;min-width:220px}
+.voice-message{flex-wrap:wrap}
+.voice-wave{color:var(--accent);letter-spacing:2px;font-size:16px}
+.voice-message audio{width:100%;max-width:280px;height:34px}
+.voice-message small{font-size:10px;color:var(--muted)}
+.audio-cover{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:var(--accent-gradient);color:white;font-size:22px}
+.audio-message>div{min-width:0;display:grid;gap:5px}
+.audio-message b{font-size:12px}.audio-message small{font-size:10px;color:var(--muted)}
+.audio-message audio{width:100%;max-width:230px;height:30px}
+.document-message{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;min-width:180px}
+.document-message>span:first-child{width:40px;height:44px;display:grid;place-items:center;border-radius:9px;background:var(--surface-3);font-size:22px;color:var(--accent)}
+.document-message>span:last-child{display:grid;gap:4px;min-width:0}
+.document-message b{font-size:12px;overflow-wrap:anywhere}.document-message small{font-size:10px;color:var(--muted)}
+.sticker-message{font-size:56px}
+.load-older{align-self:center;padding:8px 14px;border:1px solid var(--line);border-radius:18px;background:var(--surface-2);color:var(--muted);font-size:11px}
+.attachment-dialog{width:min(530px,calc(100vw - 26px));height:auto;max-height:85dvh;padding:18px!important;border-radius:20px!important}
+.attachment-sheet,.media-chooser,.camera-viewer{display:grid;gap:14px}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dialog-head h3{margin:4px 0 0;font-size:19px}
+.attachment-options{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.attachment-options button{display:grid;justify-items:center;gap:6px;padding:14px 6px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);color:var(--text)}
+.attachment-options button>span{width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--accent) 20%,var(--surface-3));color:var(--accent);font-size:21px}
+.attachment-options b{font-size:12px}.attachment-options small{font-size:9px;color:var(--muted)}
+.camera-launch-card,.media-gallery-action{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+.camera-launch-card>div,.media-gallery-action>span:nth-child(2){display:grid;gap:4px;flex:1}
+.camera-launch-card b,.media-gallery-action b{font-size:12px}
+.camera-launch-card small,.media-gallery-action small{font-size:10px;color:var(--muted)}
+.camera-launch-icon,.media-gallery-action>span:first-child{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--accent) 17%,var(--surface-3));color:var(--accent);font-size:23px}
+.camera-viewer{width:100%}
+.camera-dialog{width:min(620px,calc(100vw - 24px));padding:18px!important;border-radius:20px!important}
+.camera-stage{position:relative;overflow:hidden;min-height:240px;max-height:55dvh;display:grid;place-items:center;border-radius:15px;background:#0c1720}
+.camera-stage video{width:100%;max-height:55dvh;object-fit:contain}
+.camera-placeholder{position:absolute;inset:0;display:grid;place-items:center;padding:25px;text-align:center;color:#d7e6ef;font-size:13px}
+.camera-placeholder.hidden{display:none}
+.camera-actions{display:flex;justify-content:space-between;gap:10px}
+.contact-picker-results,.new-chat-results{max-height:52dvh;overflow:auto;display:grid;gap:3px;margin-top:10px}
+.contact-picker-results .person,.new-chat-person{width:100%;border:0;text-align:left;background:transparent}
+.custom-dialog{display:grid;gap:11px}
+.custom-dialog h3{margin:0}.custom-dialog p{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
+.custom-dialog .row{justify-content:flex-end}
+.custom-dialog-input{min-height:100px}
+@media(max-width:650px){
+ .composer{gap:5px;padding-left:8px;padding-right:8px}
+ .composer-attach{width:32px}
+ .voice-button{width:42px;height:42px;min-width:42px}
+ #sendBtn{width:40px;height:40px;min-width:40px}
+ .bubblemenu{opacity:1;pointer-events:auto}
+ .bubblemenu button{padding:4px 6px;font-size:11px}
+ .bubble{padding-top:28px}
+ .attachment-dialog,.camera-dialog{width:100%;border-radius:20px 20px 0 0!important}
+ .attachment-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .camera-actions .btn{flex:1}
+ .camera-stage{min-height:200px}
+}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
@@ -1127,7 +1224,16 @@ body.light .nav button.active{color:#fff!important}
  <div id="chatList" class="chatlist"></div>
  <div class="chat-section" id="peopleSection"><strong>Люди</strong><button id="discoverPeople" type="button">Все люди</button></div>
  <div id="suggestions" class="chatlist"></div>
-</aside><main class="panel chatview" id="main"><div id="welcome" class="empty"><div class="bigdog">🐶</div><h2>Твой BobikGram</h2><p class="muted">Выбери собеседника слева или найди нового. Здесь начнутся ваши разговоры.</p><button class="btn primary" id="discover">Найти людей</button></div><div id="chatScreen" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="chathead"><button class="iconbtn mobileBack" id="back">‹</button><div class="avatar" id="chatAvatar">🐶</div><div class="chatheadinfo"><strong id="chatTitle">Собеседник</strong><span id="chatStatus">BobikGram</span></div><button class="iconbtn" id="chatInfo">ⓘ</button></div><div class="messages wallpaper" id="messages"></div><div class="composer"><button class="attach" id="emojiBtn" title="Эмодзи">☺</button><div class="composebox"><button class="attach" id="attachBtn" title="Файл">＋</button><textarea id="messageInput" rows="1" placeholder="Сообщение…"></textarea></div><button class="btn primary" id="sendBtn">➤</button><input type="file" id="fileInput" hidden accept="image/*,video/*,audio/*,.pdf,.txt,.zip"></div></div></main></div>
+</aside><main class="panel chatview" id="main"><div id="welcome" class="empty"><div class="bigdog">🐶</div><h2>Твой BobikGram</h2><p class="muted">Выбери собеседника слева или найди нового. Здесь начнутся ваши разговоры.</p><button class="btn primary" id="discover">Найти людей</button></div><div id="chatScreen" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="chathead"><button class="iconbtn mobileBack" id="back">‹</button><div class="avatar" id="chatAvatar">🐶</div><div class="chatheadinfo"><strong id="chatTitle">Собеседник</strong><span id="chatStatus">BobikGram</span></div><button class="iconbtn" id="chatInfo">ⓘ</button></div><div class="pinned-message hidden" id="pinnedBar"></div><div class="messages wallpaper" id="messages"></div><div class="composer">
+ <button class="attach legacy-emoji" id="emojiBtn" type="button" tabindex="-1" aria-hidden="true">☺</button>
+ <button class="attach composer-attach" id="attachBtn" type="button" title="Вложения" aria-label="Вложения"><svg viewBox="0 0 24 24"><path d="m9 12.5 6.2-6.2a3.5 3.5 0 0 1 5 5L10 21.5a5.5 5.5 0 0 1-7.8-7.8L12.8 3.1"/></svg></button>
+ <div class="composebox"><textarea id="messageInput" rows="1" placeholder="Сообщение…"></textarea></div>
+ <button class="btn primary" id="sendBtn" data-empty="1" type="button" aria-label="Отправить">➤</button>
+ <button class="voice-button" id="voiceBtn" type="button" aria-label="Записать голосовое сообщение"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V22M9 22h6"/></svg></button>
+ <input type="file" id="fileInput" hidden multiple accept="image/*,video/*">
+ <input type="file" id="musicInput" hidden multiple accept="audio/*">
+ <input type="file" id="documentInput" hidden multiple>
+</div></div></main></div>
 <nav class="nav" aria-label="Основная навигация">
   <button class="active" data-tab="chats" aria-label="Чаты"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z"/><path d="M8 8h8M8 12h5"/></svg><span>Чаты</span></button>
   <button data-tab="communities" aria-label="Сообщества"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c.5-3.2 2.6-5 6-5s5.5 1.8 6 5M15 14c3.2-.3 5.2 1.4 6 4"/></svg><span>Сообщества</span></button>
@@ -1725,6 +1831,259 @@ async function editProfile(){
   finally{if($('saveProfile')){button.disabled=false;button.textContent='Сохранить'}}
  };
 }
+
+/* Conversation tools: calm composer, attachments, voice notes, pins, polls and contacts. */
+let recorderInstance=null,recorderStream=null,recorderChunks=[],recorderTarget=null;
+let cameraStream=null;
+function stopCameraStream(){if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}}
+const baseCloseModal=closeModal;
+closeModal=function(){stopCameraStream();$('modalContent')?.classList.remove('profile-editor-dialog','attachment-dialog','camera-dialog');baseCloseModal()};
+function updateComposerControls(){
+ const hasText=!!$('messageInput')?.value.trim();
+ const send=$('sendBtn'),voice=$('voiceBtn');
+ if(send){send.dataset.empty=hasText?'0':'1';send.style.display=hasText?'grid':'none'}
+ if(voice)voice.style.display=hasText?'none':'grid';
+}
+function renderPinnedMessage(containerId,key,rows){
+ const bar=$(containerId);if(!bar)return;
+ const pinnedId=settings.pinnedMessages?.[key];
+ const item=(rows||[]).find(m=>String(m.id)===String(pinnedId));
+ if(!item){bar.classList.add('hidden');bar.innerHTML='';return}
+ const text=item.deleted?'Сообщение удалено':(item.body||({image:'Фото',video:'Видео',audio:'Музыка',voice:'Голосовое сообщение',document:'Документ',poll:'Опрос',contact:'Контакт'}[item.kind]||'Сообщение'));
+ bar.innerHTML='<span class="pin-mark">⌁</span><span class="pin-copy"><b>Закреплено у тебя</b><small>'+esc(String(text).slice(0,100))+'</small></span><button class="pin-jump" type="button" data-jump-pin="'+esc(item.id)+'" aria-label="Перейти к сообщению">↓</button><button class="pin-remove" type="button" data-unpin-key="'+esc(key)+'" aria-label="Открепить">×</button>';
+ bar.classList.remove('hidden');
+}
+async function setPinnedMessage(key,id){
+ settings.pinnedMessages={...(settings.pinnedMessages||{})};
+ if(id===null||id===undefined)delete settings.pinnedMessages[key];else settings.pinnedMessages[key]=String(id);
+ const ok=await saveSettings();if(!ok)toast('Не удалось сохранить закрепление');
+}
+function renderDirectPoll(m){
+ let payload={};try{payload=JSON.parse(m.body||'{}')}catch(_){}
+ const options=Array.isArray(payload.options)?payload.options:[];
+ const votes=m.reactions||{};
+ const total=options.reduce((n,_,i)=>n+(votes['opt'+i]||[]).length,0);
+ return '<div class="direct-poll"><div class="direct-poll-kicker">ОПРОС</div><b>'+esc(payload.question||'Опрос')+'</b>'+
+  options.map((o,i)=>{const voters=votes['opt'+i]||[],pct=total?Math.round(voters.length/total*100):0;return '<button type="button" class="direct-poll-option '+(voters.includes(user.id)?'voted':'')+'" data-direct-poll="'+m.id+'" data-option="'+i+'"><span>'+esc(o)+'</span><span class="poll-result"><i style="width:'+pct+'%"></i></span><small>'+voters.length+' · '+pct+'%</small></button>'}).join('')+
+  '<div class="direct-poll-foot">'+total+' голосов · '+(payload.multiple?'можно выбрать несколько':'один вариант')+'</div></div>';
+}
+function renderBody(m){
+ if(m.kind==='poll')return renderDirectPoll(m);
+ if(m.kind==='contact'){let p={};try{p=JSON.parse(m.body||'{}')}catch(_){}return '<div class="contact-share"><div class="contact-share-avatar">'+(p.avatar?'<img src="'+esc(p.avatar)+'" alt="">':'🐶')+'</div><div><b>'+esc(p.name||'Контакт')+'</b><small>@'+esc(p.username||'')+'</small></div><button type="button" data-open-contact="'+esc(p.id||'')+'">Открыть</button></div>'}
+ if(m.kind==='music')return '<div class="audio-message"><span class="audio-cover">♫</span><div><b>'+esc(m.file_name||'Аудио')+'</b><small>Музыка</small><audio src="'+esc(m.file_url)+'" controls preload="metadata"></audio></div></div>';
+ if(m.kind==='image'||m.kind==='gif')return '<img src="'+esc(m.file_url)+'" alt="Изображение">'+(m.body?'<div class="body">'+esc(m.body)+'</div>':'');
+ if(m.kind==='video'||m.kind==='circle')return '<video src="'+esc(m.file_url)+'" controls playsinline preload="metadata"></video>'+(m.body?'<div class="body">'+esc(m.body)+'</div>':'');
+ if(m.kind==='audio'||m.kind==='voice')return '<div class="voice-message"><span class="voice-wave">▂▅▃▇▅▂▆▃</span><audio src="'+esc(m.file_url)+'" controls preload="metadata"></audio><small>'+(m.kind==='voice'?'Голосовое сообщение':'Аудио')+'</small></div>';
+ if(m.kind==='document')return '<a class="document-message" href="'+esc(m.file_url)+'" target="_blank" rel="noopener"><span>▤</span><span><b>'+esc(m.file_name||'Документ')+'</b><small>Открыть файл</small></span></a>';
+ if(m.kind==='sticker')return '<div class="sticker-message">'+esc(m.body||'🐶')+'</div>';
+ return '<div class="body">'+esc(m.body||'')+'</div>';
+}
+function renderMessages(){
+ const box=$('messages');if(!box)return;
+ box.dataset.wallpaper=settings.wallpaper||'bobik-night';
+ const key=current?.id;
+ renderPinnedMessage('pinnedBar',String(key||''),messages);
+ box.innerHTML=(hasMoreMessages?'<button class="load-older" id="loadOlderMessages" type="button">Загрузить предыдущие сообщения</button>':'')+
+ messages.map(m=>{
+  const mine=String(m.sender)===String(user.id),content=m.deleted?'<span class="muted">Сообщение удалено</span>':renderBody(m),reactions=m.reactions||{};
+  const activePin=String(settings.pinnedMessages?.[String(key)]||'')===String(m.id);
+  return '<article class="bubble '+(mine?'mine ':'')+(m.deleted?'deleted':'')+'" data-id="'+esc(m.id)+'">'+
+   '<div class="bubblemenu"><button type="button" data-act="pin" title="'+(activePin?'Открепить':'Закрепить у себя')+'">'+(activePin?'⌑':'⌁')+'</button>'+
+   (mine?'<button type="button" data-act="edit" title="Изменить">✎</button><button type="button" data-act="delete" title="Удалить">×</button>':'')+
+   '<button type="button" data-act="react" title="Реакция">☺</button><button type="button" data-act="copy" title="Копировать">⧉</button><button type="button" data-act="forward" title="Переслать">↗</button></div>'+
+   content+'<div class="meta"><span>'+time(m.created_at)+'</span>'+(mine?'<span class="ticks">'+(m.read_at?'✓✓':'✓')+'</span>':'')+(m.edited_at?'<span>изм.</span>':'')+'</div>'+
+   '<div class="reactions">'+Object.entries(reactions).filter(([k,v])=>Array.isArray(v)&&v.length).map(([k,v])=>'<button class="reaction" type="button" data-react="'+esc(k)+'">'+esc(k)+' '+v.length+'</button>').join('')+'</div></article>';
+ }).join('');
+ box.scrollTop=box.scrollHeight;
+ updateComposerControls();
+}
+function openCustomConfirm(title,description,yes='Продолжить'){
+ return new Promise(resolve=>{
+  openModal('<div class="custom-dialog"><div class="dialog-symbol">?</div><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><div class="row"><button type="button" class="btn" id="customCancel">Отмена</button><button type="button" class="btn danger" id="customConfirm">'+esc(yes)+'</button></div></div>');
+  $('customCancel').onclick=()=>{closeModal();resolve(false)};
+  $('customConfirm').onclick=()=>{closeModal();resolve(true)};
+ });
+}
+function openCustomText(title,description,value='',placeholder='Текст'){
+ return new Promise(resolve=>{
+  openModal('<div class="custom-dialog"><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><textarea class="field custom-dialog-input" id="customTextValue" placeholder="'+esc(placeholder)+'">'+esc(value)+'</textarea><div class="row"><button type="button" class="btn" id="customTextCancel">Отмена</button><button type="button" class="btn primary" id="customTextSave">Готово</button></div></div>');
+  $('customTextCancel').onclick=()=>{closeModal();resolve(null)};
+  $('customTextSave').onclick=()=>{const v=$('customTextValue').value;closeModal();resolve(v)};
+ });
+}
+function openAttachmentMenu(context='chat'){
+ const community=context==='community',kind=community?'community':'chat';
+ openModal('<div class="attachment-sheet"><div class="dialog-head"><div><span class="eyebrow">ПРИКРЕПИТЬ</span><h3>Что отправим?</h3></div><button class="iconbtn" id="attachmentClose" aria-label="Закрыть">×</button></div>'+
+ '<div class="attachment-options">'+
+ '<button type="button" data-attachment="media"><span>▧</span><b>Медиа</b><small>Фото и видео</small></button>'+
+ '<button type="button" data-attachment="music"><span>♫</span><b>Музыка</b><small>Аудиофайл</small></button>'+
+ '<button type="button" data-attachment="poll"><span>▥</span><b>Опрос</b><small>Голосование</small></button>'+
+ '<button type="button" data-attachment="document"><span>▤</span><b>Документ</b><small>Файлы</small></button>'+
+ '<button type="button" data-attachment="person"><span>♙</span><b>Человек</b><small>Поделиться контактом</small></button></div></div>');
+ $('modalContent').classList.add('attachment-dialog');
+ $('attachmentClose').onclick=closeModal;
+ $('modalContent').querySelectorAll('[data-attachment]').forEach(btn=>btn.onclick=()=>{
+  const key=btn.dataset.attachment;closeModal();
+  if(key==='media')openMediaChooser(kind);
+  else if(key==='music')$(community?'communityMusicInput':'musicInput')?.click();
+  else if(key==='document')$(community?'communityDocumentInput':'documentInput')?.click();
+  else if(key==='poll'){if(community)createCommunityPoll(activeCommunity.id);else createDirectPoll()}
+  else if(key==='person')openContactPicker();
+ });
+}
+function openMediaChooser(context='chat'){
+ const community=context==='community';
+ openModal('<div class="media-chooser"><div class="dialog-head"><div><span class="eyebrow">МЕДИА</span><h3>Фото и видео</h3></div><button class="iconbtn" id="mediaChooserClose" aria-label="Закрыть">×</button></div>'+
+ '<div class="camera-launch-card"><span class="camera-launch-icon">◉</span><div><b>Сделать снимок</b><small>Откроется камера с предпросмотром</small></div><button type="button" class="btn primary" id="cameraLaunch">Камера</button></div>'+
+ '<button class="media-gallery-action" type="button" id="galleryLaunch"><span>▧</span><span><b>Выбрать из галереи</b><small>Можно выбрать несколько файлов</small></span><span>›</span></button></div>');
+ $('mediaChooserClose').onclick=closeModal;
+ $('galleryLaunch').onclick=()=>{closeModal();$(community?'communityFile':'fileInput')?.click()};
+ $('cameraLaunch').onclick=()=>openCameraCapture(context);
+}
+async function openCameraCapture(context='chat'){
+ const community=context==='community';
+ openModal('<div class="camera-viewer"><div class="dialog-head"><div><span class="eyebrow">КАМЕРА</span><h3>Новый снимок</h3></div><button class="iconbtn" id="cameraClose" aria-label="Закрыть">×</button></div><div class="camera-stage"><video id="cameraVideo" autoplay playsinline muted></video><div class="camera-placeholder" id="cameraPlaceholder">Камера готовится…</div></div><div class="camera-actions"><button type="button" class="btn" id="cameraFlip">Переключить камеру</button><button type="button" class="btn primary" id="cameraCapture">Снять фото</button></div></div>');
+ $('modalContent').classList.add('camera-dialog');
+ let facing='environment';
+ const stop=()=>{stopCameraStream();};
+ $('cameraClose').onclick=()=>{stop();closeModal()};
+ async function start(){
+  stop();$('cameraPlaceholder').textContent='Запрашиваем доступ к камере…';
+  try{
+   if(!navigator.mediaDevices?.getUserMedia)throw new Error('Браузер не поддерживает доступ к камере.');
+   cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:1280}},audio:false});
+   const video=$('cameraVideo');video.srcObject=cameraStream;await video.play();$('cameraPlaceholder').classList.add('hidden');
+  }catch(e){$('cameraPlaceholder').classList.remove('hidden');$('cameraPlaceholder').textContent=e.name==='NotAllowedError'?'Разреши доступ к камере в настройках браузера.':e.message||'Не удалось открыть камеру.'}
+ }
+ $('cameraFlip').onclick=()=>{facing=facing==='environment'?'user':'environment';start()};
+ $('cameraCapture').onclick=async()=>{
+  const video=$('cameraVideo');if(!video.videoWidth||!video.videoHeight){toast('Камера ещё не готова');return}
+  const canvas=document.createElement('canvas');canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));if(!blob){toast('Не удалось сделать снимок');return}
+  const file=new File([blob],'bobikgram-camera-'+Date.now()+'.jpg',{type:'image/jpeg'});stop();closeModal();
+  if(community)await sendCommunityFile(file,activeCommunity.id);else await sendDirectFile(file,'image');
+ };
+ $('cameraClose').onclick=()=>{stop();closeModal()};
+ await start();
+}
+function openContactPicker(){
+ const render=q=>{
+  const list=people.filter(p=>(p.name+' '+p.username).toLowerCase().includes((q||'').toLowerCase())).slice(0,50);
+  $('contactPickerResults').innerHTML=list.map(p=>'<button class="person" type="button" data-share-contact="'+p.id+'"><span class="avatar">'+avatar(p.avatar_url,p.name)+'</span><span class="grow"><b>'+esc(p.name)+' '+esc(p.badge||'')+'</b><small class="muted">@'+esc(p.username)+'</small></span><span>＋</span></button>').join('')||'<div class="editor-empty">Контакты не найдены.</div>';
+ };
+ openModal('<div class="dialog-head"><div><span class="eyebrow">КОНТАКТЫ</span><h3>Поделиться человеком</h3></div><button class="iconbtn" id="contactPickerClose">×</button></div><input class="field" id="contactPickerSearch" placeholder="Поиск по имени"><div class="contact-picker-results" id="contactPickerResults"></div>');
+ $('contactPickerClose').onclick=closeModal;$('contactPickerSearch').oninput=e=>render(e.target.value);
+ $('contactPickerResults').onclick=e=>{const b=e.target.closest('[data-share-contact]');if(!b)return;const p=people.find(x=>String(x.id)===String(b.dataset.shareContact));if(!p)return;closeModal();sendMessage(JSON.stringify({id:p.id,name:p.name,username:p.username,avatar:p.avatar_url}),'contact')};
+ render('');
+}
+function createDirectPoll(){
+ openModal('<div class="dialog-head"><div><span class="eyebrow">ГОЛОСОВАНИЕ</span><h3>Новый опрос</h3></div><button class="iconbtn" id="directPollClose">×</button></div><div class="stack"><label class="editor-field"><span>Вопрос</span><input class="field" id="directPollQuestion" maxlength="240" placeholder="Что спросим?"></label><label class="editor-field"><span>Варианты — каждый с новой строки</span><textarea class="field" id="directPollOptions" rows="4" placeholder="Первый вариант&#10;Второй вариант"></textarea></label><label class="custom-check"><input type="checkbox" id="directPollMulti"> <span>Можно выбрать несколько вариантов</span></label><button class="btn primary" id="directPollCreate">Создать опрос</button></div>');
+ $('directPollClose').onclick=closeModal;
+ $('directPollCreate').onclick=async()=>{
+  const question=$('directPollQuestion').value.trim(),options=[...new Set($('directPollOptions').value.split('\n').map(x=>x.trim()).filter(Boolean))];
+  if(question.length<2||options.length<2||options.length>10||options.some(x=>x.length>80)){toast('Нужен вопрос и от 2 до 10 коротких вариантов.');return}
+  const {error}=await sb.from('messages').insert({conversation_id:current.id,sender:user.id,body:JSON.stringify({question,options,multiple:$('directPollMulti').checked}),kind:'poll',reactions:{}});
+  if(error){toast(error.message);return}closeModal();await loadConversations();await loadMessages();
+ };
+}
+async function voteDirectPoll(messageId,option){
+ const m=messages.find(x=>String(x.id)===String(messageId));if(!m)return;
+ let payload={};try{payload=JSON.parse(m.body||'{}')}catch(_){}
+ const votes={...(m.reactions||{})},key='opt'+option;
+ for(let i=0;i<(payload.options||[]).length;i++){
+  const k='opt'+i;votes[k]=Array.isArray(votes[k])?[...votes[k]]:[];
+  if(!payload.multiple&&k!==key)votes[k]=votes[k].filter(id=>String(id)!==String(user.id));
+ }
+ votes[key]=votes[key]||[];
+ votes[key]=votes[key].includes(user.id)?votes[key].filter(id=>id!==user.id):[...votes[key],user.id];
+ const {error}=await sb.from('messages').update({reactions:votes}).eq('id',messageId);
+ if(error)toast(error.message);else await loadMessages();
+}
+async function sendDirectFile(file,forcedKind=null){
+ const target=current;if(!target||!file)return;
+ const clean=file.name.replace(/[\/\\]/g,'_').slice(0,120),path=target.id+'/'+user.id+'/'+crypto.randomUUID()+'-'+clean;
+ try{
+  const {error}=await sb.storage.from('chat-media').upload(path,file,{contentType:file.type||'application/octet-stream'});if(error)throw error;
+  const {data,error:signedError}=await sb.storage.from('chat-media').createSignedUrl(path,604800);if(signedError||!data?.signedUrl)throw signedError||new Error('Не удалось подготовить ссылку.');
+  if(current?.id!==target.id){await sb.storage.from('chat-media').remove([path]);toast('Чат уже закрыт.');return}
+  const kind=forcedKind||(file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'document');
+  await sendMessage('',kind,{url:data.signedUrl,name:file.name,type:file.type,size:file.size});
+ }catch(e){toast('Не удалось отправить файл: '+(e.message||e))}
+}
+async function sendCommunityFile(file,communityId){
+ if(!file||!communityId)return;
+ const clean=file.name.replace(/[\/\\]/g,'_').slice(0,120),path=communityId+'/'+user.id+'/'+crypto.randomUUID()+'-'+clean;
+ try{
+  const {error}=await sb.storage.from('community-media').upload(path,file,{contentType:file.type||'application/octet-stream'});if(error)throw error;
+  const {data,error:signedError}=await sb.storage.from('community-media').createSignedUrl(path,604800);if(signedError||!data?.signedUrl)throw signedError||new Error('Не удалось подготовить ссылку.');
+  const c=activeCommunity;if(!c||String(c.id)!==String(communityId)){await sb.storage.from('community-media').remove([path]);toast('Сообщество уже закрыто.');return}
+  const kind=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'document';
+  const {error:insertError}=await sb.from('messages').insert({community_id:communityId,sender:user.id,body:'',kind,file_url:data.signedUrl,file_name:file.name,file_mime:file.type,file_size:file.size,author_mode:c.kind==='channel'?'community':'user'});
+  if(insertError)throw insertError;await openCommunity(communityId);
+ }catch(e){toast('Не удалось отправить файл: '+(e.message||e))}
+}
+async function sendCommunityText(){
+ const c=activeCommunity,input=$('communityComposer');if(!c||!input)return;
+ const body=input.value.trim();if(!body)return;
+ const {error}=await sb.from('messages').insert({community_id:c.id,sender:user.id,body,kind:'text',author_mode:c.kind==='channel'?'community':'user'});
+ if(error)toast(error.message);else await openCommunity(c.id);
+}
+async function toggleVoiceRecording(context='chat'){
+ const btn=context==='chat'?$('voiceBtn'):$('communityVoiceBtn');
+ if(recorderInstance&&recorderInstance.state==='recording'){
+  btn?.classList.add('stopping');btn&&(btn.textContent='Сохраняем…');recorderInstance.stop();return;
+ }
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){toast('Запись голосовых сообщений не поддерживается этим браузером.');return}
+ const target=context==='chat'?{type:'chat',id:current?.id}:{type:'community',id:activeCommunity?.id};
+ if(!target.id){toast('Сначала открой чат.');return}
+ try{
+  recorderStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  recorderChunks=[];
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported?.(x));
+  recorderInstance=mime?new MediaRecorder(recorderStream,{mimeType:mime}):new MediaRecorder(recorderStream);
+  recorderTarget=target;
+  recorderInstance.ondataavailable=e=>{if(e.data?.size)recorderChunks.push(e.data)};
+  recorderInstance.onstop=async()=>{
+   const blob=new Blob(recorderChunks,{type:recorderInstance?.mimeType||'audio/webm'});
+   const ext=blob.type.includes('mp4')?'m4a':'webm',file=new File([blob],'voice-'+Date.now()+'.'+ext,{type:blob.type||'audio/webm'});
+   recorderStream?.getTracks().forEach(t=>t.stop());recorderStream=null;
+   const to=recorderTarget;recorderInstance=null;recorderTarget=null;recorderChunks=[];
+   if(btn){btn.classList.remove('recording','stopping');btn.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V22M9 22h6"/></svg>';btn.setAttribute('aria-label','Записать голосовое сообщение')}
+   if(file.size<900){toast('Запись слишком короткая.');return}
+   if(to?.type==='chat'&&String(current?.id)===String(to.id))await sendDirectFile(file,'voice');
+   else if(to?.type==='community'&&String(activeCommunity?.id)===String(to.id))await sendCommunityFile(file,to.id);
+  };
+  recorderInstance.start();btn?.classList.add('recording');if(btn){btn.textContent='■';btn.setAttribute('aria-label','Остановить запись')}
+  toast('Запись началась. Нажми ещё раз, чтобы отправить.');
+ }catch(e){recorderStream?.getTracks().forEach(t=>t.stop());recorderStream=null;recorderInstance=null;toast(e.name==='NotAllowedError'?'Разреши доступ к микрофону.':'Не удалось начать запись: '+(e.message||e))}
+}
+$('attachBtn').onclick=()=>openAttachmentMenu('chat');
+$('sendBtn').onclick=()=>{const v=$('messageInput').value.trim();if(v)sendMessage(v)};
+$('voiceBtn').onclick=()=>toggleVoiceRecording('chat');
+$('messageInput').oninput=updateComposerControls;
+$('fileInput').onchange=async()=>{const files=[...($('fileInput').files||[])];for(const f of files)await sendDirectFile(f);$('fileInput').value=''};
+$('musicInput').onchange=async()=>{const files=[...($('musicInput').files||[])];for(const f of files)await sendDirectFile(f,'music');$('musicInput').value=''};
+$('documentInput').onchange=async()=>{const files=[...($('documentInput').files||[])];for(const f of files)await sendDirectFile(f,'document');$('documentInput').value=''};
+$('emojiBtn').style.display='none';
+$('messages').onclick=async e=>{
+ if(e.target.closest('#loadOlderMessages')){await loadOlderMessages();return}
+ const jump=e.target.closest('[data-jump-pin]');if(jump){document.querySelector('[data-id="'+jump.dataset.jumpPin+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
+ const unpin=e.target.closest('[data-unpin-key]');if(unpin){await setPinnedMessage(unpin.dataset.unpinKey,null);renderMessages();return}
+ const poll=e.target.closest('[data-direct-poll]');if(poll){await voteDirectPoll(poll.dataset.directPoll,Number(poll.dataset.option));return}
+ const contact=e.target.closest('[data-open-contact]');if(contact){const p=people.find(x=>String(x.id)===String(contact.dataset.openContact));if(p){const c=conversations.find(x=>String(x.person.id)===String(p.id));if(c)openChat(c);else startChat(p.id)}return}
+ const art=e.target.closest('.bubble');if(!art)return;
+ const m=messages.find(x=>String(x.id)===String(art.dataset.id));if(!m)return;
+ const react=e.target.closest('[data-react]');if(react){await toggleReaction(m,react.dataset.react);return}
+ const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
+ if(act==='copy'){try{await navigator.clipboard.writeText(m.body||m.file_url||'');toast('Скопировано')}catch(_){toast('Не удалось скопировать')}}
+ if(act==='pin'){const key=String(current.id),val=String(settings.pinnedMessages?.[key]||'')===String(m.id)?null:m.id;await setPinnedMessage(key,val);renderMessages()}
+ if(act==='delete'){if(await openCustomConfirm('Удалить сообщение?','Это сообщение будет помечено как удалённое.','Удалить')){const {error}=await sb.from('messages').update({deleted:true}).eq('id',m.id);if(error)toast(error.message);else await loadMessages()}}
+ if(act==='edit'){const body=await openCustomText('Изменить сообщение','Текст обновится у всех участников.',m.body||'','Сообщение');if(body!==null){const {error}=await sb.from('messages').update({body}).eq('id',m.id);if(error)toast(error.message);else await loadMessages()}}
+ if(act==='react'){await toggleReaction(m,'❤️')}
+ if(act==='forward'){const target=conversations.find(x=>String(x.id)!==String(current.id));if(!target){toast('Сначала создай ещё один чат');return}const {error}=await sb.from('messages').insert({conversation_id:target.id,sender:user.id,body:m.body,kind:m.kind,file_url:m.file_url,file_name:m.file_name,forwarded_from:m.id});if(error)toast(error.message);else toast('Переслано в '+target.person.name)}
+};
+updateComposerControls();
+
 /* Search opens from the BobikGram mark and uses the whole title bar. */
 function setHeaderSearch(open){
  const top=$('appTop');if(!top)return;
