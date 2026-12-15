@@ -28,7 +28,7 @@ body.light .nav{background:rgba(245,249,252,.85)}
  .app{padding:9px 9px 86px;gap:9px}.top{padding:2px 3px 4px}.brand{font-size:18px}.brand .dog{width:34px;height:34px}.profile-shortcut{padding:3px 8px 3px 4px}.top-avatar{width:32px;height:32px}.profile-shortcut-copy b{font-size:11px}.profile-shortcut-copy small{display:none}.layout{grid-template-columns:1fr;gap:9px}.sidebar{border-radius:20px}.sidehead{padding:16px 14px 12px}.chatlist{max-height:calc(100dvh - 260px)}.nav{position:fixed;z-index:12;left:50%;bottom:calc(9px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;width:auto;min-width:236px;justify-content:space-around;padding:7px 9px;border-radius:20px}.nav button{width:47px;height:44px}.screen{padding:18px 14px calc(94px + env(safe-area-inset-bottom));border-radius:20px}.layout.inchat .sidebar{display:none}.layout.inchat .chatview{display:flex}.chatview{border-radius:20px}.composer{padding-bottom:calc(12px + env(safe-area-inset-bottom))}.toast{bottom:calc(80px + env(safe-area-inset-bottom))}.authwrap{padding:18px}.auth-shell{gap:18px}.authcard{padding:25px 21px;border-radius:23px}.authcard h1{font-size:26px}.profile-setup-modal{padding:0;align-items:stretch}.profile-setup-modal .modalbox{width:100%;height:100%;max-height:100dvh;border-radius:0;border:0;padding:calc(25px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));overflow:auto}.setup-head h2{font-size:24px}.setup-avatar-preview{width:70px;height:70px}}
 @media(min-width:801px){.nav{position:relative}.app{min-height:100dvh}.chatlist{max-height:none}}
 
-</style></head>
+\n/* Reliable Google sign-in hit target and OAuth cancel recovery */\n#auth{position:relative;z-index:1;pointer-events:auto}#auth .auth-shell,#auth .authcard,#auth .auth-form{position:relative;z-index:2;pointer-events:auto}#googleSignIn{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation}#googleSignIn:disabled{opacity:.72;cursor:wait}\n</style></head>
 <body>
 <div id="auth" class="authwrap">
   <div class="auth-shell">
@@ -66,17 +66,38 @@ function avatar(url,name){if(url&&url!=='builtin:dog')return `<img src="${esc(ur
 function setAvatar(el,url,name){el.innerHTML=avatar(url,name)}
 function showAuth(){ $('auth').classList.remove('hidden');$('app').classList.add('hidden') }
 function showApp(){ $('auth').classList.add('hidden');$('app').classList.remove('hidden') }
+let googleRedirectPending=false;
 async function startGoogleSignIn(){
- const b=$('googleSignIn');if(b)b.disabled=true;$('authStatus').textContent='Переходим к Google…';
- try{const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});if(error)throw error}
- catch(e){$('authStatus').textContent=e?.message||'Не удалось начать вход через Google.';if(b)b.disabled=false}
+ const b=$('googleSignIn');if(googleRedirectPending)return;
+ googleRedirectPending=true;
+ if(b){b.disabled=true;b.setAttribute('aria-busy','true')}
+ $('authStatus').textContent='Открываем выбор Google-аккаунта…';
+ try{
+  const {data,error}=await sb.auth.signInWithOAuth({
+   provider:'google',
+   options:{
+    redirectTo:location.origin+location.pathname,
+    queryParams:{prompt:'select_account'},
+    skipBrowserRedirect:true
+   }
+  });
+  if(error)throw error;
+  if(!data?.url)throw new Error('Supabase не вернул ссылку Google OAuth.');
+  window.location.assign(data.url);
+ }catch(e){
+  googleRedirectPending=false;
+  if(b){b.disabled=false;b.removeAttribute('aria-busy')}
+  $('authStatus').textContent=e?.message||'Не удалось открыть Google. Попробуй ещё раз.';
+ }
 }
 function renderAuthForm(){
  $('authTitle').textContent='Войди в BobikGram';
  $('authForm').innerHTML=`<button id="googleSignIn" class="btn primary auth-submit google-auth" type="button"><span class="google-g">G</span> Продолжить с Google</button>`;
  $('authSwitch').classList.remove('hidden');
  $('authSwitch').textContent='После входа останется придумать имя и юзернейм.';
- $('googleSignIn').onclick=startGoogleSignIn;
+ const b=$('googleSignIn');
+ b.disabled=false;
+ b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();startGoogleSignIn()});
 }
 renderAuthForm();
 $('logout').onclick=async()=>{await sb.auth.signOut();user=null;profile=null;showAuth();renderAuthForm()};
@@ -176,5 +197,38 @@ function createCommunityPoll(id){openModal(`<h3>Создать опрос</h3><d
 async function openComments(id,post){let {data,error}=await sb.from('community_comments').select('*').eq('community_id',id).eq('post_id',post).order('created_at');if(error){toast(error.message);return}openModal(`<h3>Комментарии</h3><div style="max-height:260px;overflow:auto">${(data||[]).map(c=>`<div class="community-post">${esc(c.body)}<div class="small muted">${time(c.created_at)}</div></div>`).join('')||'<p class="muted">Комментариев пока нет.</p>'}</div><textarea class="field" id="commentText" placeholder="Написать комментарий…"></textarea><button class="btn primary" id="sendComment">Отправить</button>`);$('sendComment').onclick=async()=>{let body=$('commentText').value.trim();if(!body)return;let {error}=await sb.from('community_comments').insert({community_id:id,post_id:post,sender:user.id,body});if(error)toast(error.message);else openComments(id,post)}}
 function manageCommunityDialog(c,members){openModal(`<h3>Управление: ${esc(c.title)}</h3><div class="stack"><label><input type="checkbox" id="commPublic" ${c.is_public?'checked':''}> Публичное сообщество</label>${c.kind==='channel'?`<label><input type="checkbox" id="commReactions" ${c.reactions_enabled?'checked':''}> Разрешить реакции</label><label><input type="checkbox" id="commComments" ${c.comments_enabled?'checked':''}> Разрешить комментарии</label><label class="label">Разрешённые реакции (через пробел)</label><input class="field" id="commAllowed" value="${esc((c.allowed_reactions||[]).join(' '))}">`:''}<label class="label">Описание</label><textarea class="field" id="commDesc">${esc(c.description||'')}</textarea><button class="btn primary" id="saveCommunity">Сохранить настройки</button><h4>Участники и модерация</h4>${members.map(m=>`<div class="row between"><span class="small">${m.user_id===user.id?'Вы':m.user_id.slice(0,8)+'…'} · ${m.role}</span><div class="row"><button class="btn" data-mute="${m.user_id}">Мут</button><button class="btn" data-admin="${m.user_id}">Админ</button><button class="btn" data-ban="${m.user_id}">Блок</button></div></div>`).join('')}</div>`);$('saveCommunity').onclick=async()=>{let patch={is_public:$('commPublic').checked,description:$('commDesc').value};if(c.kind==='channel'){patch.reactions_enabled=$('commReactions').checked;patch.comments_enabled=$('commComments').checked;patch.allowed_reactions=$('commAllowed').value.split(/\s+/).filter(Boolean)}let {error}=await sb.from('communities').update(patch).eq('id',c.id);if(error)toast(error.message);else{closeModal();openCommunity(c.id)}};$('modalContent').onclick=async e=>{let m=e.target.closest('[data-mute],[data-admin],[data-ban]');if(!m)return;let uid=m.dataset.mute||m.dataset.admin||m.dataset.ban,role=m.dataset.admin?'admin':'member',muted=m.dataset.mute?new Date(Date.now()+3600000).toISOString():null,banned=!!m.dataset.ban;let {error}=await sb.rpc('set_community_member',{p_community:c.id,p_user:uid,p_role:role,p_muted_until:muted,p_banned:banned});if(error)toast(error.message);else{toast('Настройки участника обновлены');closeModal();openCommunity(c.id)}}}
 
-(async()=>{try{const {data:{session},error}=await sb.auth.getSession();if(error)throw error;if(session?.user){await boot(session.user)}else{showAuth();renderAuthForm()}}catch(e){console.error('Session restore:',e);showAuth();renderAuthForm();$('authStatus').textContent='Не удалось восстановить вход. Попробуй снова через Google.'}sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session?.user&&(!user||user.id!==session.user.id)){Promise.resolve().then(()=>boot(session.user))}if(event==='SIGNED_OUT'){user=null;profile=null;showAuth();renderAuthForm()}})})();
+(async()=>{
+ try{
+  const params=new URLSearchParams(location.search);
+  const oauthError=params.get('error')||params.get('error_code');
+  if(oauthError){
+   const wasCancel=['access_denied','user_cancelled','user_canceled'].includes(oauthError.toLowerCase());
+   history.replaceState({},'',location.pathname);
+   showAuth();renderAuthForm();
+   $('authStatus').textContent=wasCancel?'Вход отменён. Выбери Google-аккаунт ещё раз.':'Не удалось войти через Google. Выбери аккаунт и попробуй снова.';
+   googleRedirectPending=false;
+   const b=$('googleSignIn');if(b)b.disabled=false;
+   await sb.auth.signOut({scope:'local'});
+   return;
+  }
+  const {data:{session},error}=await sb.auth.getSession();
+  if(error)throw error;
+  if(session?.user){await boot(session.user)}else{showAuth();renderAuthForm()}
+ }catch(e){
+  console.error('Session restore:',e);showAuth();renderAuthForm();
+  $('authStatus').textContent='Не удалось восстановить вход. Попробуй снова через Google.';
+ }
+ sb.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_IN'&&session?.user&&(!user||user.id!==session.user.id)){
+   Promise.resolve().then(()=>boot(session.user));
+  }
+  if(event==='SIGNED_OUT'){
+   user=null;profile=null;showAuth();renderAuthForm();
+  }
+ });
+})();
+window.addEventListener('pageshow',()=>{
+ googleRedirectPending=false;
+ const b=$('googleSignIn');if(b){b.disabled=false;b.removeAttribute('aria-busy')}
+});
 </script></body></html>
