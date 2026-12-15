@@ -992,7 +992,7 @@ body.light .crop-controls output{color:#506675}
  
  <div class="chat-section"><strong>Диалоги</strong><span class="small muted" id="chatCount"></span></div>
  <div id="chatList" class="chatlist"></div>
- <div class="chat-section"><strong>Люди</strong><button id="discoverPeople" type="button">Все люди</button></div>
+ <div class="chat-section" id="peopleSection"><strong>Люди</strong><button id="discoverPeople" type="button">Все люди</button></div>
  <div id="suggestions" class="chatlist"></div>
 </aside><main class="panel chatview" id="main"><div id="welcome" class="empty"><div class="bigdog">🐶</div><h2>Твой BobikGram</h2><p class="muted">Выбери собеседника слева или найди нового. Здесь начнутся ваши разговоры.</p><button class="btn primary" id="discover">Найти людей</button></div><div id="chatScreen" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="chathead"><button class="iconbtn mobileBack" id="back">‹</button><div class="avatar" id="chatAvatar">🐶</div><div class="chatheadinfo"><strong id="chatTitle">Собеседник</strong><span id="chatStatus">BobikGram</span></div><button class="iconbtn" id="chatInfo">ⓘ</button></div><div class="messages wallpaper" id="messages"></div><div class="composer"><button class="attach" id="emojiBtn" title="Эмодзи">☺</button><div class="composebox"><button class="attach" id="attachBtn" title="Файл">＋</button><textarea id="messageInput" rows="1" placeholder="Сообщение…"></textarea></div><button class="btn primary" id="sendBtn">➤</button><input type="file" id="fileInput" hidden accept="image/*,video/*,audio/*,.pdf,.txt,.zip"></div></div></main></div>
 <nav class="nav" aria-label="Основная навигация">
@@ -1128,6 +1128,7 @@ async function loadPeople(){let {data,error}=await sb.from('public_profiles').se
 async function loadConversations(){const {data:mem,error}=await sb.from('conversation_members').select('conversation_id,last_read_at').eq('user_id',user.id);if(error){toast(error.message);return}const ids=[...new Set((mem||[]).map(x=>x.conversation_id))];if(!ids.length){conversations=[];renderLists();return}const [{data:cs,error:ce},{data:members,error:me}]=await Promise.all([sb.from('conversations').select('*').in('id',ids).order('last_message_at',{ascending:false}),sb.from('conversation_members').select('conversation_id,user_id').in('conversation_id',ids)]);if(ce||me){toast((ce||me).message);return}const others=(members||[]).filter(x=>x.user_id!==user.id),otherIds=[...new Set(others.map(x=>x.user_id))];let {data:ps,error:pe}=otherIds.length?await sb.from('public_profiles').select('id,name,username,avatar_url,badge,show_online,last_seen').in('id',otherIds):{data:[],error:null};if(pe){toast(pe.message);return}ps=await Promise.all((ps||[]).map(signProfileMedia));const latest=await Promise.all(ids.map(async id=>{const {data,error}=await sb.from('messages').select('id,conversation_id,sender,body,kind,created_at,read_at,deleted').eq('conversation_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1).maybeSingle();if(error)console.warn('Chat preview load failed:',id,error.message);return data||null}));const lastById=new Map(latest.filter(Boolean).map(m=>[m.conversation_id,m]));conversations=(cs||[]).map(c=>{const m=others.find(x=>x.conversation_id===c.id),p=(ps||[]).find(x=>x.id===m?.user_id),last=lastById.get(c.id);return {...c,person:p||{name:c.title||'Группа',username:'group',avatar_url:'builtin:dog'},last}});renderLists()}
 function renderLists(){
  const q=($('chatSearch').value||'').trim().toLowerCase();
+ const showPeople=!!q||conversations.length===0;$('peopleSection').classList.toggle('hidden',!showPeople);$('suggestions').classList.toggle('hidden',!showPeople);
  const filtered=conversations.filter(c=>(c.person.name+' '+(c.person.username||'')+' '+(c.last?.body||'')).toLowerCase().includes(q));
  $('chatCount').textContent=conversations.length?String(conversations.length):'';
  $('chatList').innerHTML=filtered.map(c=>{
@@ -1180,10 +1181,10 @@ function cropImageFile(file,aspect=1,title='Обрезать изображен�
     const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
     const paint=(ctx,targetW,targetH)=>{
      const sx=targetW/W,sy=targetH/H,dw=img.naturalWidth*base*zoom,dh=img.naturalHeight*base*zoom;
-     const ox=clamp(offsetX,-Math.max(0,(dw-W)/2),Math.max(0,(dw-W)/2));
-     const oy=clamp(offsetY,-Math.max(0,(dh-H)/2),Math.max(0,(dh-H)/2));
+     offsetX=clamp(offsetX,-Math.max(0,(dw-W)/2),Math.max(0,(dw-W)/2));
+     offsetY=clamp(offsetY,-Math.max(0,(dh-H)/2),Math.max(0,(dh-H)/2));
      ctx.clearRect(0,0,targetW,targetH);ctx.fillStyle='#182633';ctx.fillRect(0,0,targetW,targetH);
-     ctx.drawImage(img,((W-dw)/2+ox)*sx,((H-dh)/2+oy)*sy,dw*sx,dh*sy);
+     ctx.drawImage(img,((W-dw)/2+offsetX)*sx,((H-dh)/2+offsetY)*sy,dw*sx,dh*sy);
     };
     const draw=()=>{
      paint(outputCtx,W,H);
