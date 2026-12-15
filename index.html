@@ -2781,33 +2781,35 @@ async function joinInvite(token){
  await loadCommunities();toast('Ты вступил(а) в сообщество');await openCommunity(data);
 }
 async function openCommunity(id){
- const {data:c,error}=await sb.from('communities').select('*').eq('id',id).single();
+ const {data:rawCommunity,error}=await sb.from('communities').select('*').eq('id',id).single();
  if(error){toast(error.message);return}
- activeCommunity=c;
- const {data:mem,error:memberError}=await sb.from('community_members').select('user_id,role,muted_until,banned').eq('community_id',id);
- if(memberError){toast(memberError.message);return}
- communityMembers=mem||[];
+ const c=await signCommunityAssets(rawCommunity);activeCommunity=c;
+ const [memberResult,postResult,pollResult]=await Promise.all([
+  sb.from('community_members').select('user_id,role,muted_until,banned').eq('community_id',id),
+  sb.from('messages').select('*').eq('community_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(250),
+  sb.from('community_polls').select('*').eq('community_id',id).order('created_at',{ascending:false})
+ ]);
+ if(memberResult.error){toast(memberResult.error.message);return}
+ if(postResult.error){toast(postResult.error.message);return}
+ if(pollResult.error){toast(pollResult.error.message);return}
+ communityMembers=memberResult.data||[];
  const my=communityMembers.find(m=>String(m.user_id)===String(user.id)),joined=!!my&&!my.banned,admin=['owner','admin'].includes(my?.role);
- const {data:posts,error:postsError}=await sb.from('messages').select('*').eq('community_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(250);
- if(postsError){toast(postsError.message);return}
- communityPosts=(posts||[]).reverse();await refreshSignedMediaUrls(communityPosts);
+ communityPosts=(postResult.data||[]).reverse();await refreshSignedMediaUrls(communityPosts);
  const memberIds=[...new Set(communityMembers.map(m=>m.user_id))];
  if(memberIds.length){
   const {data:memberProfiles}=await sb.from('public_profiles').select('id,name,username,avatar_url,badge').in('id',memberIds);
   communityProfileMap={};for(const p of await Promise.all((memberProfiles||[]).map(signProfileMedia)))communityProfileMap[String(p.id)]=p;
  }else communityProfileMap={};
- const {data:polls,error:pollError}=await sb.from('community_polls').select('*').eq('community_id',id).order('created_at',{ascending:false});
- if(pollError){toast(pollError.message);return}
- communityPolls=polls||[];
+ communityPolls=pollResult.data||[];
  const canWrite=joined&&(c.kind==='group'||admin),key='community:'+String(id);
  let pollHtml='';
- for(const p of communityPolls){
-  const {data:results}=await sb.rpc('community_poll_results',{p_poll:p.id});
-  const total=(results||[]).reduce((n,o)=>n+Number(o.vote_count||0),0);
+ const pollResults=await Promise.all(communityPolls.map(p=>sb.rpc('community_poll_results',{p_poll:p.id})));
+ communityPolls.forEach((p,index)=>{
+  const results=pollResults[index].data||[],total=results.reduce((n,o)=>n+Number(o.vote_count||0),0);
   pollHtml+='<article class="community-poll"><div class="poll-kicker">ОПРОС</div><b>'+esc(p.question)+'</b>'+
-   (results||[]).map(o=>'<button type="button" class="poll-option '+(o.voted_by_me?'voted':'')+'" data-vote="'+o.option_id+'" data-poll="'+p.id+'"><span>'+esc(o.label)+'</span><span class="poll-bar"><i style="width:'+(total?Math.round(Number(o.vote_count||0)/total*100):0)+'%"></i></span><small>'+o.vote_count+'</small></button>').join('')+
+   results.map(o=>'<button type="button" class="poll-option '+(o.voted_by_me?'voted':'')+'" data-vote="'+o.option_id+'" data-poll="'+p.id+'"><span>'+esc(o.label)+'</span><span class="poll-bar"><i style="width:'+(total?Math.round(Number(o.vote_count||0)/total*100):0)+'%"></i></span><small>'+o.vote_count+'</small></button>').join('')+
    '<div class="community-poll-foot">'+total+' голосов'+(p.multiple_answers?' · несколько вариантов':'')+(p.anonymous?' · анонимно':'')+'</div></article>';
- }
+ });
  const postsHtml=communityPosts.map(m=>{
   const mine=String(m.sender)===String(user.id),author=m.author_mode==='community'?c.title:communityMemberName(m.sender);
   const authorProfile=communityProfileMap[String(m.sender)]||(mine?profile:null);
