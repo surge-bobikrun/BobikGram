@@ -1312,6 +1312,38 @@ body.light .nav button.active{color:#fff!important}
  .manage-member{gap:4px}
 }
 
+
+/* Every theme changes the actual surfaces, not only the accent button. */
+body.theme-violet{--bg:#171525;--surface:#211e34;--surface-2:#2a2741;--surface-3:#393354;--line:rgba(211,197,243,.12);--line-strong:rgba(211,197,243,.2);--text:#f3effb;--muted:#b4a8cc;--subtle:#85789f;--mine:#493c66}
+body.theme-mint{--bg:#14231f;--surface:#1b302a;--surface-2:#223b34;--surface-3:#315349;--line:rgba(179,229,208,.12);--line-strong:rgba(179,229,208,.2);--text:#effaf4;--muted:#a4c7b8;--subtle:#789b8d;--mine:#285347}
+body.theme-ocean{--bg:#10202d;--surface:#172d3d;--surface-2:#1d3a4c;--surface-3:#2a5062;--line:rgba(164,218,231,.12);--line-strong:rgba(164,218,231,.21);--text:#edf9fc;--muted:#9ebec9;--subtle:#7396a5;--mine:#24536a}
+body.theme-rose{--bg:#251923;--surface:#342332;--surface-2:#412b3d;--surface-3:#5b3b53;--line:rgba(235,191,211,.12);--line-strong:rgba(235,191,211,.2);--text:#fff1f5;--muted:#d2afbf;--subtle:#a17f91;--mine:#694258}
+body.theme-graphite{--bg:#1b242c;--surface:#242f38;--surface-2:#2c3a45;--surface-3:#3b4c59;--line:rgba(193,214,227,.11);--line-strong:rgba(193,214,227,.19);--text:#eff5f8;--muted:#a9bac4;--subtle:#7f929e;--mine:#3b596b}
+body.theme-violet .app,body.theme-violet .top,body.theme-violet .sidehead,body.theme-violet .sidebar,body.theme-violet .chatview,body.theme-violet .screen,
+body.theme-mint .app,body.theme-mint .top,body.theme-mint .sidehead,body.theme-mint .sidebar,body.theme-mint .chatview,body.theme-mint .screen,
+body.theme-ocean .app,body.theme-ocean .top,body.theme-ocean .sidehead,body.theme-ocean .sidebar,body.theme-ocean .chatview,body.theme-ocean .screen,
+body.theme-rose .app,body.theme-rose .top,body.theme-rose .sidehead,body.theme-rose .sidebar,body.theme-rose .chatview,body.theme-rose .screen,
+body.theme-graphite .app,body.theme-graphite .top,body.theme-graphite .sidehead,body.theme-graphite .sidebar,body.theme-graphite .chatview,body.theme-graphite .screen{background:var(--bg)!important;color:var(--text)}
+body.theme-violet .chathead,body.theme-violet .composer,body.theme-violet .community-chat-header,body.theme-violet .community-chat-subline,
+body.theme-mint .chathead,body.theme-mint .composer,body.theme-mint .community-chat-header,body.theme-mint .community-chat-subline,
+body.theme-ocean .chathead,body.theme-ocean .composer,body.theme-ocean .community-chat-header,body.theme-ocean .community-chat-subline,
+body.theme-rose .chathead,body.theme-rose .composer,body.theme-rose .community-chat-header,body.theme-rose .community-chat-subline,
+body.theme-graphite .chathead,body.theme-graphite .composer,body.theme-graphite .community-chat-header,body.theme-graphite .community-chat-subline{background:var(--surface)!important}
+body.theme-violet .bubble:not(.mine),body.theme-violet .card,body.theme-violet .settings-group,body.theme-violet .settings-category,body.theme-violet .community-list-row,body.theme-violet .modalbox,
+body.theme-mint .bubble:not(.mine),body.theme-mint .card,body.theme-mint .settings-group,body.theme-mint .settings-category,body.theme-mint .community-list-row,body.theme-mint .modalbox,
+body.theme-ocean .bubble:not(.mine),body.theme-ocean .card,body.theme-ocean .settings-group,body.theme-ocean .settings-category,body.theme-ocean .community-list-row,body.theme-ocean .modalbox,
+body.theme-rose .bubble:not(.mine),body.theme-rose .card,body.theme-rose .settings-group,body.theme-rose .settings-category,body.theme-rose .community-list-row,body.theme-rose .modalbox,
+body.theme-graphite .bubble:not(.mine),body.theme-graphite .card,body.theme-graphite .settings-group,body.theme-graphite .settings-category,body.theme-graphite .community-list-row,body.theme-graphite .modalbox{background:var(--surface-2)!important;color:var(--text)}
+body.theme-violet .bubble.mine,body.theme-mint .bubble.mine,body.theme-ocean .bubble.mine,body.theme-rose .bubble.mine,body.theme-graphite .bubble.mine{background:var(--mine)!important}
+body.theme-violet .profile-card,body.theme-mint .profile-card,body.theme-ocean .profile-card,body.theme-rose .profile-card,body.theme-graphite .profile-card{background:var(--surface)!important;border-radius:20px!important}
+.theme-art.theme-ocean{background:linear-gradient(135deg,#102d4a,#42b9c9 55%,#275b9a)}
+.theme-art.theme-rose{background:linear-gradient(135deg,#45263e,#d48aaa 55%,#76558d)}
+.theme-art.theme-graphite{background:linear-gradient(135deg,#192b37,#8ca8b8 55%,#465c6d)}
+.wallpaper-art.wallpaper-lavender{background:linear-gradient(135deg,#29243b,#6c5b87)}
+.wallpaper-art.wallpaper-mint{background:linear-gradient(135deg,#183c38,#5c9c85)}
+.wallpaper-art.wallpaper-paper{background:linear-gradient(135deg,#293842,#71818b)}
+.wallpaper-art.wallpaper-graphite{background:linear-gradient(135deg,#1c2731,#465563)}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
@@ -1511,7 +1543,7 @@ async function startChat(id){let {data,error}=await sb.rpc('start_direct_chat',{
 async function openChat(c){if(channel){await sb.removeChannel(channel);channel=null}current=c;messages=[];hasMoreMessages=false;$('welcome').classList.add('hidden');$('chatScreen').classList.remove('hidden');$('layout').classList.add('inchat');$('chatTitle').textContent=c.person.name;$('chatStatus').textContent=c.person.show_online?'BobikGram':'был(а) в сети';setAvatar($('chatAvatar'),c.person.avatar_url,c.person.name);await loadMessages();if(current?.id===c.id)subscribeChat(c.id);renderLists();}
 async function loadMessages(){const chatId=current?.id;if(!chatId)return;const {data,error}=await sb.from('messages').select('*').eq('conversation_id',chatId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(50);if(error){toast(error.message);return}if(current?.id!==chatId)return;messages=(data||[]).reverse();hasMoreMessages=(data||[]).length===50;await refreshSignedMediaUrls(messages);if(current?.id!==chatId)return;renderMessages();const readNow=new Date().toISOString();const [{error:readError},{error:memberError}]=await Promise.all([sb.from('messages').update({read_at:readNow}).eq('conversation_id',chatId).neq('sender',user.id).is('read_at',null),sb.from('conversation_members').update({last_read_at:readNow}).eq('conversation_id',chatId).eq('user_id',user.id)]);if(readError)console.warn('Read receipt update failed:',readError.message);if(memberError)console.warn('Last-read update failed:',memberError.message)}
 async function loadOlderMessages(){if(!current||!hasMoreMessages||loadingOlderMessages||!messages.length)return;loadingOlderMessages=true;const chatId=current.id,first=messages[0],box=$('messages'),oldHeight=box.scrollHeight,oldTop=box.scrollTop;try{const {data,error}=await sb.from('messages').select('*').eq('conversation_id',chatId).or(`created_at.lt.${first.created_at},and(created_at.eq.${first.created_at},id.lt.${first.id})`).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(50);if(error)throw error;if(current?.id!==chatId)return;const older=(data||[]).reverse();hasMoreMessages=older.length===50;if(older.length){await refreshSignedMediaUrls(older);messages=[...older,...messages];renderMessages();box.scrollTop=box.scrollHeight-oldHeight+oldTop}}catch(e){toast('Не удалось загрузить старые сообщения: '+(e.message||e))}finally{loadingOlderMessages=false;if(current?.id===chatId&&!hasMoreMessages)$('loadOlderMessages')?.remove()}}
-async function refreshSignedMediaUrls(rows){const bucketByKind={image:'chat-media',video:'chat-media',audio:'chat-media',voice:'chat-media',document:'chat-media',gif:'chat-media',circle:'chat-media'};await Promise.all((rows||[]).map(async m=>{if(!m.file_url||!bucketByKind[m.kind])return;try{const u=new URL(m.file_url,location.origin),match=u.pathname.match(/\/storage\/v1\/object\/sign\/([^/]+)\/(.+)$/);if(!match)return;const bucket=match[1],path=decodeURIComponent(match[2]),token=u.searchParams.get('token');if(token){try{const part=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'),payload=JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,'=')));if(Number(payload.exp)>Date.now()/1000+3600)return}catch(_){}}const signed=await sb.storage.from(bucket).createSignedUrl(path,604800);if(signed.error||!signed.data?.signedUrl)return;if(signed.data.signedUrl!==m.file_url){m.file_url=signed.data.signedUrl;const {error}=await sb.from('messages').update({file_url:m.file_url}).eq('id',m.id);if(error)console.warn('Could not refresh media URL:',error.message)}}catch(e){console.warn('Media URL refresh failed:',e.message)}}))}
+async function refreshSignedMediaUrls(rows){const bucketByKind={image:'chat-media',video:'chat-media',audio:'chat-media',music:'chat-media',voice:'chat-media',document:'chat-media',gif:'chat-media',circle:'chat-media'};await Promise.all((rows||[]).map(async m=>{if(!m.file_url||!bucketByKind[m.kind])return;try{const u=new URL(m.file_url,location.origin),match=u.pathname.match(/\/storage\/v1\/object\/sign\/([^/]+)\/(.+)$/);if(!match)return;const bucket=match[1],path=decodeURIComponent(match[2]),token=u.searchParams.get('token');if(token){try{const part=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'),payload=JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,'=')));if(Number(payload.exp)>Date.now()/1000+3600)return}catch(_){}}const signed=await sb.storage.from(bucket).createSignedUrl(path,604800);if(signed.error||!signed.data?.signedUrl)return;if(signed.data.signedUrl!==m.file_url){m.file_url=signed.data.signedUrl;const {error}=await sb.from('messages').update({file_url:m.file_url}).eq('id',m.id);if(error)console.warn('Could not refresh media URL:',error.message)}}catch(e){console.warn('Media URL refresh failed:',e.message)}}))}
 function renderMessages(){let box=$('messages');box.dataset.wallpaper=settings.wallpaper||'bobik-night';box.innerHTML=(hasMoreMessages?'<button class="btn" id="loadOlderMessages" type="button" style="display:block;margin:10px auto">Загрузить предыдущие сообщения</button>':'')+messages.map(m=>{let mine=m.sender===user.id,content=m.deleted?'<span class="muted">Сообщение удалено</span>':renderBody(m);let reactions=m.reactions||{};return `<article class="bubble ${mine?'mine':''} ${m.deleted?'deleted':''}" data-id="${m.id}"><div class="bubblemenu"><button data-act="react">☺</button>${mine?`<button data-act="edit">Изм.</button><button data-act="delete">Удал.</button>`:''}<button data-act="copy">Коп.</button><button data-act="forward">↗</button></div>${content}<div class="meta"><span>${time(m.created_at)}</span>${mine?`<span class="ticks">${m.read_at?'✓✓':'✓'}</span>`:''}${m.edited_at?'<span>изм.</span>':''}</div><div class="reactions">${Object.entries(reactions).map(([k,v])=>`<button class="reaction" data-react="${esc(k)}">${esc(k)} ${v.length||''}</button>`).join('')}</div></article>`}).join('');box.scrollTop=box.scrollHeight}
 function renderBody(m){if(m.kind==='image'||m.kind==='gif')return `<img src="${esc(m.file_url)}" alt="Изображение">${m.body?`<div class="body">${esc(m.body)}</div>`:''}`;if(m.kind==='video'||m.kind==='circle')return `<video src="${esc(m.file_url)}" controls playsinline></video>${m.body?`<div class="body">${esc(m.body)}</div>`:''}`;if(m.kind==='audio'||m.kind==='voice')return `<audio src="${esc(m.file_url)}" controls></audio>${m.body?`<div class="body">${esc(m.body)}</div>`:''}`;if(m.kind==='document')return `<a href="${esc(m.file_url)}" target="_blank" rel="noopener">📎 ${esc(m.file_name||'Файл')}</a>`;if(m.kind==='sticker')return `<div style="font-size:54px">${esc(m.body||'🐶')}</div>`;return `<div class="body">${esc(m.body||'')}</div>`}
 function subscribeChat(chatId){if(!chatId||current?.id!==chatId)return;if(channel)sb.removeChannel(channel);channel=sb.channel('chat-'+chatId).on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:'conversation_id=eq.'+chatId},payload=>{if(current?.id!==chatId)return;if(payload.eventType==='INSERT'){if(!messages.some(m=>String(m.id)===String(payload.new?.id))){messages.push(payload.new);messages.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)||Number(a.id)-Number(b.id));renderMessages()}sb.from('conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',chatId).eq('user_id',user.id)}else if(payload.eventType==='UPDATE'){const i=messages.findIndex(x=>String(x.id)===String(payload.new?.id));if(i>=0){messages[i]=payload.new;renderMessages()}}else if(payload.eventType==='DELETE'){const deletedId=payload.old?.id;if(deletedId!==undefined){messages=messages.filter(x=>String(x.id)!==String(deletedId));renderMessages()}}}).subscribe(status=>{if(status==='SUBSCRIBED'){if(current?.id===chatId)loadMessages()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){toast('Потеряно соединение с чатом. Перезагрузи чат.')}});}
@@ -1615,12 +1647,12 @@ function renderProfile(){
  '<p class="profile-bio">'+esc(profile.bio)+'</p>'+bioImage+featuredHtml+
  '<div class="profile-actions"><button class="btn" id="editProfileSecondary">Редактировать профиль</button></div></div></section>'+
  '<section class="owned-section"><div class="owned-heading"><div><span class="eyebrow">ТВОИ СООБЩЕСТВА</span><h3>Каналы и группы</h3><p>Только те сообщества, которые создал ты.</p></div><button class="btn primary" id="profileCreateCommunityTop">＋ Создать</button></div><div class="owned-list">'+ownedHtml+'</div></section>'+
- '<div class="profile-account"><div><b>Вход через Google</b><div class="small muted">Аккаунт защищён Google</div></div><button class="btn danger" id="signOut2">Выйти</button></div></div>';
+ '</div>';
  $('profileBanner').onclick=()=>openImagePreview(profile.banner_url,'Баннер профиля');$('profileBanner').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openImagePreview(profile.banner_url,'Баннер профиля')}};
  $('profileAvatar').onclick=()=>openImagePreview(profile.avatar_url,'Аватар профиля');
  if($('profileBioImage'))$('profileBioImage').onclick=()=>openImagePreview(profile.bio_image_url,'Изображение в описании');
  $('editProfile').onclick=$('editProfileSecondary').onclick=editProfile;
- $('signOut2').onclick=$('logout').onclick;
+ const signOutButton=$('signOut2');if(signOutButton)signOutButton.onclick=$('logout').onclick;
  $('screen').querySelectorAll('[data-owned-community]').forEach(b=>b.onclick=()=>openCommunity(b.dataset.ownedCommunity));
  $('screen').querySelectorAll('[data-featured-community]').forEach(b=>b.onclick=()=>openCommunity(b.dataset.featuredCommunity));
  ['profileCreateCommunity','profileCreateCommunityTop'].forEach(id=>{if($(id))$(id).onclick=createCommunityDialog});
@@ -2053,7 +2085,7 @@ function openAttachmentMenu(context='chat'){
   else if(key==='music')$(community?'communityMusicInput':'musicInput')?.click();
   else if(key==='document')$(community?'communityDocumentInput':'documentInput')?.click();
   else if(key==='poll'){if(community)createCommunityPoll(activeCommunity.id);else createDirectPoll()}
-  else if(key==='person')openContactPicker();
+  else if(key==='person')openContactPicker(kind);
  });
 }
 function openMediaChooser(context='chat'){
@@ -2091,14 +2123,14 @@ async function openCameraCapture(context='chat'){
  $('cameraClose').onclick=()=>{stop();closeModal()};
  await start();
 }
-function openContactPicker(){
+function openContactPicker(context='chat'){
  const render=q=>{
   const list=people.filter(p=>(p.name+' '+p.username).toLowerCase().includes((q||'').toLowerCase())).slice(0,50);
   $('contactPickerResults').innerHTML=list.map(p=>'<button class="person" type="button" data-share-contact="'+p.id+'"><span class="avatar">'+avatar(p.avatar_url,p.name)+'</span><span class="grow"><b>'+esc(p.name)+' '+esc(p.badge||'')+'</b><small class="muted">@'+esc(p.username)+'</small></span><span>＋</span></button>').join('')||'<div class="editor-empty">Контакты не найдены.</div>';
  };
  openModal('<div class="dialog-head"><div><span class="eyebrow">КОНТАКТЫ</span><h3>Поделиться человеком</h3></div><button class="iconbtn" id="contactPickerClose">×</button></div><input class="field" id="contactPickerSearch" placeholder="Поиск по имени"><div class="contact-picker-results" id="contactPickerResults"></div>');
  $('contactPickerClose').onclick=closeModal;$('contactPickerSearch').oninput=e=>render(e.target.value);
- $('contactPickerResults').onclick=e=>{const b=e.target.closest('[data-share-contact]');if(!b)return;const p=people.find(x=>String(x.id)===String(b.dataset.shareContact));if(!p)return;closeModal();sendMessage(JSON.stringify({id:p.id,name:p.name,username:p.username,avatar:p.avatar_url}),'contact')};
+ $('contactPickerResults').onclick=async e=>{const b=e.target.closest('[data-share-contact]');if(!b)return;const p=people.find(x=>String(x.id)===String(b.dataset.shareContact));if(!p)return;closeModal();const body=JSON.stringify({id:p.id,name:p.name,username:p.username,avatar:p.avatar_url});if(context==='community'&&activeCommunity){const c=activeCommunity;const {error}=await sb.from('messages').insert({community_id:c.id,sender:user.id,body,kind:'contact',author_mode:c.kind==='channel'?'community':'user'});if(error)toast(error.message);else await openCommunity(c.id)}else sendMessage(body,'contact')};
  render('');
 }
 function createDirectPoll(){
@@ -2135,14 +2167,14 @@ async function sendDirectFile(file,forcedKind=null){
   await sendMessage('',kind,{url:data.signedUrl,name:file.name,type:file.type,size:file.size});
  }catch(e){toast('Не удалось отправить файл: '+(e.message||e))}
 }
-async function sendCommunityFile(file,communityId){
+async function sendCommunityFile(file,communityId,forcedKind=null){
  if(!file||!communityId)return;
  const clean=file.name.replace(/[\/\\]/g,'_').slice(0,120),path=communityId+'/'+user.id+'/'+crypto.randomUUID()+'-'+clean;
  try{
   const {error}=await sb.storage.from('community-media').upload(path,file,{contentType:file.type||'application/octet-stream'});if(error)throw error;
   const {data,error:signedError}=await sb.storage.from('community-media').createSignedUrl(path,604800);if(signedError||!data?.signedUrl)throw signedError||new Error('Не удалось подготовить ссылку.');
   const c=activeCommunity;if(!c||String(c.id)!==String(communityId)){await sb.storage.from('community-media').remove([path]);toast('Сообщество уже закрыто.');return}
-  const kind=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'document';
+  const kind=forcedKind||(file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'document');
   const {error:insertError}=await sb.from('messages').insert({community_id:communityId,sender:user.id,body:'',kind,file_url:data.signedUrl,file_name:file.name,file_mime:file.type,file_size:file.size,author_mode:c.kind==='channel'?'community':'user'});
   if(insertError)throw insertError;await openCommunity(communityId);
  }catch(e){toast('Не удалось отправить файл: '+(e.message||e))}
@@ -2176,7 +2208,7 @@ async function toggleVoiceRecording(context='chat'){
    if(btn){btn.classList.remove('recording','stopping');btn.innerHTML='<svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V22M9 22h6"/></svg>';btn.setAttribute('aria-label','Записать голосовое сообщение')}
    if(file.size<900){toast('Запись слишком короткая.');return}
    if(to?.type==='chat'&&String(current?.id)===String(to.id))await sendDirectFile(file,'voice');
-   else if(to?.type==='community'&&String(activeCommunity?.id)===String(to.id))await sendCommunityFile(file,to.id);
+   else if(to?.type==='community'&&String(activeCommunity?.id)===String(to.id))await sendCommunityFile(file,to.id,'voice');
   };
   recorderInstance.start();btn?.classList.add('recording');if(btn){btn.textContent='■';btn.setAttribute('aria-label','Остановить запись')}
   toast('Запись началась. Нажми ещё раз, чтобы отправить.');
@@ -2239,7 +2271,7 @@ function drawCommunityList(filter='all'){
    '<div class="community-list-info"><div class="community-list-meta"><span class="eyebrow">'+(c.kind==='channel'?'КАНАЛ':'ГРУППА')+'</span><span class="community-access">'+(c.is_public?'Публичное':'Приватное')+'</span></div>'+
    '<b class="community-list-title">'+esc(c.title)+'</b><div class="community-handle">@'+esc(c.username||'юзернейм не задан')+'</div>'+
    '<div class="community-list-foot">'+(c.myRole==='owner'?'Владелец':c.myRole==='admin'?'Админ':c.myRole?'Участник':'Новое сообщество')+'</div></div>'+
-   '<div class="community-list-actions"><button class="btn primary" data-open-community="'+c.id+'">'+(c.myRole?'Открыть':'Посмотреть')+'</button>'+(!c.myRole&&c.is_public?'<button class="btn" data-join-community="'+c.id+'">Вступить</button>':'')+'</div></article>';
+   '<div class="community-list-actions"><button class="btn primary" data-open-community="'+c.id+'">'+(c.myRole?'Открыть':'Посмотреть')+'</button></div></article>';
  }).join('')+'</div>':'<div class="community-empty"><div>◈</div><b>Пока ничего нет</b><small>Создай своё сообщество или попробуй другой поиск.</small><button class="btn primary" id="emptyCreate">＋ Создать</button></div>';
  $('communityContent').onclick=async e=>{
   const open=e.target.closest('[data-open-community]'),join=e.target.closest('[data-join-community]');
@@ -2305,7 +2337,7 @@ async function openCommunity(id){
   const authorProfile=communityProfileMap[String(m.sender)]||(mine?profile:null);
   const avatarHtml=m.author_mode==='community'?(c.avatar_url?avatar(c.avatar_url,c.title):'<span>◈</span>'):(authorProfile?avatar(authorProfile.avatar_url,author):'<span>🐶</span>');
   const content=m.deleted?'<span class="muted">Сообщение удалено</span>':renderBody(m);
-  const actions=(mine||admin)?'<button type="button" data-community-act="pin" data-post-id="'+m.id+'" title="Закрепить">⌁</button>'+ (mine?'<button type="button" data-community-act="edit" data-post-id="'+m.id+'" title="Изменить">✎</button>':'')+'<button type="button" data-community-act="delete" data-post-id="'+m.id+'" title="Удалить">×</button>':'';
+  const actions='<button type="button" data-community-act="pin" data-post-id="'+m.id+'" title="Закрепить у себя">⌁</button>'+((mine||admin)?(mine?'<button type="button" data-community-act="edit" data-post-id="'+m.id+'" title="Изменить">✎</button>':'')+'<button type="button" data-community-act="delete" data-post-id="'+m.id+'" title="Удалить">×</button>':'');
   const reactions=c.reactions_enabled?(c.allowed_reactions||[]).map(em=>'<button class="reaction" type="button" data-post-react="'+m.id+'" data-emoji="'+esc(em)+'">'+esc(em)+' '+((m.reactions||{})[em]||[]).length+'</button>').join(''):'';
   const comments=c.kind==='channel'&&c.comments_enabled?'<button type="button" class="community-comment-link" data-comments="'+m.id+'">Комментарии</button>':'';
   return '<article class="community-message '+(mine?'mine':'')+' '+(c.kind==='channel'?'channel-post':'group-message')+'" data-community-message="'+m.id+'">'+
@@ -2350,7 +2382,7 @@ async function openCommunity(id){
   $('communityComposer').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendCommunityText()}});
   $('communityVoiceBtn').onclick=()=>toggleVoiceRecording('community');
   $('communityFile').onchange=async()=>{for(const file of [...$('communityFile').files])await sendCommunityFile(file,id);$('communityFile').value=''};
-  $('communityMusicInput').onchange=async()=>{for(const file of [...$('communityMusicInput').files])await sendCommunityFile(file,id);$('communityMusicInput').value=''};
+  $('communityMusicInput').onchange=async()=>{for(const file of [...$('communityMusicInput').files])await sendCommunityFile(file,id,'music');$('communityMusicInput').value=''};
   $('communityDocumentInput').onchange=async()=>{for(const file of [...$('communityDocumentInput').files])await sendCommunityFile(file,id);$('communityDocumentInput').value=''};
  }
  $('screen').onclick=async e=>{
@@ -2368,7 +2400,7 @@ async function openCommunity(id){
  const timeline=$('communityTimeline');if(timeline)timeline.scrollTop=timeline.scrollHeight;
 }
 function openCommunityMenu(c,admin,joined){
- const options=(joined?'<button type="button" data-community-menu="pin">Закреплённые сообщения</button><button type="button" data-community-menu="leave">Покинуть</button>':'<button type="button" data-community-menu="join">Вступить</button>')+
+ const options=(joined?'<button type="button" data-community-menu="pin">Закрепить последнее сообщение</button><button type="button" data-community-menu="leave">Покинуть</button>':'<button type="button" data-community-menu="join">Вступить</button>')+
   (admin?'<button type="button" data-community-menu="invite">Пригласить</button><button type="button" data-community-menu="manage">Управление</button>':'');
  openModal('<div class="dialog-head"><h3>'+esc(c.title)+'</h3><button class="iconbtn" id="communityMenuClose">×</button></div><div class="community-menu-options">'+options+'</div>');
  $('communityMenuClose').onclick=closeModal;
