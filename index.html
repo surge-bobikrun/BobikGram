@@ -3001,24 +3001,30 @@ async function openComments(id,post){
 }
 
 function manageCommunityDialog(c,members){
- openModal('<div class="dialog-head"><div><span class="eyebrow">УПРАВЛЕНИЕ</span><h3>'+esc(c.title)+'</h3></div><button class="iconbtn" id="manageCommunityClose">×</button></div>'+
- '<div class="manage-community-form"><label class="custom-check"><input type="checkbox" id="commPublic" '+(c.is_public?'checked':'')+'><span>Публичное сообщество</span></label>'+
- (c.kind==='channel'?'<label class="custom-check"><input type="checkbox" id="commReactions" '+(c.reactions_enabled?'checked':'')+'><span>Разрешить реакции</span></label><label class="custom-check"><input type="checkbox" id="commComments" '+(c.comments_enabled?'checked':'')+'><span>Разрешить комментарии</span></label><label class="editor-field"><span>Разрешённые реакции</span><input class="field" id="commAllowed" value="'+esc((c.allowed_reactions||[]).join(' '))+'"></label>':'')+
- '<label class="editor-field"><span>Описание</span><textarea class="field" id="commDesc">'+esc(c.description||'')+'</textarea></label><button class="btn primary" id="saveCommunity">Сохранить</button>'+
- '<div class="manage-members-heading">Участники и роли</div><div class="manage-members-list">'+members.map(m=>{const p=communityProfileMap[String(m.user_id)]||{};return '<div class="manage-member"><span class="avatar">'+avatar(p.avatar_url,p.name)+'</span><span class="manage-member-name"><b>'+esc(m.user_id===user.id?'Ты':p.name||'Участник')+'</b><small>'+esc(m.role)+'</small></span><button class="btn ghost" data-mute="'+m.user_id+'">Мут</button><button class="btn ghost" data-admin="'+m.user_id+'">Админ</button><button class="btn danger" data-ban="'+m.user_id+'">Блок</button></div>'}).join('')+'</div></div>');
+ openModal('<div class="community-manage-dialog"><div class="dialog-head"><div><span class="eyebrow">НАСТРОЙКИ СООБЩЕСТВА</span><h3>'+esc(c.title)+'</h3></div><button class="iconbtn" id="manageCommunityClose">×</button></div>'+
+ '<div class="community-manage-media"><div class="community-manage-avatar" id="manageAvatarPreview">'+avatar(c.avatar_url,c.title)+'</div><label class="file-pick">Изменить фото<input id="manageAvatarFile" type="file" accept="image/*"></label><div class="community-manage-banner" id="manageBannerPreview">'+(c.banner_url?'<img src="'+esc(c.banner_url)+'" alt="">':'Баннер необязателен')+'</div><label class="file-pick">Изменить баннер<input id="manageBannerFile" type="file" accept="image/*"></label></div>'+
+ '<label class="editor-field"><span>Название</span><input class="field" id="commTitle" maxlength="64" value="'+esc(c.title)+'"></label>'+
+ '<label class="editor-field"><span>Описание</span><textarea class="field" id="commDesc">'+esc(c.description||'')+'</textarea></label>'+
+ '<label class="custom-check"><input type="checkbox" id="commPublic" '+(c.is_public?'checked':'')+'><span>Публичное сообщество</span></label>'+
+ '<label class="custom-check"><input type="checkbox" id="commReactions" '+(c.reactions_enabled?'checked':'')+'><span>Разрешить реакции на сообщения</span></label>'+
+ (c.kind==='channel'?'<label class="custom-check"><input type="checkbox" id="commComments" '+(c.comments_enabled?'checked':'')+'><span>Разрешить комментарии</span></label>':'')+
+ '<label class="editor-field"><span>Разрешённые реакции (через пробел)</span><input class="field" id="commAllowed" value="'+esc((c.allowed_reactions&&c.allowed_reactions.length?c.allowed_reactions:QUICK_REACTIONS).join(' '))+'"></label>'+
+ '<button class="btn primary" id="saveCommunity">Сохранить изменения</button><div class="manage-members-heading">Участники · '+members.length+'</div><div class="manage-members-list">'+members.map(m=>{const p=communityProfileMap[String(m.user_id)]||{};return '<div class="manage-member"><span class="avatar">'+avatar(p.avatar_url,p.name)+'</span><span class="manage-member-name"><b>'+esc(m.user_id===user.id?'Ты':p.name||'Участник')+'</b><small>'+esc(m.role)+'</small></span><button class="btn ghost" data-mute="'+m.user_id+'">Мут</button><button class="btn ghost" data-admin="'+m.user_id+'">Админ</button><button class="btn danger" data-ban="'+m.user_id+'">Блок</button></div>'}).join('')+'</div></div>');
  $('manageCommunityClose').onclick=closeModal;
+ let avatarFile=null,bannerFile=null;
+ $('manageAvatarFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{avatarFile=await cropImageFile(file,1,'Аватар сообщества');if(avatarFile)$('manageAvatarPreview').innerHTML='<img src="'+URL.createObjectURL(avatarFile)+'" alt="">'}catch(err){toast(err.message)}};
+ $('manageBannerFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{bannerFile=await cropImageFile(file,3.2,'Баннер сообщества');if(bannerFile)$('manageBannerPreview').innerHTML='<img src="'+URL.createObjectURL(bannerFile)+'" alt="">'}catch(err){toast(err.message)}};
  $('saveCommunity').onclick=async()=>{
-  const patch={is_public:$('commPublic').checked,description:$('commDesc').value.trim()};
-  if(c.kind==='channel'){patch.reactions_enabled=$('commReactions').checked;patch.comments_enabled=$('commComments').checked;patch.allowed_reactions=$('commAllowed').value.split(/\s+/).filter(Boolean)}
-  const {error}=await sb.from('communities').update(patch).eq('id',c.id);if(error)toast(error.message);else{closeModal();await openCommunity(c.id)}
+  const patch={title:$('commTitle').value.trim(),description:$('commDesc').value.trim(),is_public:$('commPublic').checked,reactions_enabled:$('commReactions').checked,allowed_reactions:$('commAllowed').value.split(/\s+/).filter(Boolean)};
+  if(c.kind==='channel')patch.comments_enabled=$('commComments').checked;
+  if(avatarFile){const url=await uploadCommunityImage(avatarFile);if(url)patch.avatar_url=url}
+  if(bannerFile){const url=await uploadCommunityImage(bannerFile);if(url)patch.banner_url=url}
+  if(patch.title.length<2){toast('Название слишком короткое');return}
+  const {error}=await sb.from('communities').update(patch).eq('id',c.id);
+  if(error){toast(error.message);return}
+  closeModal();await loadCommunities();await openCommunity(c.id);
  };
- $('modalContent').onclick=async e=>{
-  const b=e.target.closest('[data-mute],[data-admin],[data-ban]');if(!b)return;
-  const uid=b.dataset.mute||b.dataset.admin||b.dataset.ban,role=b.dataset.admin?'admin':'member',muted=b.dataset.mute?new Date(Date.now()+3600000).toISOString():null,banned=!!b.dataset.ban;
-  if(banned&&!await openCustomConfirm('Заблокировать участника?','Он потеряет доступ к сообществу.','Заблокировать'))return;
-  const {error}=await sb.rpc('set_community_member',{p_community:c.id,p_user:uid,p_role:role,p_muted_until:muted,p_banned:banned});
-  if(error)toast(error.message);else{toast('Роль участника обновлена');closeModal();await openCommunity(c.id)}
- };
+ $('modalContent').onclick=async e=>{const m=e.target.closest('[data-mute],[data-admin],[data-ban]');if(!m)return;const uid=m.dataset.mute||m.dataset.admin||m.dataset.ban,role=m.dataset.admin?'admin':'member',muted=m.dataset.mute?new Date(Date.now()+3600000).toISOString():null,banned=!!m.dataset.ban;const {error}=await sb.rpc('set_community_member',{p_community:c.id,p_user:uid,p_role:role,p_muted_until:muted,p_banned:banned});if(error)toast(error.message);else{toast('Настройки участника обновлены');closeModal();openCommunity(c.id)}};
 }
 
 
