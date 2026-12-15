@@ -1458,6 +1458,15 @@ input[type="range"]{accent-color:var(--accent)}
 .bg-select-menu button.selected{background:color-mix(in srgb,var(--accent) 18%,var(--surface-2));color:var(--accent)}
 @keyframes selectMenuIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 
+
+@media(max-width:900px){
+ .app.conversation-mode>.top{display:none!important}
+ .app.conversation-mode .nav{display:none!important}
+ .app.conversation-mode .chathead{height:calc(62px + env(safe-area-inset-top));min-height:calc(62px + env(safe-area-inset-top));padding-top:calc(8px + env(safe-area-inset-top))}
+ .app.conversation-mode .community-chat-header{min-height:calc(58px + env(safe-area-inset-top));padding-top:calc(7px + env(safe-area-inset-top))}
+}
+.app.conversation-mode .nav{display:none}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
@@ -2552,7 +2561,7 @@ async function openCommunity(id){
  if(!joined){
   $('screen').classList.remove('community-screen');
   $('screen').innerHTML='<div class="community-preview-page"><button class="btn ghost" id="communityBack">← Сообщества</button><div class="community-preview-card"><div class="community-preview-cover">'+(c.banner_url?'<img src="'+esc(c.banner_url)+'" alt="">':'')+'</div><div class="community-preview-avatar">'+(c.avatar_url?avatar(c.avatar_url,c.title):(c.kind==='channel'?'◈':'◉'))+'</div><div class="community-preview-info"><span class="eyebrow">'+(c.kind==='channel'?'КАНАЛ':'ГРУППА')+' · '+(c.is_public?'ПУБЛИЧНОЕ':'ПРИВАТНОЕ')+'</span><h2>'+esc(c.title)+'</h2><div class="community-handle">@'+esc(c.username||'')+'</div><p>'+esc(c.description||'')+'</p><small>'+communityMembers.length+' участников</small><button type="button" class="btn primary community-join-centered" id="communityJoin">Вступить</button></div></div></div>';
-  $('communityBack').onclick=renderCommunities;
+  $('communityBack').onclick=()=>{$('app').classList.remove('conversation-mode');renderCommunities()};
   $('communityJoin').onclick=async()=>{const {error}=await sb.rpc('join_community',{p_community:id});if(error)toast(error.message);else await openCommunity(id)};
   return;
  }
@@ -2577,7 +2586,7 @@ async function openCommunity(id){
   '</div>':'')+
  '</div>';
  renderPinnedMessage('communityPinned',key,communityPosts);
- $('communityBack').onclick=()=>{activeCommunity=null;renderCommunities()};
+ $('communityBack').onclick=()=>{activeCommunity=null;$('app').classList.remove('conversation-mode');renderCommunities()};
  $('communityMore').onclick=()=>openCommunityMenu(c,admin,joined);
  if(canWrite){
   $('communityAttach').onclick=()=>openAttachmentMenu('community');
@@ -2612,7 +2621,7 @@ function openCommunityMenu(c,admin,joined){
   const b=e.target.closest('[data-community-menu]');if(!b)return;const action=b.dataset.communityMenu;closeModal();
   if(action==='manage')manageCommunityDialog(c,communityMembers);
   if(action==='invite')await createCommunityInvite(c);
-  if(action==='leave'){if(await openCustomConfirm('Покинуть сообщество?','Ты сможешь вернуться по приглашению.','Покинуть')){const {error}=await sb.from('community_members').delete().eq('community_id',c.id).eq('user_id',user.id);if(error)toast(error.message);else{activeCommunity=null;await loadCommunities();renderCommunities()}}}
+  if(action==='leave'){if(await openCustomConfirm('Покинуть сообщество?','Ты сможешь вернуться по приглашению.','Покинуть')){const {error}=await sb.from('community_members').delete().eq('community_id',c.id).eq('user_id',user.id);if(error)toast(error.message);else{activeCommunity=null;$('app').classList.remove('conversation-mode');await loadCommunities();renderCommunities()}}}
   if(action==='join'){const {error}=await sb.rpc('join_community',{p_community:c.id});if(error)toast(error.message);else await openCommunity(c.id)}
   if(action==='pin'){const p=communityPosts[communityPosts.length-1];if(p){await setPinnedMessage('community:'+c.id,p.id);renderPinnedMessage('communityPinned','community:'+c.id,communityPosts)}}
  };
@@ -2728,6 +2737,13 @@ function enhanceSelectInputs(root){
 const openModalBaseWithSelects=openModal;
 openModal=function(html){openModalBaseWithSelects(html);enhanceSelectInputs($('modalContent'))};
 
+
+/* Full-screen conversation mode on mobile. */
+const openChatBaseForMode=openChat;
+openChat=async function(c){await openChatBaseForMode(c);$('app').classList.add('conversation-mode')};
+const directBackBase=$('back').onclick;
+$('back').onclick=async function(e){if(directBackBase)await directBackBase.call(this,e);$('app').classList.remove('conversation-mode')};
+
 const originalShowTab=showTab;
 function moveNavBubble(tab,instant=false){
  const nav=document.querySelector('.nav');if(!nav)return;
@@ -2737,7 +2753,7 @@ function moveNavBubble(tab,instant=false){
  nav.style.setProperty('--nav-x',Math.max(0,x)+'px');
  if(instant)nav.classList.add('nav-ready');else requestAnimationFrame(()=>nav.classList.add('nav-ready'));
 }
-showTab=function(tab){originalShowTab(tab);moveNavBubble(tab)};
+showTab=function(tab){$('app').classList.remove('conversation-mode');originalShowTab(tab);moveNavBubble(tab)};
 moveNavBubble(activeTab,true);
 window.addEventListener('resize',()=>moveNavBubble(activeTab,true));
 
