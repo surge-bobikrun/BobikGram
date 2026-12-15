@@ -402,6 +402,22 @@ body.light .owned-community,body.light .owned-empty{background:#fff}
 body.light .crop-stage{background:#e9f0f5}
 body.light .community-handle{color:#367b99}
 
+
+.crop-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(3,9,15,.82);backdrop-filter:blur(11px);-webkit-backdrop-filter:blur(11px)}
+.crop-dialog{width:min(760px,100%);max-height:94dvh;overflow:auto;padding:22px;background:#192b39;border:1px solid rgba(180,210,226,.16);border-radius:20px;box-shadow:0 28px 90px rgba(0,0,0,.48)}
+.crop-dialog .crop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+.crop-dialog .crop-head h3{margin:5px 0}
+.crop-dialog .crop-stage{display:grid;place-items:center;width:100%;max-height:58dvh;overflow:hidden;background:#0d1821;border-radius:13px;border:1px solid var(--line);padding:8px}
+.crop-dialog .crop-stage canvas{display:block;max-width:100%;max-height:55dvh;object-fit:contain;cursor:grab;touch-action:none;border-radius:5px}
+.crop-dialog .crop-stage canvas:active{cursor:grabbing}
+.crop-dialog .crop-stage.square canvas{width:min(100%,520px);height:auto}
+.crop-dialog .crop-stage.wide canvas{width:min(100%,780px);height:auto}
+.crop-dialog .crop-controls{display:flex;align-items:center;gap:12px;margin:13px 0;color:var(--muted);font-size:12px}
+.crop-dialog .crop-controls input{flex:1;accent-color:var(--accent)}
+.crop-dialog .crop-footer{margin-top:14px}
+@media(max-width:650px){.crop-overlay{padding:0;align-items:end}.crop-dialog{width:100%;max-height:94dvh;border-radius:20px 20px 0 0;padding:18px 15px calc(15px + env(safe-area-inset-bottom))}.crop-dialog .crop-stage{max-height:52dvh}.crop-dialog .crop-stage canvas{max-height:48dvh}}
+body.light .crop-dialog{background:#fff;color:#1c2c39}body.light .crop-dialog .crop-stage{background:#e9f0f5}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
@@ -555,8 +571,9 @@ function cropImageFile(file,aspect=1,title='Обрезать изображен�
  return new Promise((resolve,reject)=>{
   if(!file||!file.type.startsWith('image/')){resolve(null);return}
   const objectUrl=URL.createObjectURL(file),img=new Image();
-  let finished=false;
-  const cleanup=result=>{if(finished)return;finished=true;URL.revokeObjectURL(objectUrl);closeModal();resolve(result)};
+  let finished=false,overlay=null;
+  const cleanup=result=>{if(finished)return;finished=true;URL.revokeObjectURL(objectUrl);overlay?.remove();window.removeEventListener('keydown',onKey);resolve(result)};
+  const onKey=e=>{if(e.key==='Escape')cleanup(null)};
   img.onerror=()=>{URL.revokeObjectURL(objectUrl);reject(new Error('Не удалось открыть изображение.'))};
   img.onload=()=>{
    const W=960,H=Math.round(W/aspect),canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
@@ -570,24 +587,26 @@ function cropImageFile(file,aspect=1,title='Обрезать изображен�
     ctx.clearRect(0,0,W,H);ctx.fillStyle='#172633';ctx.fillRect(0,0,W,H);
     ctx.drawImage(img,(W-dw)/2+offsetX,(H-dh)/2+offsetY,dw,dh);
    };
-   openModal('<div class="crop-head"><div><span class="eyebrow">РЕДАКТОР ИЗОБРАЖЕНИЯ</span><h3>'+esc(title)+'</h3><p class="small muted">Перетаскивай фото и меняй масштаб. В рамке — готовый результат.</p></div><button class="iconbtn" id="cropClose" aria-label="Закрыть">×</button></div><div class="crop-stage '+(aspect>1.5?'wide':'square')+'"><canvas id="cropCanvas"></canvas></div><div class="crop-controls"><span>Масштаб</span><input id="cropZoom" type="range" min="1" max="3" step="0.01" value="1"><button class="btn" id="cropReset">Сбросить</button></div><div class="row between crop-footer"><button class="btn" id="cropCancel">Отмена</button><button class="btn primary" id="cropApply">Использовать фото</button></div>');
-   $('modal').classList.add('crop-modal');
-   const view=$('cropCanvas');view.width=W;view.height=H;draw();
+   overlay=document.createElement('div');overlay.className='crop-overlay';
+   overlay.innerHTML='<div class="crop-dialog"><div class="crop-head"><div><span class="eyebrow">РЕДАКТОР ИЗОБРАЖЕНИЯ</span><h3>'+esc(title)+'</h3><p class="small muted">Перетаскивай фото и меняй масштаб. В рамке — готовый результат.</p></div><button class="iconbtn" data-crop-close aria-label="Закрыть">×</button></div><div class="crop-stage '+(aspect>1.5?'wide':'square')+'"><canvas data-crop-canvas></canvas></div><div class="crop-controls"><span>Масштаб</span><input data-crop-zoom type="range" min="1" max="3" step="0.01" value="1"><button class="btn" data-crop-reset>Сбросить</button></div><div class="row between crop-footer"><button class="btn" data-crop-cancel>Отмена</button><button class="btn primary" data-crop-apply>Использовать фото</button></div></div>';
+   document.body.appendChild(overlay);
+   const get=sel=>overlay.querySelector(sel),view=get('[data-crop-canvas]');view.width=W;view.height=H;draw();
    view.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId)});
    view.addEventListener('pointermove',e=>{if(!drag)return;const rect=view.getBoundingClientRect();offsetX+=(e.clientX-drag.x)*W/rect.width;offsetY+=(e.clientY-drag.y)*H/rect.height;drag={x:e.clientX,y:e.clientY};draw()});
    const stop=()=>drag=null;view.addEventListener('pointerup',stop);view.addEventListener('pointercancel',stop);
-   $('cropZoom').oninput=()=>{zoom=Number($('cropZoom').value);draw()};
-   $('cropReset').onclick=()=>{zoom=1;offsetX=0;offsetY=0;$('cropZoom').value='1';draw()};
-   $('cropClose').onclick=$('cropCancel').onclick=()=>cleanup(null);
-   $('cropApply').onclick=()=>{
-    $('cropApply').disabled=true;
+   get('[data-crop-zoom]').oninput=()=>{zoom=Number(get('[data-crop-zoom]').value);draw()};
+   get('[data-crop-reset]').onclick=()=>{zoom=1;offsetX=0;offsetY=0;get('[data-crop-zoom]').value='1';draw()};
+   get('[data-crop-close]').onclick=get('[data-crop-cancel]').onclick=()=>cleanup(null);
+   get('[data-crop-apply]').onclick=()=>{
+    const apply=get('[data-crop-apply]');apply.disabled=true;
     canvas.toBlob(blob=>{
-     if(!blob){reject(new Error('Не удалось подготовить изображение.'));cleanup(null);return}
+     if(!blob){cleanup(null);reject(new Error('Не удалось подготовить изображение.'));return}
      const name=(file.name.replace(/\.[^.]+$/,'')||'bobikgram-image')+'.webp';
      cleanup(new File([blob],name,{type:'image/webp',lastModified:Date.now()}));
     },'image/webp',.92);
    };
-   $('modal').onclick=e=>{if(e.target===$('modal'))cleanup(null)};
+   overlay.addEventListener('click',e=>{if(e.target===overlay)cleanup(null)});
+   window.addEventListener('keydown',onKey);
   };
   img.src=objectUrl;
  });
