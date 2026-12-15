@@ -1019,6 +1019,77 @@ body.light .nav button.active{color:#fff!important}
 }
 @media(max-width:390px){.top.searching .brand-search-toggle{flex-basis:34px;width:34px}.top-new-chat{width:36px;height:36px}}
 
+
+/* Compact, tabbed profile editor: no long scrolling form */
+.profile-editor-dialog{width:min(820px,calc(100vw - 32px));height:min(680px,calc(100dvh - 36px));max-height:calc(100dvh - 36px);padding:0!important;overflow:hidden!important;border-radius:22px!important;display:flex;flex-direction:column;background:linear-gradient(150deg,#243746,#1b2b38)!important}
+.profile-editor-shell{height:100%;min-height:0;display:flex;flex-direction:column;gap:0}
+.profile-editor-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:18px 22px 12px}
+.profile-editor-head h3{margin:4px 0 0;font-size:21px;letter-spacing:-.4px}
+.profile-editor-tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:0 20px 14px;padding:4px;background:rgba(5,17,27,.3);border:1px solid var(--line);border-radius:13px}
+.profile-editor-tabs button{min-width:0;border:0;border-radius:10px;background:transparent;color:var(--muted);padding:10px 6px;font-size:12px;font-weight:650}
+.profile-editor-tabs button.active{background:var(--surface-3);color:var(--text)}
+.profile-editor-main{flex:1;min-height:0;position:relative;padding:0 20px 12px}
+.profile-editor-panel{display:none;height:100%;min-height:0}
+.profile-editor-panel.active{display:flex;flex-direction:column;gap:15px;animation:editorPanelIn .22s ease both}
+@keyframes editorPanelIn{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.editor-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.editor-field{min-width:0;display:grid;gap:6px}
+.editor-field>span{font-size:11px;font-weight:700;color:#aabdc9}
+.editor-field .field{min-height:42px;padding:10px 12px}
+.editor-field .username-entry{min-height:42px}
+.editor-field .username-entry input{height:40px}
+.editor-field-wide{grid-column:1/-1}
+.editor-bio{min-height:86px!important;max-height:112px;resize:none}
+.badge-editor{display:grid;gap:9px;padding:12px 14px;background:rgba(9,23,34,.34);border:1px solid var(--line);border-radius:14px}
+.badge-editor>div:first-child{display:grid;gap:3px}
+.badge-editor b{font-size:12px}.badge-editor small{font-size:10px;color:var(--muted)}
+.badge-picker{gap:8px}
+.badge-choice{width:40px;height:40px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);box-shadow:none!important}
+.badge-choice.selected{background:color-mix(in srgb,var(--accent) 22%,var(--surface-2));border-color:var(--accent);transform:translateY(-1px)}
+.editor-media-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0}
+.editor-media-card{min-width:0;padding:13px;background:rgba(9,23,34,.32);border:1px solid var(--line);border-radius:14px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+.editor-media-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+.editor-media-heading>div{display:grid;gap:3px}
+.editor-media-heading b{font-size:12px}.editor-media-heading small{font-size:10px;color:var(--muted)}
+.editor-media-card .edit-avatar-preview{grid-column:1/-1;justify-self:center;width:94px;height:94px;border:2px solid var(--line);background:var(--surface-2)}
+.editor-media-card .edit-banner-preview{grid-column:1/-1;width:100%;height:90px;margin:0;border-radius:10px}
+.editor-media-card .edit-banner-preview img{width:100%;height:100%;object-fit:cover}
+.editor-upload{position:relative;overflow:hidden;display:inline-flex;justify-content:center;align-items:center;min-height:36px;padding:8px 11px;margin:0;font-size:11px;cursor:pointer}
+.editor-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.editor-media-card .btn.ghost{font-size:10px;padding:7px 9px}
+.editor-bio-image{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;border:1px solid var(--line);border-radius:13px;background:rgba(9,23,34,.28)}
+.editor-bio-image>div{display:grid;gap:3px}.editor-bio-image b{font-size:11px}.editor-bio-image small{font-size:10px;color:var(--muted)}
+.editor-community-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.editor-community-heading>div{display:grid;gap:4px}
+.editor-community-heading b{font-size:13px}.editor-community-heading small{font-size:10px;color:var(--muted)}
+.editor-community-heading .btn{font-size:11px;padding:8px 10px;white-space:nowrap}
+.editor-community-list{max-height:230px;overflow:auto;padding-right:4px}
+.editor-empty{padding:16px;border:1px dashed var(--line-strong);border-radius:12px;color:var(--muted);font-size:12px;text-align:center}
+.editor-featured{margin-top:auto;max-width:100%}
+.profile-editor-footer{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(8,19,29,.22)}
+.profile-editor-footer .setup-error{margin-right:auto;font-size:11px;max-width:55%}
+.profile-editor-footer .btn{min-width:94px}
+@media(max-width:650px){
+ .profile-editor-dialog{width:100%;height:calc(100dvh - env(safe-area-inset-top));max-height:calc(100dvh - env(safe-area-inset-top));border-radius:19px 19px 0 0!important}
+ .profile-editor-head{padding:15px 15px 10px}
+ .profile-editor-head h3{font-size:18px}
+ .profile-editor-tabs{margin:0 14px 12px}
+ .profile-editor-main{padding:0 14px 10px}
+ .editor-field-grid{grid-template-columns:1fr;gap:9px}
+ .editor-field-wide{grid-column:auto}
+ .editor-bio{min-height:65px!important;max-height:85px}
+ .badge-editor{padding:9px 10px;gap:7px}
+ .badge-choice{width:36px;height:36px}
+ .editor-media-grid{gap:8px}
+ .editor-media-card{padding:9px;gap:7px}
+ .editor-media-card .edit-avatar-preview{width:70px;height:70px}
+ .editor-media-card .edit-banner-preview{height:70px}
+ .editor-community-list{max-height:200px}
+ .editor-community-heading{align-items:flex-start;flex-direction:column}
+ .profile-editor-footer{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+ .profile-editor-footer .btn{min-width:82px}
+}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
@@ -1563,6 +1634,97 @@ async function openComments(id,post){let {data,error}=await sb.from('community_c
 function manageCommunityDialog(c,members){openModal(`<h3>Управление: ${esc(c.title)}</h3><div class="stack"><label><input type="checkbox" id="commPublic" ${c.is_public?'checked':''}> Публичное сообщество</label>${c.kind==='channel'?`<label><input type="checkbox" id="commReactions" ${c.reactions_enabled?'checked':''}> Разрешить реакции</label><label><input type="checkbox" id="commComments" ${c.comments_enabled?'checked':''}> Разрешить комментарии</label><label class="label">Разрешённые реакции (через пробел)</label><input class="field" id="commAllowed" value="${esc((c.allowed_reactions||[]).join(' '))}">`:''}<label class="label">Описание</label><textarea class="field" id="commDesc">${esc(c.description||'')}</textarea><button class="btn primary" id="saveCommunity">Сохранить настройки</button><h4>Участники и модерация</h4>${members.map(m=>`<div class="row between"><span class="small">${m.user_id===user.id?'Вы':m.user_id.slice(0,8)+'…'} · ${m.role}</span><div class="row"><button class="btn" data-mute="${m.user_id}">Мут</button><button class="btn" data-admin="${m.user_id}">Админ</button><button class="btn" data-ban="${m.user_id}">Блок</button></div></div>`).join('')}</div>`);$('saveCommunity').onclick=async()=>{let patch={is_public:$('commPublic').checked,description:$('commDesc').value};if(c.kind==='channel'){patch.reactions_enabled=$('commReactions').checked;patch.comments_enabled=$('commComments').checked;patch.allowed_reactions=$('commAllowed').value.split(/\s+/).filter(Boolean)}let {error}=await sb.from('communities').update(patch).eq('id',c.id);if(error)toast(error.message);else{closeModal();openCommunity(c.id)}};$('modalContent').onclick=async e=>{let m=e.target.closest('[data-mute],[data-admin],[data-ban]');if(!m)return;let uid=m.dataset.mute||m.dataset.admin||m.dataset.ban,role=m.dataset.admin?'admin':'member',muted=m.dataset.mute?new Date(Date.now()+3600000).toISOString():null,banned=!!m.dataset.ban;let {error}=await sb.rpc('set_community_member',{p_community:c.id,p_user:uid,p_role:role,p_muted_until:muted,p_banned:banned});if(error)toast(error.message);else{toast('Настройки участника обновлены');closeModal();openCommunity(c.id)}}}
 
 
+async function editProfile(){
+ await loadCommunities();
+ const ownedCommunities=myCommunities.filter(c=>c.myRole==='owner');
+ const badges=badgePicker(profile.badge||'','editBadgePicker');
+ const avatarPreview=profile.avatar_url?'<img src="'+esc(profile.avatar_url)+'" alt="Аватар">':'🐶';
+ const bannerPreview=profile.banner_url?'<img src="'+esc(profile.banner_url)+'" alt="Баннер">':'<span>Баннер не установлен</span>';
+ const communityOptions=ownedCommunities.map(c=>'<option value="'+c.id+'">'+(c.kind==='channel'?'Канал':'Группа')+' · '+esc(c.title)+' · @'+esc(c.username||'без юзернейма')+'</option>').join('');
+ const communityHandlesHtml=ownedCommunities.length?ownedCommunities.map(c=>'<div class="community-handle-row"><span><b>'+esc(c.title)+'</b><small>@'+esc(c.username||'юзернейм не задан')+'</small></span><button type="button" class="btn ghost" data-copy-community-handle="'+esc(c.username||'')+'">Копировать</button></div>').join(''):'<div class="editor-empty">Здесь появятся каналы и группы, которые ты создашь.</div>';
+ openModal('<div class="profile-editor-shell">'+
+  '<div class="profile-editor-head"><div><span class="eyebrow">ТВОЯ СТРАНИЦА</span><h3>Редактировать профиль</h3></div><button type="button" class="iconbtn" id="closeEditProfile" aria-label="Закрыть">×</button></div>'+
+  '<div class="profile-editor-tabs" role="tablist"><button type="button" class="active" data-editor-tab="main">Основное</button><button type="button" data-editor-tab="media">Фотографии</button><button type="button" data-editor-tab="communities">Сообщества</button></div>'+
+  '<div class="profile-editor-main">'+
+   '<section class="profile-editor-panel active" data-editor-panel="main">'+
+    '<div class="editor-field-grid"><label class="editor-field"><span>Имя</span><input class="field" id="eName" maxlength="64" value="'+esc(profile.name)+'" placeholder="Как тебя называть?"></label>'+
+    '<label class="editor-field"><span>Юзернейм</span><div class="username-entry"><span class="username-at">@</span><input id="eUsername" maxlength="32" value="'+esc(profile.username)+'" autocomplete="username"></div><small class="username-hint" id="eUsernameHint">5–32 символа · латиница, цифры и _</small></label>'+
+    '<label class="editor-field editor-field-wide"><span>О себе</span><textarea class="field editor-bio" id="eBio" maxlength="300" placeholder="Расскажи немного о себе">'+esc(profile.bio)+'</textarea></label>'+
+    '<label class="editor-field editor-field-wide"><span>Ссылка</span><input class="field" id="eChannel" value="'+esc(profile.channel||'')+'" placeholder="https://…"></label></div>'+
+    '<div class="badge-editor"><div><b>Значок возле имени</b><small>Он будет отображаться рядом с твоим именем в чатах.</small></div>'+badges+'</div>'+
+   '</section>'+
+   '<section class="profile-editor-panel" data-editor-panel="media">'+
+    '<div class="editor-media-grid">'+
+     '<div class="editor-media-card"><div class="editor-media-heading"><div><b>Аватар</b><small>Квадратное фото · будет круглым в чатах</small></div></div><div class="edit-avatar-preview" id="eAvatarPreview">'+avatarPreview+'</div><label class="btn editor-upload">Выбрать фото<input id="eAvatar" type="file" accept="image/*"></label><button type="button" class="btn ghost" id="viewCurrentAvatar">Посмотреть текущее</button></div>'+
+     '<div class="editor-media-card"><div class="editor-media-heading"><div><b>Баннер</b><small>Широкая обложка профиля</small></div></div><div class="edit-banner-preview" id="eBannerPreview">'+bannerPreview+'</div><label class="btn editor-upload">Выбрать баннер<input id="eBanner" type="file" accept="image/*"></label><button type="button" class="btn ghost" id="viewCurrentBanner">Посмотреть текущее</button></div>'+
+    '</div>'+
+    '<div class="editor-bio-image"><div><b>Изображение в описании</b><small>Дополнительная картинка под текстом «О себе».</small></div><label class="btn ghost editor-upload">Добавить изображение<input id="eBioImg" type="file" accept="image/*"></label></div>'+
+   '</section>'+
+   '<section class="profile-editor-panel" data-editor-panel="communities">'+
+    '<div class="editor-community-heading"><div><b>Твои личные каналы и группы</b><small>Управляй своими сообществами и закрепляй одно в профиле.</small></div><button type="button" class="btn primary" id="eManageCommunities">＋ Создать / открыть</button></div>'+
+    '<div class="community-handle-list editor-community-list">'+communityHandlesHtml+'</div>'+
+    '<label class="editor-field editor-featured"><span>Закрепить в профиле</span><select class="field" id="eFeatured"><option value="">Ничего не закреплять</option>'+communityOptions+'</select></label>'+
+   '</section>'+
+  '</div>'+
+  '<div class="profile-editor-footer"><div class="setup-error" id="editProfileError" aria-live="polite"></div><button type="button" class="btn" id="cancelEditProfile">Отмена</button><button type="button" class="btn primary" id="saveProfile">Сохранить</button></div>'+
+ '</div>');
+ $('modalContent').classList.add('profile-editor-dialog');
+ const selectedFiles={},previewObjectUrls=[];
+ const setLocalPreview=(node,file,alt)=>{const url=URL.createObjectURL(file);previewObjectUrls.push(url);node.innerHTML='<img src="'+url+'" alt="'+esc(alt)+'">'};
+ const cleanup=()=>{previewObjectUrls.forEach(URL.revokeObjectURL);$('modalContent').classList.remove('profile-editor-dialog');closeModal()};
+ $('closeEditProfile').onclick=$('cancelEditProfile').onclick=cleanup;
+ if($('eFeatured'))$('eFeatured').value=profile.featured_community_id||'';
+ $('modalContent').querySelectorAll('[data-editor-tab]').forEach(btn=>btn.onclick=()=>{
+  const key=btn.dataset.editorTab;
+  $('modalContent').querySelectorAll('[data-editor-tab]').forEach(x=>x.classList.toggle('active',x===btn));
+  $('modalContent').querySelectorAll('[data-editor-panel]').forEach(x=>x.classList.toggle('active',x.dataset.editorPanel===key));
+ });
+ $('modalContent').querySelectorAll('[data-copy-community-handle]').forEach(btn=>btn.onclick=async()=>{
+  const handle=btn.dataset.copyCommunityHandle;if(!handle){toast('У сообщества пока нет юзернейма');return}
+  try{await navigator.clipboard.writeText('@'+handle);toast('Юзернейм скопирован')}catch(_){toast('Не удалось скопировать юзернейм')}
+ });
+ $('eManageCommunities').onclick=()=>{cleanup();showTab('communities')};
+ $('viewCurrentAvatar').onclick=()=>openImagePreview(profile.avatar_url,'Аватар профиля');
+ $('viewCurrentBanner').onclick=()=>openImagePreview(selectedFiles.banner?URL.createObjectURL(selectedFiles.banner):profile.banner_url,'Баннер профиля');
+ $('eUsername').oninput=()=>{
+  const v=$('eUsername').value.trim().toLowerCase(),h=$('eUsernameHint');
+  h.className='username-hint'+(v.length<5||!/^[a-z0-9_]{5,32}$/.test(v)?' warning':' valid');
+  h.textContent=v.length<5?'Осталось символов до минимума: '+(5-v.length):(!/^[a-z0-9_]{5,32}$/.test(v)?'Только латиница, цифры и _':'Формат подходит. Уникальность проверится при сохранении.');
+ };
+ $('editBadgePicker').onclick=e=>{const b=e.target.closest('[data-badge-value]');if(!b)return;$('editBadgePicker').querySelectorAll('[data-badge-value]').forEach(x=>x.classList.toggle('selected',x===b))};
+ $('eAvatar').onchange=async()=>{
+  const file=$('eAvatar').files[0];if(!file)return;
+  try{const cropped=await cropImageFile(file,1,'Обрезка аватара');if(cropped){selectedFiles.avatar=cropped;setLocalPreview($('eAvatarPreview'),cropped,'Новый аватар')}else $('eAvatar').value=''}
+  catch(e){toast(e.message);$('eAvatar').value=''}
+ };
+ $('eBanner').onchange=async()=>{
+  const file=$('eBanner').files[0];if(!file)return;
+  try{const cropped=await cropImageFile(file,3.25,'Обрезка баннера');if(cropped){selectedFiles.banner=cropped;setLocalPreview($('eBannerPreview'),cropped,'Новый баннер')}else $('eBanner').value=''}
+  catch(e){toast(e.message);$('eBanner').value=''}
+ };
+ $('saveProfile').onclick=async()=>{
+  const name=$('eName').value.trim(),username=$('eUsername').value.trim().toLowerCase(),bio=$('eBio').value.trim(),badge=$('editBadgePicker').querySelector('.selected')?.dataset.badgeValue||'';
+  const err=$('editProfileError');err.textContent='';
+  if(!name||!bio){err.textContent='Заполни имя и описание.';$('modalContent').querySelector('[data-editor-tab="main"]').click();return}
+  if(username.length<5||!/^[a-z0-9_]{5,32}$/.test(username)){err.textContent='Юзернейм: 5–32 символа, латиница, цифры или _.';$('modalContent').querySelector('[data-editor-tab="main"]').click();return}
+  const button=$('saveProfile');button.disabled=true;button.textContent='Сохраняем…';
+  try{
+   const patch={name,username,bio,channel:$('eChannel').value.trim()||null,badge:badge||null,featured_community_id:$('eFeatured').value||null};
+   for(const [key,col] of [['avatar','avatar_url'],['banner','banner_url']]){
+    if(!selectedFiles[key])continue;
+    const url=await uploadFile(selectedFiles[key],'avatars',user.id);
+    if(!url)throw new Error('Не удалось загрузить '+(key==='avatar'?'аватар':'баннер')+'.');
+    patch[col]=url;
+   }
+   const bioFile=$('eBioImg').files[0];
+   if(bioFile){const url=await uploadFile(bioFile,'avatars',user.id);if(!url)throw new Error('Не удалось загрузить изображение в описание.');patch.bio_image_url=url}
+   const {error}=await sb.from('profiles').update(patch).eq('id',user.id);
+   if(error){if(error.code==='23505')throw new Error('Этот юзернейм уже занят.');throw error}
+   cleanup();await loadProfile();await loadCommunities();renderProfile();toast('Профиль обновлён');
+  }catch(e){err.textContent=e.message||'Не удалось сохранить профиль.'}
+  finally{if($('saveProfile')){button.disabled=false;button.textContent='Сохранить'}}
+ };
+}
 /* Search opens from the BobikGram mark and uses the whole title bar. */
 function setHeaderSearch(open){
  const top=$('appTop');if(!top)return;
