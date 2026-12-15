@@ -720,6 +720,247 @@ body .google-auth{min-height:52px;border-radius:16px;background:#fff;color:#1f24
 body .google-auth:hover{background:#f3f6fb}
 body .google-g{font-weight:800;font-size:19px;background:conic-gradient(from -45deg,#ea4335 0 25%,#4285f4 0 50%,#34a853 0 75%,#fbbc05 0);-webkit-background-clip:text;background-clip:text;color:transparent}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* BobikGram — Telegram-like layout, calm surfaces */
+:root{--bg:#1e2935;--surface:#202d39;--surface-2:#263644;--surface-3:#304353;--line:rgba(202,220,232,.09);--line-strong:rgba(202,220,232,.16);--text:#edf3f8;--muted:#97a8b7;--subtle:#718393;--accent:#55aee0;--accent-strong:#3297ce;--mine:#294c63;--radius:16px;--shadow:none;font-family:Inter,Onest,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+html,body{width:100%;height:100%;margin:0;background:#1e2935;overflow:hidden}
+body{font-family:Inter,Onest,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:#1e2935;color:var(--text);font-size:14px}
+body::before{display:none!important}
+.app{width:100%;height:100dvh;max-width:none;margin:0;padding:0;gap:0;overflow:hidden;background:#1e2935}
+.top{flex:none;width:100%;height:68px;min-height:68px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#1e2935;border:0;border-bottom:1px solid rgba(220,232,240,.055);border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;font-size:21px;font-weight:760;letter-spacing:-.6px;white-space:nowrap}
+.brand .dog{width:39px;height:39px;display:grid;place-items:center;border-radius:50%;background:#2e9ed8;color:#fff;font-size:21px;box-shadow:none}
+.top-search{height:42px;width:min(42vw,340px);min-width:130px;display:flex;align-items:center;gap:9px;padding:0 12px;background:#263542;border:1px solid rgba(219,231,239,.07);border-radius:22px;color:#9baebc}
+.top-search svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.top-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:13px}
+.top-search input::placeholder{color:#8b9dab}
+.top-search:focus-within{border-color:rgba(85,174,224,.42);background:#293b49}
+.topright{display:flex;align-items:center;gap:8px}
+.top-new-chat{width:40px;height:40px;border-radius:50%;background:#2d9edb;color:#fff;border:0;font-size:23px;box-shadow:none}
+.legacy-controls{display:none!important}
+.layout{flex:1;min-height:0;width:100%;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:0}
+.panel,.sidebar,.chatview,.screen,.profile-card,.card,.community-card,.modalbox,.settings-category,.settings-group,.settings-choice{border-radius:0;border:0;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.sidebar{position:relative;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#1e2935;border-right:1px solid rgba(219,231,239,.06)}
+.sidehead{flex:none;padding:16px 20px 12px;display:flex;align-items:end;justify-content:space-between;background:#1e2935}
+.sidehead h2{margin:3px 0 0;font-size:21px;letter-spacing:-.5px;font-weight:750}
+.sidebar-kicker{font-size:10px;letter-spacing:1px;color:#7f95a6;font-weight:700}
+.chat-count-small{padding-bottom:4px;color:#758a9a;font-size:11px}
+.chat-section{flex:none;padding:8px 20px 5px;display:flex;align-items:center;justify-content:space-between}
+.chat-section strong{font-size:11px;letter-spacing:.2px;color:#aab8c4;font-weight:700}
+.chat-section button{padding:4px;border:0;background:none;color:var(--accent);font-size:11px}
+.chatlist{flex:1;min-height:0;overflow:auto;padding:0 0 145px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3a4d5c transparent}
+#suggestions{flex:0 1 34%;max-height:34%;padding-bottom:145px}
+.chatrow{position:relative;width:100%;min-height:82px;display:flex;align-items:center;gap:13px;padding:10px 19px;border:0;border-bottom:1px solid rgba(215,229,238,.045);border-radius:0;background:transparent;text-align:left;transition:background .14s}
+.chatrow:hover{background:rgba(190,215,231,.045)}
+.chatrow.active{background:#293b49;border-color:rgba(85,174,224,.13)}
+.chatrow.active::before{display:none}
+.avatar{width:58px;height:58px;flex:none;overflow:hidden;display:grid;place-items:center;border-radius:50%;background:#344a5b;color:#eaf3f8;font-size:23px;box-shadow:none}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.chatmeta{min-width:0;flex:1}
+.chatline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chatname{font-size:14px;font-weight:680;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.preview{font-size:12px;line-height:1.35;color:#91a2b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}
+.chat-time{font-size:10px;color:#7e909e;white-space:nowrap}
+.sidebar::after{content:"";position:absolute;z-index:3;left:0;right:0;bottom:0;height:112px;pointer-events:none;background:linear-gradient(180deg,rgba(30,41,53,0),rgba(30,41,53,.84) 72%,#1e2935)}
+.chatview{display:flex;flex-direction:column;position:relative;min-width:0;min-height:0;background:#1e2935}
+.empty{margin:auto;text-align:center;max-width:350px;padding:30px}
+.empty .bigdog{font-size:44px;margin-bottom:14px}
+.chathead{height:66px;flex:none;padding:9px 17px;display:flex;align-items:center;gap:11px;border-bottom:1px solid var(--line);background:#222f3b}
+.chathead .avatar{width:44px;height:44px}
+.chatheadinfo{flex:1;min-width:0}
+.chatheadinfo strong{display:block;font-size:14px}
+.chatheadinfo span{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.messages{flex:1;min-height:0;overflow:auto;padding:20px clamp(13px,3vw,44px);display:flex;flex-direction:column;gap:9px;background:#1d2935}
+.day{align-self:center;color:var(--muted);font-size:10px;margin:8px auto;background:#2a3946;padding:6px 11px;border-radius:20px}
+.bubble{position:relative;max-width:min(72%,580px);align-self:flex-start;background:#2a3946;border:1px solid rgba(200,220,233,.06);border-radius:17px 17px 17px 5px;padding:10px 12px;overflow-wrap:anywhere;box-shadow:none}
+.bubble.mine{align-self:flex-end;background:#294b62;border-color:rgba(85,174,224,.1);border-radius:17px 17px 5px 17px}
+.bubble img,.bubble video{display:block;max-width:100%;max-height:340px;border-radius:11px;object-fit:contain}
+.bubble .body{white-space:pre-wrap;line-height:1.48}
+.meta{display:flex;justify-content:flex-end;gap:5px;margin-top:6px;font-size:10px;color:#a5b4c0}
+.reactions{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.reaction{border:1px solid rgba(200,220,233,.11);background:#263a49;border-radius:18px;padding:4px 8px;font-size:11px}
+.composer{flex:none;display:flex;align-items:flex-end;gap:8px;padding:10px 13px calc(12px + env(safe-area-inset-bottom));background:#222f3b;border-top:1px solid rgba(215,229,238,.07)}
+.composebox{flex:1;min-width:0;display:flex;align-items:flex-end;gap:8px;padding:7px 11px;background:#1a2732;border:1px solid rgba(212,227,236,.08);border-radius:20px}
+.composebox:focus-within{border-color:rgba(85,174,224,.4);box-shadow:none}
+.composebox textarea{flex:1;min-width:0;min-height:28px;max-height:130px;resize:none;padding:5px 0;background:transparent;border:0;outline:0;color:var(--text);line-height:1.45}
+.attach{border:0;background:transparent;color:#9cb0bf;font-size:20px;padding:4px}
+.btn,.iconbtn,.pill{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;background:#2a3b49;border:1px solid rgba(210,226,236,.08);border-radius:12px;color:var(--text);font-weight:650;box-shadow:none;transition:background .14s,border-color .14s}
+.btn:hover,.iconbtn:hover,.pill:hover{background:#334a5a;border-color:rgba(210,226,236,.14)}
+.btn.primary{background:#329bd4;border-color:transparent;color:#fff;font-weight:730;box-shadow:none}
+.btn.primary:hover{background:#48a9dd;box-shadow:none}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.danger{background:rgba(190,89,98,.12);border-color:rgba(229,140,145,.2);color:#f0a6aa}
+.iconbtn{width:40px;height:40px;padding:0;font-size:18px;flex:none}
+.nav{position:fixed;z-index:35;left:50%;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(390px,calc(100vw - 28px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:3px;padding:6px;background:rgba(38,57,72,.78);border:1px solid rgba(218,232,241,.14);border-radius:25px;box-shadow:0 8px 26px rgba(0,0,0,.2);backdrop-filter:blur(18px) saturate(1.08);-webkit-backdrop-filter:blur(18px) saturate(1.08)}
+.nav button{min-width:0;height:57px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 2px;border:0;border-radius:17px;background:transparent;color:#9aaebb}
+.nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button span{font-size:10px;line-height:1;font-weight:600;white-space:nowrap}
+.nav button:hover{background:rgba(210,231,241,.055);color:#eaf2f7}
+.nav button.active{background:rgba(63,157,211,.16);color:#63b9e8;box-shadow:none}
+.layout.inchat + .nav{display:none}
+.screen{flex:1;min-height:0;overflow:auto;padding:26px clamp(15px,4vw,48px) calc(120px + env(safe-area-inset-bottom));background:#1e2935}
+.screen h2{margin:0;font-size:23px;letter-spacing:-.5px}
+.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.card{padding:18px;margin-bottom:14px;background:#263744;border:1px solid var(--line);border-radius:16px}
+.field{display:block;width:100%;min-width:0;color:var(--text);background:#182631;border:1px solid rgba(205,222,233,.1);border-radius:12px;padding:12px 13px;outline:none}
+.field:focus{border-color:rgba(85,174,224,.5);background:#1b2b38;box-shadow:none}
+.profile-card{overflow:hidden;padding:0;background:#222f3b;border-radius:18px}
+.profile-banner{height:210px;position:relative;background:#344b5c;overflow:hidden;cursor:zoom-in}
+.profile-banner img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-main{padding:0 22px 22px}
+.profile-avatar-large{width:104px;height:104px;flex:none;border:4px solid #222f3b;border-radius:50%;background:#344b5c;overflow:hidden;display:grid;place-items:center;cursor:zoom-in;box-shadow:none}
+.profile-editor{display:grid;gap:13px}
+.edit-section{padding:15px;background:#253642;border:1px solid rgba(211,227,237,.08);border-radius:14px}
+.edit-section-title{font-size:12px;font-weight:750;color:#bdcbd5;margin-bottom:10px}
+.edit-communities{order:-1}
+.edit-manage-communities{margin-top:9px}
+.profile-page,.settings-page{max-width:980px;margin:0 auto}
+.settings-page-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:0 0 21px}
+.settings-page-heading h2{font-size:24px;margin:4px 0}
+.settings-page-heading p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.settings-user-chip{display:flex;align-items:center;gap:9px;padding:6px 10px;background:#263744;border:1px solid var(--line);border-radius:14px}
+.settings-user-chip>span:last-child{display:grid;gap:3px}.settings-user-chip b{font-size:12px}.settings-user-chip small{font-size:10px;color:var(--muted)}
+.settings-user-avatar{width:36px;height:36px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#344b5c}.settings-user-avatar img{width:100%;height:100%;object-fit:cover}
+.settings-categories{display:grid;gap:8px;max-width:760px}
+.settings-category{width:100%;display:flex;align-items:center;gap:14px;padding:15px 16px;text-align:left;border:1px solid var(--line);border-radius:15px;background:#243440;color:var(--text);transition:background .14s}
+.settings-category:hover{background:#2a3e4d}
+.settings-category>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}.settings-category b{font-size:13px}.settings-category small{font-size:11px;color:var(--muted)}
+.settings-category-icon{width:40px;height:40px;display:grid;place-items:center;flex:none;border-radius:12px;background:#2c4353;font-size:19px}
+.settings-row{width:100%;display:flex;align-items:center;gap:12px;padding:13px 15px;border:0;border-top:1px solid rgba(190,216,230,.08);background:transparent;text-align:left;color:var(--text)}
+.settings-row-copy{display:grid;gap:4px;min-width:0;flex:1}.settings-row-copy b{font-size:13px;font-weight:680}.settings-row-copy small{font-size:11px;color:var(--muted)}
+.settings-account-info{display:flex;align-items:center;gap:11px;padding:14px 15px;border-top:1px solid var(--line)}
+.settings-account-info>span:nth-child(2){display:grid;gap:4px;min-width:0;flex:1}
+.settings-account-info b{font-size:13px}.settings-account-info small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.settings-account-mark{width:35px;height:35px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#4285f4;font-weight:800;font-size:17px}
+.account-status{font-size:10px;color:#83c9a9}
+.settings-logout-row{color:#ef9b9f}
+.settings-back{width:39px;height:39px;flex:none;border:1px solid var(--line);border-radius:12px;background:#273b4a;font-size:26px;line-height:1;color:var(--text)}
+.settings-subheading{display:flex;align-items:center;gap:13px;margin:0 0 17px}
+.settings-subheading h3{font-size:19px;margin:0}.settings-subheading p{font-size:12px;color:var(--muted);margin:5px 0 0}
+.settings-group{max-width:800px;overflow:hidden;border:1px solid var(--line);border-radius:15px;background:#243440}
+.settings-group-title{padding:14px 16px 9px;color:#8fb3c8;font-size:10px;text-transform:uppercase;letter-spacing:.8px;font-weight:800}
+.settings-row-icon{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:10px;background:#2e4555;color:#a8d7eb;font-size:16px}
+.settings-row-arrow{font-size:24px;color:#79909f;font-weight:300;line-height:1}
+.settings-row-value{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px}
+.settings-choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;max-width:850px}
+.settings-choice{position:relative;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:11px;text-align:left;border:1px solid var(--line);border-radius:14px;background:#243440;color:var(--text)}
+.settings-choice.selected{border-color:#56a9d5;background:#294657}
+.settings-choice>b{font-size:12px}.settings-choice>small{font-size:10px;line-height:1.4;color:var(--muted)}
+.settings-choice-check{position:absolute;right:11px;top:11px;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:rgba(75,168,211,.16);color:#a9e3f5;font-size:12px}
+.toast{position:fixed;z-index:140;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:11px 15px;background:#2b3b49;border:1px solid rgba(210,226,236,.12);border-radius:12px;box-shadow:none;font-size:13px}
+.modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px;background:rgba(5,12,18,.76);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.modalbox{width:min(600px,100%);max-height:min(92dvh,920px);overflow:auto;padding:22px;background:#202e3b;border:1px solid rgba(210,226,236,.11);border-radius:18px;box-shadow:none}
+.crop-overlay{position:fixed;inset:0;z-index:125;display:grid;place-items:center;padding:18px;background:rgba(7,14,21,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.crop-dialog{width:min(760px,100%);max-height:94dvh;overflow:auto;display:grid;gap:15px;padding:20px;background:#202e3b;border:1px solid rgba(217,231,239,.13);border-radius:20px;color:var(--text)}
+.crop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.crop-head h3{font-size:19px;margin:5px 0}
+.crop-head p{margin:0;line-height:1.45}
+.crop-layout{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:17px;align-items:center}
+.crop-stage-wrap{min-width:0;display:grid;justify-items:center;gap:8px}
+.crop-stage{position:relative;overflow:hidden;background:#111d27;border:1px solid rgba(214,229,238,.1);border-radius:14px;max-width:100%}
+.crop-stage.square{width:min(100%,370px);aspect-ratio:1}
+.crop-stage.wide{width:100%;aspect-ratio:3.25;max-width:560px}
+.crop-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.crop-stage canvas:active{cursor:grabbing}
+.crop-stage.square:after{content:"";position:absolute;inset:2px;border:1px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none}
+.crop-stage-hint{font-size:11px;color:#91a4b2}
+.crop-preview-panel{width:150px;display:flex;flex-direction:column;align-items:center;gap:9px;padding:14px 10px;background:#1a2834;border-radius:14px}
+.crop-preview-title{font-size:11px;font-weight:700;color:#bbc9d3}
+.crop-preview-frame{display:block;overflow:hidden;background:#0d1923;border:1px solid rgba(225,236,243,.12)}
+.crop-preview-frame.square{width:88px;height:88px;border-radius:50%}
+.crop-preview-frame.wide{width:100%;aspect-ratio:3.25;border-radius:8px}
+.crop-preview-frame canvas{display:block;width:100%;height:100%}
+.crop-preview-caption{font-size:10px;color:#91a4b2}
+.crop-controls{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.crop-controls label{font-size:12px;color:#adbdc8}
+.crop-controls input{flex:1;min-width:70px;accent-color:#4ba8d8}
+.crop-controls output{min-width:42px;font-size:11px;color:#b4c3cd;text-align:right}
+.crop-footer{display:flex;justify-content:space-between;gap:10px}
+.crop-footer .btn{min-width:112px}
+body[data-chat-preview="off"] .chatrow .preview{display:none}
+body[data-compact-chats="on"] .chatrow{min-height:66px;padding-top:6px;padding-bottom:6px}
+body[data-compact-chats="on"] .chatrow .avatar{width:47px;height:47px}
+body.reduce-motion *,body.reduce-motion *:before,body.reduce-motion *:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+body.light .top,body.light .sidebar,body.light .chatview,body.light .screen{background:#edf3f7;color:#1c2c39}
+body.light .top{border-bottom-color:rgba(42,73,92,.1)}
+body.light .top-search{background:#fff;color:#6c8190;border-color:rgba(42,73,92,.1)}
+body.light .top-search input{color:#1c2c39}
+body.light .sidehead{background:#edf3f7}
+body.light .chatrow{border-bottom-color:rgba(42,73,92,.08)}
+body.light .chatrow:hover{background:#e5eef3}
+body.light .chatrow.active{background:#deebf2}
+body.light .sidebar:after{background:linear-gradient(180deg,rgba(237,243,247,0),rgba(237,243,247,.84) 72%,#edf3f7)}
+body.light .chatview,body.light .messages{background:#edf3f7}
+body.light .chathead,body.light .composer{background:#f5f8fa}
+body.light .bubble{background:#e3ebf0;color:#1c2c39;border-color:#d7e2e9}
+body.light .bubble.mine{background:#d7ebf6}
+body.light .nav{background:rgba(246,250,252,.78);border-color:rgba(42,73,92,.14);box-shadow:0 8px 24px rgba(36,60,78,.11)}
+body.light .nav button{color:#607a8a}
+body.light .nav button.active{color:#267ca9;background:rgba(63,157,211,.12)}
+body.light .screen .card,body.light .settings-group,body.light .settings-category,body.light .settings-choice{background:#fff;color:#1c2c39}
+body.light .modalbox,body.light .crop-dialog{background:#f7fafc;color:#1c2c39}
+body.light .crop-preview-panel{background:#edf3f7}
+body.light .crop-stage{background:#e0e9ef}
+body.light .crop-controls output{color:#506675}
+@media(max-width:900px){
+ .app{padding:0;gap:0}
+ .top{height:calc(62px + env(safe-area-inset-top));min-height:calc(62px + env(safe-area-inset-top));padding:calc(8px + env(safe-area-inset-top)) 14px 8px;gap:10px}
+ .brand{font-size:18px;gap:7px}.brand .dog{width:34px;height:34px;font-size:18px}
+ .top-search{flex:1;width:auto;min-width:0;max-width:190px;height:39px;padding:0 10px;gap:7px}
+ .top-search input{font-size:12px}
+ .top-new-chat{width:38px;height:38px}
+ .layout{grid-template-columns:minmax(0,1fr);gap:0}
+ .sidebar{border-right:0}
+ .sidehead{padding:14px 19px 9px}
+ .chat-section{padding:8px 20px 5px}
+ .chatrow{min-height:80px;padding:9px 18px;gap:12px}
+ .avatar{width:56px;height:56px}
+ .chatview{display:none}
+ .layout.inchat .sidebar{display:none}
+ .layout.inchat .chatview{display:flex}
+ .chathead{height:62px;padding:8px 10px}
+ .chathead .avatar{width:42px;height:42px}
+ .messages{padding:15px 10px 24px}
+ .bubble{max-width:88%}
+ .composer{padding:8px 9px calc(9px + env(safe-area-inset-bottom))}
+ .screen{padding:20px 13px calc(116px + env(safe-area-inset-bottom))}
+ .page-heading{align-items:flex-start;flex-direction:column}
+ .profile-banner{height:150px}
+ .profile-main{padding:0 14px 17px}
+ .profile-identity{gap:10px;margin-top:-36px}
+ .profile-avatar-large{width:82px;height:82px;border-width:4px}
+ .profile-title h1{font-size:20px}
+ .settings-page-heading{align-items:flex-start;flex-direction:column}
+ .settings-user-chip{align-self:stretch}
+ .settings-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .modal{padding:0;align-items:end}
+ .modalbox{width:100%;max-height:92dvh;border-radius:18px 18px 0 0;padding:19px 15px calc(18px + env(safe-area-inset-bottom))}
+ .crop-overlay{padding:0;align-items:end}
+ .crop-dialog{width:100%;max-height:calc(100dvh - env(safe-area-inset-top));padding:19px 15px calc(17px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;gap:12px}
+ .crop-layout{grid-template-columns:1fr;gap:10px}
+ .crop-preview-panel{width:100%;flex-direction:row;justify-content:flex-start;gap:12px;padding:9px 12px}
+ .crop-preview-title{margin-right:auto}
+ .crop-preview-frame.square{width:58px;height:58px}
+ .crop-preview-frame.wide{width:128px;flex:none}
+ .crop-preview-caption{display:none}
+ .crop-stage.square{width:min(74vw,300px)}
+ .crop-stage.wide{width:100%;max-height:190px}
+}
+@media(max-width:390px){
+ .top{padding-left:11px;padding-right:11px;gap:8px}
+ .brand{font-size:16px}.brand .dog{width:31px;height:31px}
+ .top-search{max-width:152px}
+ .nav button span{font-size:9px}
+ .chatrow{padding-left:14px;padding-right:14px}
+}
+@media(min-width:901px){
+ .top{padding-left:22px;padding-right:22px}
+ .app{padding:0}
+ .nav{bottom:14px}
+ .screen{border-radius:0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
@@ -738,27 +979,34 @@ body .google-g{font-weight:800;font-size:19px;background:conic-gradient(from -45
     </div>
   </div>
 </div>
-<div id="app" class="app hidden"><header class="top"><div class="brand"><div class="dog"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 23 9 13q-4-4-5 3l-1 12q0 8 9 9M47 23l8-10q4-4 5 3l1 12q0 8-9 9"/><path d="M13 27q0-15 19-15t19 15v12q0 17-19 17T13 39z" fill="#d6e3f3"/><circle cx="23" cy="32" r="2.5" fill="currentColor"/><circle cx="41" cy="32" r="2.5" fill="currentColor"/><path d="M28 41q4-4 8 0-4 6-8 0z" fill="currentColor"/></svg></div>BobikGram</div><div class="topright"><button class="profile-shortcut" id="openMyProfile" type="button"><span class="top-avatar" id="topAvatar">🐶</span><span class="profile-shortcut-copy"><b id="userTag">Мой профиль</b><small>Аккаунт</small></span></button><button class="iconbtn logout-btn" id="logout" title="Выйти" aria-label="Выйти">↪</button></div></header>
+<div id="app" class="app hidden"><header class="top">
+  <div class="brand"><div class="dog" aria-hidden="true">🐶</div><span>BobikGram</span></div>
+  <label class="top-search" aria-label="Поиск диалогов и людей">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"></circle><path d="m16 16 4.2 4.2"></path></svg>
+    <input id="chatSearch" type="search" placeholder="Поиск" autocomplete="off">
+  </label>
+  <div class="topright"><button class="iconbtn top-new-chat" id="newChat" type="button" title="Найти человека" aria-label="Найти человека">＋</button></div>
+</header><div class="legacy-controls" hidden><span id="userTag">Мой профиль</span><button id="openMyProfile" type="button"></button><button id="logout" type="button"></button></div>
 <div class="layout" id="layout"><aside class="panel sidebar">
- <div class="sidehead"><div><span class="sidebar-kicker">BOBIKGRAM</span><h2>Сообщения</h2></div><button class="iconbtn" id="newChat" title="Найти человека" aria-label="Найти человека">＋</button></div>
- <div class="search"><input id="chatSearch" class="field" placeholder="Поиск сообщений и людей" autocomplete="off"></div>
+ <div class="sidehead"><div><span class="sidebar-kicker">ТВОИ РАЗГОВОРЫ</span><h2>Сообщения</h2></div><span class="chat-count-small">Личные чаты</span></div>
+ 
  <div class="chat-section"><strong>Диалоги</strong><span class="small muted" id="chatCount"></span></div>
  <div id="chatList" class="chatlist"></div>
  <div class="chat-section"><strong>Люди</strong><button id="discoverPeople" type="button">Все люди</button></div>
  <div id="suggestions" class="chatlist"></div>
 </aside><main class="panel chatview" id="main"><div id="welcome" class="empty"><div class="bigdog">🐶</div><h2>Твой BobikGram</h2><p class="muted">Выбери собеседника слева или найди нового. Здесь начнутся ваши разговоры.</p><button class="btn primary" id="discover">Найти людей</button></div><div id="chatScreen" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="chathead"><button class="iconbtn mobileBack" id="back">‹</button><div class="avatar" id="chatAvatar">🐶</div><div class="chatheadinfo"><strong id="chatTitle">Собеседник</strong><span id="chatStatus">BobikGram</span></div><button class="iconbtn" id="chatInfo">ⓘ</button></div><div class="messages wallpaper" id="messages"></div><div class="composer"><button class="attach" id="emojiBtn" title="Эмодзи">☺</button><div class="composebox"><button class="attach" id="attachBtn" title="Файл">＋</button><textarea id="messageInput" rows="1" placeholder="Сообщение…"></textarea></div><button class="btn primary" id="sendBtn">➤</button><input type="file" id="fileInput" hidden accept="image/*,video/*,audio/*,.pdf,.txt,.zip"></div></div></main></div>
 <nav class="nav" aria-label="Основная навигация">
-  <button class="active" data-tab="chats" title="Чаты" aria-label="Чаты"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z"/><path d="M8 8h8M8 12h5"/></svg></button>
-  <button data-tab="communities" title="Сообщества" aria-label="Сообщества"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c.5-3.2 2.6-5 6-5s5.5 1.8 6 5M15 14c3.2-.3 5.2 1.4 6 4"/></svg></button>
-  <button data-tab="settings" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg></button>
-  <button data-tab="profile" title="Профиль" aria-label="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21c.6-4.1 3.1-6.2 7.5-6.2s6.9 2.1 7.5 6.2"/></svg></button>
+  <button class="active" data-tab="chats" title="Чаты" aria-label="Чаты"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z"/><path d="M8 8h8M8 12h5"/></svg><span>Чаты</span></button>
+  <button data-tab="communities" title="Сообщества" aria-label="Сообщества"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c.5-3.2 2.6-5 6-5s5.5 1.8 6 5M15 14c3.2-.3 5.2 1.4 6 4"/></svg><span>Сообщества</span></button>
+  <button data-tab="settings" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg><span>Настройки</span></button>
+  <button data-tab="profile" title="Профиль" aria-label="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21c.6-4.1 3.1-6.2 7.5-6.2s6.9 2.1 7.5 6.2"/></svg><span>Профиль</span></button>
 </nav><section id="screen" class="panel screen hidden"></section></div>
 <div id="modal" class="modal hidden"><div class="modalbox" id="modalContent"></div></div><div id="toast" class="toast hidden"></div>
 <script>
 const SUPABASE_URL='https://kjcmgughjqpurumljpbu.supabase.co';
 const SUPABASE_KEY='sb_publishable_mAg6up1SHNJuOE4T9m6N5w_OAKHVOf5';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
-let user=null,profile=null,current=null,conversations=[],people=[],messages=[],channel=null,activeTab='chats',presenceTimer=null,hasMoreMessages=false,loadingOlderMessages=false,settings={theme:'dark',font:'system',messageSize:'normal',wallpaper:'bobik-night',sound:true};
+let user=null,profile=null,current=null,conversations=[],people=[],messages=[],channel=null,activeTab='chats',presenceTimer=null,hasMoreMessages=false,loadingOlderMessages=false,settings={theme:'dark',font:'system',messageSize:'normal',wallpaper:'bobik-night',sound:true,chatPreview:'on',compactChats:'off',animations:'on'};
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2600)}
 function avatar(url,name){if(url&&url!=='builtin:dog')return `<img src="${esc(url)}" alt="">`;return `<span>🐶</span>`}
@@ -838,7 +1086,7 @@ async function loadProfile(){let {data,error}=await sb.from('profiles').select('
 async function loadSettings(){let {data}=await sb.from('user_settings').select('preferences').eq('user_id',user.id).maybeSingle();if(data?.preferences)settings={...settings,...data.preferences};applySettings()}
 function applySettings(){
  document.body.classList.toggle('light',settings.theme==='light');document.body.classList.toggle('theme-violet',settings.theme==='violet');document.body.classList.toggle('theme-mint',settings.theme==='mint');
- document.body.dataset.messageSize=settings.messageSize||'normal';document.documentElement.style.setProperty('--radius',settings.messageSize==='compact'?'12px':settings.messageSize==='large'?'22px':'18px');
+ document.body.dataset.messageSize=settings.messageSize||'normal';document.body.dataset.chatPreview=settings.chatPreview||'on';document.body.dataset.compactChats=settings.compactChats||'off';document.body.classList.toggle('reduce-motion',settings.animations==='off');document.documentElement.style.setProperty('--radius',settings.messageSize==='compact'?'12px':settings.messageSize==='large'?'22px':'18px');
  document.body.style.fontFamily=settings.font==='serif'?'Georgia,serif':settings.font==='mono'?'ui-monospace,monospace':'Inter,system-ui,sans-serif';
  const messageArea=$('messages');if(messageArea){messageArea.dataset.wallpaper=settings.wallpaper||'bobik-night';messageArea.classList.toggle('wallpaper',settings.wallpaper==='bobik-night');}
 }
@@ -925,22 +1173,38 @@ function cropImageFile(file,aspect=1,title='Обрезать изображен�
    try{
     if(!img.naturalWidth||!img.naturalHeight)throw new Error('У изображения не удалось определить размер.');
     const W=1024,H=Math.max(1,Math.round(W/Math.max(.2,Math.min(5,aspect))));
-    const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
-    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Браузер не смог создать область обрезки.');
-    let zoom=1,offsetX=0,offsetY=0,drag=null;
+    const output=document.createElement('canvas');output.width=W;output.height=H;
+    const outputCtx=output.getContext('2d');if(!outputCtx)throw new Error('Браузер не смог создать область обрезки.');
+    let view=null,viewCtx=null,preview=null,previewCtx=null,zoom=1,offsetX=0,offsetY=0,drag=null;
     const base=Math.max(W/img.naturalWidth,H/img.naturalHeight);
     const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+    const paint=(ctx,targetW,targetH)=>{
+     const sx=targetW/W,sy=targetH/H,dw=img.naturalWidth*base*zoom,dh=img.naturalHeight*base*zoom;
+     const ox=clamp(offsetX,-Math.max(0,(dw-W)/2),Math.max(0,(dw-W)/2));
+     const oy=clamp(offsetY,-Math.max(0,(dh-H)/2),Math.max(0,(dh-H)/2));
+     ctx.clearRect(0,0,targetW,targetH);ctx.fillStyle='#182633';ctx.fillRect(0,0,targetW,targetH);
+     ctx.drawImage(img,((W-dw)/2+ox)*sx,((H-dh)/2+oy)*sy,dw*sx,dh*sy);
+    };
     const draw=()=>{
-     const dw=img.naturalWidth*base*zoom,dh=img.naturalHeight*base*zoom;
-     offsetX=clamp(offsetX,-Math.max(0,(dw-W)/2),Math.max(0,(dw-W)/2));
-     offsetY=clamp(offsetY,-Math.max(0,(dh-H)/2),Math.max(0,(dh-H)/2));
-     ctx.clearRect(0,0,W,H);ctx.fillStyle='#172633';ctx.fillRect(0,0,W,H);
-     ctx.drawImage(img,(W-dw)/2+offsetX,(H-dh)/2+offsetY,dw,dh);
+     paint(outputCtx,W,H);
+     if(view&&viewCtx)paint(viewCtx,view.width,view.height);
+     if(preview&&previewCtx)paint(previewCtx,preview.width,preview.height);
+     const label=overlay?.querySelector('[data-crop-zoom-value]');
+     if(label)label.textContent=Math.round(zoom*100)+'%';
     };
     overlay=document.createElement('div');overlay.className='crop-overlay';
-    overlay.innerHTML='<div class="crop-dialog" role="dialog" aria-modal="true"><div class="crop-head"><div><span class="eyebrow">РЕДАКТОР ИЗОБРАЖЕНИЯ</span><h3>'+esc(title)+'</h3><p class="small muted">Перетаскивай фото и меняй масштаб. В рамке — готовый результат.</p></div><button class="iconbtn" data-crop-close aria-label="Закрыть">×</button></div><div class="crop-stage '+(aspect>1.5?'wide':'square')+'"><canvas data-crop-canvas></canvas></div><div class="crop-controls"><span>Масштаб</span><input data-crop-zoom type="range" min="1" max="3" step="0.01" value="1" aria-label="Масштаб изображения"><button class="btn" data-crop-reset>Сбросить</button></div><div class="row between crop-footer"><button class="btn" data-crop-cancel>Отмена</button><button class="btn primary" data-crop-apply>Использовать фото</button></div></div>';
+    overlay.innerHTML='<div class="crop-dialog" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+
+     '<div class="crop-head"><div><span class="eyebrow">РЕДАКТОР ФОТО</span><h3>'+esc(title)+'</h3><p class="small muted">Передвинь фото пальцем и настрой масштаб. Результат виден рядом.</p></div><button class="iconbtn" data-crop-close aria-label="Закрыть">×</button></div>'+
+     '<div class="crop-layout"><div class="crop-stage-wrap"><div class="crop-stage '+(aspect>1.5?'wide':'square')+'"><canvas data-crop-canvas></canvas></div><div class="crop-stage-hint">Перетаскивай изображение внутри рамки</div></div>'+
+     '<aside class="crop-preview-panel"><div class="crop-preview-title">Так будет выглядеть</div><div class="crop-preview-frame '+(aspect>1.5?'wide':'square')+'"><canvas data-crop-preview></canvas></div><span class="crop-preview-caption">'+(aspect>1.5?'Баннер профиля':'Аватар профиля')+'</span></aside></div>'+
+     '<div class="crop-controls"><label for="cropZoom">Масштаб</label><input id="cropZoom" data-crop-zoom type="range" min="1" max="3.5" step="0.01" value="1" aria-label="Масштаб изображения"><output data-crop-zoom-value>100%</output><button class="btn" type="button" data-crop-reset>Сбросить</button></div>'+
+     '<div class="crop-footer"><button class="btn" type="button" data-crop-cancel>Отмена</button><button class="btn primary" type="button" data-crop-apply>Готово</button></div></div>';
     document.body.appendChild(overlay);previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
-    const get=sel=>overlay.querySelector(sel),view=get('[data-crop-canvas]');view.width=W;view.height=H;draw();
+    const get=sel=>overlay.querySelector(sel);
+    view=get('[data-crop-canvas]');view.width=W;view.height=H;viewCtx=view.getContext('2d');
+    preview=get('[data-crop-preview]');preview.width=512;preview.height=Math.max(1,Math.round(512/aspect));previewCtx=preview.getContext('2d');
+    if(!viewCtx||!previewCtx)throw new Error('Браузер не смог открыть предпросмотр изображения.');
+    draw();
     view.addEventListener('pointerdown',e=>{e.preventDefault();drag={x:e.clientX,y:e.clientY};try{view.setPointerCapture(e.pointerId)}catch(_){ }});
     view.addEventListener('pointermove',e=>{
      if(!drag)return;e.preventDefault();const rect=view.getBoundingClientRect();if(!rect.width||!rect.height)return;
@@ -952,10 +1216,10 @@ function cropImageFile(file,aspect=1,title='Обрезать изображен�
     get('[data-crop-close]').onclick=get('[data-crop-cancel]').onclick=()=>finish(null);
     const makeFile=(blob,type)=>{const ext=type==='image/png'?'png':'jpg',name=(file.name.replace(/\.[^.]+$/,'')||'bobikgram-image')+'.'+ext;finish(new File([blob],name,{type,lastModified:Date.now()}))};
     const exportImage=type=>{
-     if(typeof canvas.toBlob==='function'){
-      canvas.toBlob(blob=>{if(blob){makeFile(blob,type);return}if(type==='image/jpeg'){exportImage('image/png');return}finish(null,new Error('Браузер не смог обработать фото. Попробуй изображение в JPG или PNG.'))},type,.92);return;
+     if(typeof output.toBlob==='function'){
+      output.toBlob(blob=>{if(blob){makeFile(blob,type);return}if(type==='image/jpeg'){exportImage('image/png');return}finish(null,new Error('Браузер не смог обработать фото. Попробуй изображение в JPG или PNG.'))},type,.92);return;
      }
-     try{const dataUrl=canvas.toDataURL(type,.92),parts=dataUrl.split(','),binary=atob(parts[1]),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);makeFile(new Blob([bytes],{type}),type)}
+     try{const dataUrl=output.toDataURL(type,.92),parts=dataUrl.split(','),binary=atob(parts[1]),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);makeFile(new Blob([bytes],{type}),type)}
      catch(error){finish(null,new Error('Не удалось сохранить обрезанное фото: '+(error.message||'ошибка canvas')))}
     };
     get('[data-crop-apply]').onclick=()=>{const apply=get('[data-crop-apply]');apply.disabled=true;apply.textContent='Обработка…';exportImage('image/jpeg')};
@@ -1003,17 +1267,19 @@ async function editProfile(){
  const communityHandlesHtml=ownedCommunities.length?ownedCommunities.map(c=>'<div class="community-handle-row"><span><b>'+esc(c.title)+'</b><small>@'+esc(c.username||'username не задан')+'</small></span><button type="button" class="btn ghost" data-copy-community-handle="'+esc(c.username||'')+'">Копировать</button></div>').join(''):'<p class="small muted">Сначала создай канал или группу — их юзернеймы появятся здесь.</p>';
  openModal('<div class="row between"><div><span class="eyebrow">ПРОФИЛЬ</span><h3 style="margin:5px 0 0">Редактирование</h3></div><button class="iconbtn" id="closeEditProfile" aria-label="Закрыть">×</button></div>'+
  '<div class="profile-editor">'+
+ '<section class="edit-section edit-communities"><div class="edit-section-title">Личные каналы и группы</div><p class="small muted">Их можно скопировать и отправить другим людям.</p><div class="community-handle-list">'+communityHandlesHtml+'</div><div class="edit-section-title" style="margin-top:16px">Закрепить сообщество в профиле</div><select class="field" id="eFeatured"><option value="">Не закреплять</option>'+communityOptions+'</select><div class="small muted">Выбери канал или группу, которые будут показаны отдельно над общим списком.</div><button type="button" class="btn ghost edit-manage-communities" id="eManageCommunities">Управлять каналами и группами</button></section>'+
  '<section class="edit-section"><div class="edit-section-title">Аватар профиля</div><div class="edit-avatar-row"><div class="edit-avatar-preview" id="eAvatarPreview">'+avatarPreview+'</div><div><div class="small muted">Обрежь фото и выбери нужный масштаб.</div><label class="file-pick">＋ Выбрать и обрезать<input id="eAvatar" type="file" accept="image/*"></label><button type="button" class="btn ghost" id="viewCurrentAvatar">Посмотреть текущее</button></div></div></section>'+
  '<section class="edit-section"><div class="edit-section-title">Баннер профиля</div><div class="edit-banner-preview" id="eBannerPreview">'+bannerPreview+'</div><label class="file-pick">＋ Выбрать и обрезать баннер<input id="eBanner" type="file" accept="image/*"></label><div class="small muted">Широкий формат. Можно двигать изображение внутри рамки.</div><button type="button" class="btn ghost" id="viewCurrentBanner">Посмотреть текущий</button></section>'+
  '<section class="edit-section"><div class="edit-section-title">Основная информация</div><div class="stack"><label class="field-label" for="eName">Имя</label><input class="field" id="eName" maxlength="64" value="'+esc(profile.name)+'"><label class="field-label" for="eUsername">Юзернейм</label><div class="username-entry"><span class="username-dog">🐶</span><span class="username-at">@</span><input id="eUsername" maxlength="32" value="'+esc(profile.username)+'" autocomplete="username"></div><div class="username-hint" id="eUsernameHint">Не менее 5 символов · латиница, цифры и _</div><label class="field-label" for="eBio">О себе</label><textarea class="field" id="eBio" maxlength="300">'+esc(profile.bio)+'</textarea><label class="field-label" for="eChannel">Внешняя ссылка на сайт</label><input class="field" id="eChannel" value="'+esc(profile.channel||'')+'" placeholder="https://…"></div></section>'+
  '<section class="edit-section"><div class="edit-section-title">Значок возле имени</div><p class="small muted">Выбери один значок или убери его.</p>'+badges+'</section>'+
- '<section class="edit-section"><div class="edit-section-title">Юзернеймы твоих каналов и групп</div><p class="small muted">Их можно скопировать и отправить другим людям.</p><div class="community-handle-list">'+communityHandlesHtml+'</div><div class="edit-section-title" style="margin-top:16px">Закрепить сообщество в профиле</div><select class="field" id="eFeatured"><option value="">Не закреплять</option>'+communityOptions+'</select><div class="small muted">Выбери канал или группу, которые будут показаны отдельно над общим списком.</div></section>'+
+
  '<section class="edit-section"><div class="edit-section-title">Изображение в описании</div><label class="file-pick">＋ Выбрать изображение<input id="eBioImg" type="file" accept="image/*"></label></section>'+
  '<div class="setup-error" id="editProfileError"></div><div class="row" style="justify-content:flex-end"><button class="btn" id="cancelEditProfile">Отмена</button><button class="btn primary" id="saveProfile">Сохранить</button></div></div>');
  $('closeEditProfile').onclick=$('cancelEditProfile').onclick=()=>{previewObjectUrls.forEach(URL.revokeObjectURL);closeModal()};
  $('viewCurrentAvatar').onclick=()=>openImagePreview(profile.avatar_url,'Аватар профиля');
  $('viewCurrentBanner').onclick=()=>openImagePreview(selectedFiles.banner||profile.banner_url,'Баннер профиля');
  $('modalContent').querySelectorAll('[data-copy-community-handle]').forEach(btn=>btn.onclick=async()=>{const handle=btn.dataset.copyCommunityHandle;if(!handle){toast('У сообщества пока нет юзернейма');return}try{await navigator.clipboard.writeText('@'+handle);toast('Юзернейм скопирован')}catch(_){toast('@'+handle)}});
+ $('eManageCommunities').onclick=()=>{previewObjectUrls.forEach(URL.revokeObjectURL);closeModal();showTab('communities')};
  if($('eFeatured'))$('eFeatured').value=profile.featured_community_id||'';
  $('editBadgePicker').onclick=e=>{const b=e.target.closest('[data-badge-value]');if(!b)return;document.querySelectorAll('#editBadgePicker [data-badge-value]').forEach(x=>x.classList.toggle('selected',x===b));};
  $('eUsername').oninput=()=>{const v=$('eUsername').value.trim().toLowerCase(),h=$('eUsernameHint');h.className='username-hint'+(v.length<5||!/^[a-z0-9_]{5,32}$/.test(v)?' warning':' valid');h.textContent=v.length<5?'Минимум 5 символов: осталось '+(5-v.length):(!/^[a-z0-9_]{5,32}$/.test(v)?'Только латиница, цифры и _ (5–32 символа)':'Формат подходит; уникальность проверится при сохранении.')};
@@ -1050,7 +1316,7 @@ function renderSettings(){
   const back=e.target.closest('[data-settings-back]');if(back){showSetting(back.dataset.settingsBack);return}
   const open=e.target.closest('[data-settings-open]');if(open){showSettingDetail(open.dataset.settingsParent,open.dataset.settingsOpen);return}
   const action=e.target.closest('[data-settings-action]');
-  if(action){if(action.dataset.settingsAction==='edit-profile')editProfile();if(action.dataset.settingsAction==='open-profile')showTab('profile');return}
+  if(action){if(action.dataset.settingsAction==='edit-profile')editProfile();if(action.dataset.settingsAction==='open-profile')showTab('profile');if(action.dataset.settingsAction==='logout')$('logout').click();return}
   const choice=e.target.closest('[data-settings-choice]');
   if(choice){
    const key=choice.dataset.settingsChoice,value=choice.dataset.choiceValue,parent=choice.dataset.choiceParent;
@@ -1066,7 +1332,7 @@ function renderSettings(){
  showSetting('home');
 }
 function settingsRow(title,description,key,parent,value){
- return '<button class="settings-row" type="button" data-settings-parent="'+parent+'" data-settings-open="'+key+'"><span class="settings-row-icon">'+({'theme':'◐','wallpaper':'▧','messageSize':'Aa','font':'Tt','avatar_vis':'◉','channel_vis':'▣','show_online':'●'}[key]||'⚙')+'</span><span class="settings-row-copy"><b>'+title+'</b><small>'+description+'</small></span><span class="settings-row-value">'+value+'</span><span class="settings-row-arrow">›</span></button>';
+ return '<button class="settings-row" type="button" data-settings-parent="'+parent+'" data-settings-open="'+key+'"><span class="settings-row-icon">'+({'theme':'◐','wallpaper':'▧','messageSize':'Aa','font':'Tt','avatar_vis':'◉','channel_vis':'▣','show_online':'●','chatPreview':'☰','compactChats':'↕','animations':'✧'}[key]||'⚙')+'</span><span class="settings-row-copy"><b>'+title+'</b><small>'+description+'</small></span><span class="settings-row-value">'+value+'</span><span class="settings-row-arrow">›</span></button>';
 }
 function showSetting(tab){
  const body=$('settingsBody');if(!body)return;
@@ -1075,9 +1341,11 @@ function showSetting(tab){
    '<button class="settings-category" type="button" data-settings-category="profile"><span class="settings-category-icon">👤</span><span><b>Профиль</b><small>Имя, юзернейм, фотография и сообщества</small></span><span class="settings-row-arrow">›</span></button>'+
    '<button class="settings-category" type="button" data-settings-category="view"><span class="settings-category-icon">🎨</span><span><b>Внешний вид</b><small>Темы, обои, размер текста и шрифт</small></span><span class="settings-row-arrow">›</span></button>'+
    '<button class="settings-category" type="button" data-settings-category="privacy"><span class="settings-category-icon">🔒</span><span><b>Конфиденциальность</b><small>Видимость профиля и статус в сети</small></span><span class="settings-row-arrow">›</span></button>'+
+   '<button class="settings-category" type="button" data-settings-category="chats"><span class="settings-category-icon">💬</span><span><b>Чаты</b><small>Предпросмотр, плотность списка и анимации</small></span><span class="settings-row-arrow">›</span></button>'+
+   '<button class="settings-category" type="button" data-settings-category="account"><span class="settings-category-icon">🔐</span><span><b>Аккаунт</b><small>Способ входа и выход из аккаунта</small></span><span class="settings-row-arrow">›</span></button>'+
   '</div><p class="settings-footnote">Настройки сохраняются в аккаунте и применяются на других устройствах.</p>';return;
  }
- const titles={profile:'Профиль',view:'Внешний вид',privacy:'Конфиденциальность'};let content='';
+ const titles={profile:'Профиль',view:'Внешний вид',privacy:'Конфиденциальность',chats:'Чаты',account:'Аккаунт'};let content='';
  if(tab==='profile'){
   content='<div class="settings-group"><div class="settings-group-title">Мои данные</div>'+
    '<button class="settings-row" type="button" data-settings-action="edit-profile"><span class="settings-row-icon">✎</span><span class="settings-row-copy"><b>Редактировать профиль</b><small>Аватар, баннер, имя, описание и юзернейм</small></span><span class="settings-row-arrow">›</span></button>'+
@@ -1093,8 +1361,18 @@ function showSetting(tab){
    settingsRow('Фото профиля','Кому доступен твой аватар','avatar_vis','privacy',({all:'Все',contacts:'Собеседники',nobody:'Никто'})[profile.avatar_vis||'all'])+
    settingsRow('Ссылку на канал','Кому показывать внешнюю ссылку','channel_vis','privacy',({all:'Все',contacts:'Собеседники',nobody:'Никто'})[profile.channel_vis||'all'])+
    settingsRow('Статус «в сети»','Показывать время последней активности','show_online','privacy',profile.show_online===false?'Скрыт':'Виден')+'</div>';
+  }else if(tab==='chats'){
+   content='<div class="settings-group"><div class="settings-group-title">Список и поведение</div>'+
+    settingsRow('Предпросмотр сообщений','Показывать последнюю фразу под именем','chatPreview','chats',settings.chatPreview==='off'?'Скрыт':'Показывается')+
+    settingsRow('Плотность списка','Выбери высоту строк в списке диалогов','compactChats','chats',settings.compactChats==='on'?'Компактный':'Обычный')+
+    settingsRow('Анимации','Включить плавные переходы интерфейса','animations','chats',settings.animations==='off'?'Выключены':'Включены')+'</div>';
+  }else if(tab==='account'){
+   content='<div class="settings-group"><div class="settings-group-title">Текущий аккаунт</div>'+
+    '<div class="settings-account-info"><span class="settings-account-mark">G</span><span><b>Вход через Google</b><small>'+esc(user?.email||'Аккаунт Google')+'</small></span><span class="account-status">Подключён</span></div>'+
+    '<button class="settings-row settings-logout-row" type="button" data-settings-action="logout"><span class="settings-row-icon">↪</span><span class="settings-row-copy"><b>Выйти из аккаунта</b><small>Вернуться к экрану входа</small></span><span class="settings-row-arrow">›</span></button></div>';
+
  }
- body.innerHTML='<div class="settings-subheading"><button class="settings-back" type="button" data-settings-back="home" aria-label="Назад">‹</button><div><h3>'+titles[tab]+'</h3><p>'+({'profile':'Управление личными данными и сообществами.','view':'Настрой приложение под себя.','privacy':'Выбери, какую информацию показывать.'})[tab]+'</p></div></div>'+content;
+ body.innerHTML='<div class="settings-subheading"><button class="settings-back" type="button" data-settings-back="home" aria-label="Назад">‹</button><div><h3>'+titles[tab]+'</h3><p>'+({'profile':'Управление личными данными и сообществами.','view':'Настрой приложение под себя.','privacy':'Выбери, какую информацию показывать.','chats':'Сделай список и переписки удобнее.','account':'Управление входом и безопасностью аккаунта.'})[tab]+'</p></div></div>'+content;
 }
 function showSettingDetail(parent,key){
  const body=$('settingsBody');if(!body)return;
@@ -1121,6 +1399,15 @@ function showSettingDetail(parent,key){
  }else if(parent==='privacy'&&key==='show_online'){
   title='Статус «в сети»';description='Показывать другим пользователям, когда ты активен.';
   options=[['true','Показывать','Другие увидят статус активности'],['false','Скрыть','Статус активности не показывается']];
+ }else if(parent==='chats'&&key==='chatPreview'){
+  title='Предпросмотр сообщений';description='Реши, показывать ли последнюю фразу в списке диалогов.';
+  options=[['on','Показывать','Под именем будет виден последний текст'],['off','Скрыть','Останутся только имя и время']];
+ }else if(parent==='chats'&&key==='compactChats'){
+  title='Плотность списка';description='Настрой высоту строк в списке диалогов.';
+  options=[['off','Обычный','Больше воздуха и крупные аватары'],['on','Компактный','Больше чатов помещается на экране']];
+ }else if(parent==='chats'&&key==='animations'){
+  title='Анимации';description='Плавные переходы или более спокойный интерфейс.';
+  options=[['on','Включены','Небольшие переходы между экранами'],['off','Выключены','Без лишних движений']];
  }
  const currentValue=parent==='privacy'?(key==='show_online'?String(profile.show_online!==false):(profile[key]||'all')):(settings[key]||'');
  const cards=options.map(o=>{
