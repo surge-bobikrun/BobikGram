@@ -4,31 +4,254 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171d29"><title>BobikGram</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#171d29;--panel:#202938;--panel2:#273346;--line:#344155;--text:#edf2fa;--muted:#9aa9bd;--accent:#83a9d8;--accent2:#a8c4e8;--mine:#344e6d;--shadow:0 18px 55px #080d1680;--radius:18px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#27364c 0,transparent 42%),var(--bg);color:var(--text);min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;color:inherit}.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.app{height:100dvh;display:flex;flex-direction:column;max-width:1440px;margin:auto;padding:18px;gap:14px}.top{display:flex;align-items:center;justify-content:space-between;padding:5px 8px}.brand{display:flex;align-items:center;gap:11px;font-size:22px;font-weight:750;letter-spacing:-.6px}.dog{width:38px;height:38px;background:#d6e3f3;border-radius:13px;display:grid;place-items:center;color:#233248;box-shadow:0 5px 18px #0003}.dog svg{width:28px}.topright{display:flex;gap:8px;align-items:center}.pill,.btn,.iconbtn{border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:10px 14px;color:var(--text)}.btn.primary{background:var(--accent);color:#132236;border-color:transparent;font-weight:700}.btn:hover,.iconbtn:hover,.pill:hover{filter:brightness(1.12)}.iconbtn{width:42px;height:42px;padding:0;display:grid;place-items:center;font-size:17px}.layout{display:grid;grid-template-columns:350px minmax(0,1fr);gap:14px;flex:1;min-height:0}.panel{background:#202938eF;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}.sidebar{display:flex;flex-direction:column;min-height:0}.sidehead{padding:19px 18px 12px;display:flex;align-items:center;justify-content:space-between}.sidehead h2{font-size:18px;margin:0}.search{padding:0 14px 14px}.field{width:100%;background:#141c28;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px 13px;outline:none}.field:focus{border-color:var(--accent)}.chatlist{overflow:auto;padding:0 8px 12px}.chatrow{width:100%;display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:14px;background:transparent;text-align:left}.chatrow:hover,.chatrow.active{background:var(--panel2)}.avatar{width:47px;height:47px;flex:none;border-radius:50%;background:#34465d;display:grid;place-items:center;overflow:hidden;font-size:22px;color:#dce8f7}.avatar img{width:100%;height:100%;object-fit:cover}.chatmeta{min-width:0;flex:1}.chatline{display:flex;justify-content:space-between;gap:6px}.chatname{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.preview{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}.chatview{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}.empty{margin:auto;text-align:center;max-width:330px;padding:25px}.empty .bigdog{font-size:54px;margin-bottom:12px}.empty h2{margin:0 0 8px}.chathead{padding:13px 17px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}.chathead .avatar{width:42px;height:42px}.chatheadinfo{flex:1;min-width:0}.chatheadinfo strong{display:block}.chatheadinfo span{font-size:12px;color:var(--muted)}.messages{flex:1;overflow:auto;padding:22px clamp(12px,4vw,42px);display:flex;flex-direction:column;gap:10px;background-image:radial-gradient(#9cb7d10b 1px,transparent 1px);background-size:20px 20px}.day{text-align:center;color:var(--muted);font-size:11px;margin:8px auto;background:#111a28a8;padding:6px 11px;border-radius:30px}.bubble{max-width:min(72%,560px);align-self:flex-start;background:#2a3749;border:1px solid #40516a;border-radius:17px 17px 17px 5px;padding:10px 12px;position:relative;overflow-wrap:anywhere}.bubble.mine{align-self:flex-end;background:var(--mine);border-color:#496888;border-radius:17px 17px 5px 17px}.bubble.deleted{opacity:.65;font-style:italic}.bubble img,.bubble video{max-width:100%;max-height:320px;border-radius:12px;display:block}.bubble audio{max-width:100%}.bubble .body{white-space:pre-wrap;line-height:1.45}.meta{font-size:10px;color:#b9c7d8;display:flex;gap:5px;justify-content:flex-end;margin-top:6px}.ticks{color:#b7d9fa}.reactions{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}.reaction{background:#172434;border:1px solid #52647a;border-radius:20px;padding:3px 8px;font-size:12px}.composer{padding:12px 14px 14px;border-top:1px solid var(--line);display:flex;gap:9px;align-items:flex-end;background:#1c2635}.composebox{flex:1;background:#141d2a;border:1px solid var(--line);border-radius:16px;padding:8px 12px;display:flex;align-items:flex-end;gap:8px}.composebox textarea{flex:1;resize:none;background:transparent;color:var(--text);border:0;outline:0;max-height:130px;min-height:28px;padding:5px 0}.attach{background:transparent;color:var(--muted);font-size:20px;padding:5px}.nav{display:flex;justify-content:center;gap:8px;padding:2px}.nav button{background:var(--panel);border:1px solid var(--line);padding:10px 18px;border-radius:14px;color:var(--muted)}.nav button.active{background:var(--panel2);color:var(--text);border-color:#536b88}.screen{flex:1;min-height:0;overflow:auto;padding:24px}.screen h2{margin-top:0}.card{background:#192332;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.row.between{justify-content:space-between}.stack{display:grid;gap:10px}.label{font-size:12px;color:var(--muted);display:block;margin:0 0 6px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.formgrid .wide{grid-column:1/-1}.authwrap{min-height:100dvh;display:grid;place-items:center;padding:20px}.authcard{width:min(460px,100%);padding:30px}.authcard h1{margin:16px 0 7px}.authcard .field{margin-bottom:12px}.status{font-size:12px;color:var(--muted);min-height:18px}.person{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px}.person:hover{background:var(--panel2)}.person .grow{flex:1;min-width:0}.settingtabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:17px}.settingtabs button{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:9px 13px;color:var(--muted)}.settingtabs button.active{color:var(--text);border-color:var(--accent)}.toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#0e1724;border:1px solid #53647b;border-radius:12px;padding:11px 16px;z-index:30;box-shadow:var(--shadow)}.modal{position:fixed;inset:0;background:#050a12b8;display:grid;place-items:center;padding:18px;z-index:20}.modalbox{width:min(470px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}.modalbox h3{margin-top:0}.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.emoji-grid button{background:var(--panel2);padding:8px;border-radius:10px;font-size:21px}.bubblemenu{position:absolute;right:6px;top:6px;display:none;gap:4px}.bubble:hover .bubblemenu{display:flex}.bubblemenu button{background:#111b2a;border-radius:8px;padding:5px;font-size:12px}.profilehero{height:115px;border-radius:14px;background:linear-gradient(120deg,#415d7d,#27384e);margin-bottom:-30px}.profilehead{display:flex;align-items:flex-end;gap:13px;padding:0 14px 14px}.profilehead .avatar{width:76px;height:76px;border:4px solid var(--panel);font-size:28px}.profilehead h3{margin:0 0 4px}.community-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px}.community-card{background:#192332;border:1px solid var(--line);border-radius:16px;padding:15px}.community-card h3{margin:0 0 6px}.community-cover{height:78px;border-radius:12px;background:linear-gradient(120deg,#344e6d,#526c85);margin-bottom:10px}.community-post{padding:13px;border:1px solid var(--line);border-radius:14px;background:#1b2737;margin:10px 0}.poll-option{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px;margin:6px 0;background:var(--panel2);border:1px solid var(--line);border-radius:10px}.community-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.wallpaper{background-image:radial-gradient(circle at 20% 20%,#90b5d51a 0 2px,transparent 3px),radial-gradient(circle at 80% 70%,#90b5d512 0 3px,transparent 4px);background-size:65px 65px}
-body.light{--bg:#e9eef5;--panel:#fff;--panel2:#edf2f8;--line:#d3dce8;--text:#1d2b3c;--muted:#65758a;--mine:#d7e8fa;background:#e9eef5}body.light .field{background:#f5f8fc;color:#1d2b3c}body.light .composer{background:#f7f9fc}body.light .messages{background-color:#f0f4f9}body.light .bubble{background:#e5ebf3;color:#1d2b3c;border-color:#d1dbe8}body.light .bubble.mine{background:#d8e9fa}body.light .meta{color:#60748c}body.light .composebox{background:#fff}body.light .card{background:#f7f9fc}
-@media(max-width:800px){.app{padding:9px;gap:8px}.layout{grid-template-columns:1fr}.sidebar{min-height:0}.chatview{display:none}.layout.inchat .sidebar{display:none}.layout.inchat .chatview{display:flex}.sidehead{padding:13px}.chatlist{max-height:calc(100dvh - 250px)}.nav{padding-bottom:env(safe-area-inset-bottom)}.nav button{flex:1;padding:11px 7px}.top{padding:3px}.formgrid{grid-template-columns:1fr}.formgrid .wide{grid-column:auto}.bubble{max-width:88%}.screen{padding:16px}.composer{padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
 
-/* BobikGram visual refresh: custom dark messenger palette + restrained liquid glass */
-:root{--bg:#111b26;--panel:#1a2734;--panel2:#223342;--line:rgba(190,214,232,.12);--text:#edf4fa;--muted:#93a7b8;--accent:#69b5d7;--accent2:#9ed6ec;--mine:#294a60;--shadow:0 24px 70px rgba(0,0,0,.32);--radius:22px}
-html{background:var(--bg)}body{background:radial-gradient(ellipse at 50% -18%,rgba(79,142,174,.16),transparent 48%),linear-gradient(145deg,#101a25,#111d29 58%,#101923);color:var(--text)}
-.app{max-width:1500px;padding:18px 22px 12px;gap:14px}.top{padding:2px 4px 5px}.brand{gap:12px;font-size:21px;letter-spacing:-.45px}.dog{background:linear-gradient(145deg,#d7e8f2,#a9c9da);border-radius:14px;color:#213746;box-shadow:0 6px 22px #0003}.dog svg{width:27px}
-.panel{background:rgba(25,39,53,.82);border:1px solid rgba(190,214,232,.1);border-radius:23px;box-shadow:0 18px 55px rgba(0,0,0,.22);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
-.layout{grid-template-columns: minmax(285px,340px) minmax(0,1fr);gap:14px}.sidebar{background:rgba(24,38,52,.92)}.sidehead{padding:20px 19px 14px}.sidehead h2{font-size:20px;letter-spacing:-.35px}.search{padding:0 14px 13px}.field{background:#111e2a;border:1px solid rgba(174,202,221,.13);border-radius:15px;color:var(--text);padding:13px 15px;transition:border-color .18s,background .18s,box-shadow .18s}.field:focus{background:#142331;border-color:rgba(105,181,215,.68);box-shadow:0 0 0 3px rgba(105,181,215,.12)}
-.chatrow{padding:12px 11px;border-radius:17px;transition:background .18s,transform .18s}.chatrow:hover{background:rgba(114,164,191,.1)}.chatrow.active{background:rgba(105,181,215,.14)}.avatar{background:linear-gradient(145deg,#38566a,#263d50);color:#e3f1f8}.chatname{font-size:14px}.preview{font-size:12.5px}.chatview{background:rgba(23,36,49,.86)}.chathead{padding:13px 18px;border-bottom:1px solid rgba(190,214,232,.09)}.messages{background-color:rgba(15,26,37,.38);background-image:radial-gradient(rgba(174,211,230,.035) 1px,transparent 1px);background-size:22px 22px}.bubble{background:#243646;border:1px solid rgba(177,208,226,.1);border-radius:19px 19px 19px 6px;box-shadow:0 5px 16px rgba(0,0,0,.08)}.bubble.mine{background:linear-gradient(145deg,#2d5269,#28485f);border-color:rgba(112,185,216,.18);border-radius:19px 19px 6px 19px}.composer{background:rgba(23,36,49,.92);border-top:1px solid rgba(190,214,232,.08)}.composebox{background:#111e2a;border:1px solid rgba(174,202,221,.13);border-radius:19px}.attach{color:#91b6c8}.btn,.iconbtn,.pill{background:rgba(45,66,83,.65);border:1px solid rgba(190,214,232,.13);border-radius:14px;color:var(--text);transition:filter .16s,transform .16s,background .16s}.btn:hover,.iconbtn:hover,.pill:hover{filter:brightness(1.14);transform:translateY(-1px)}.btn.primary{background:linear-gradient(135deg,#73c0df,#62a9ce);color:#102331;border:0;box-shadow:0 8px 24px rgba(68,154,190,.18)}
-.screen{padding:27px;background:rgba(24,38,52,.84)}.card,.community-card{background:rgba(31,49,65,.72);border:1px solid rgba(190,214,232,.1);border-radius:20px}.community-cover{background:linear-gradient(120deg,#31546a,#3b6577)}.community-post{background:rgba(35,54,70,.72);border-color:rgba(190,214,232,.1);border-radius:17px}.settingtabs button{background:rgba(45,66,83,.6);border:1px solid rgba(190,214,232,.1);border-radius:13px}.settingtabs button.active{background:rgba(105,181,215,.16);border-color:rgba(105,181,215,.45)}
-.nav{align-self:center;justify-content:center;gap:9px;padding:8px 10px;margin:0 auto 3px;width:max-content;max-width:100%;background:rgba(27,43,57,.75);border:1px solid rgba(190,214,232,.13);border-radius:22px;box-shadow:0 10px 36px rgba(0,0,0,.25);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}.nav button{width:48px;height:45px;display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:15px;background:transparent;color:#8fa7b8;transition:background .18s,color .18s,transform .18s}.nav button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nav button:hover{background:rgba(124,177,204,.1);transform:translateY(-1px)}.nav button.active{background:rgba(105,181,215,.18);color:#91d3ed;box-shadow:inset 0 0 0 1px rgba(105,181,215,.12)}
-.topright{gap:9px}.profile-shortcut{display:flex;align-items:center;gap:9px;padding:4px 10px 4px 5px;background:rgba(27,43,57,.64);border:1px solid rgba(190,214,232,.11);border-radius:17px;color:var(--text);text-align:left}.top-avatar{width:36px;height:36px;border-radius:50%;overflow:hidden;background:#355368;display:grid;place-items:center;font-size:18px}.top-avatar img{width:100%;height:100%;object-fit:cover}.profile-shortcut-copy{display:grid;gap:1px}.profile-shortcut-copy b{font-size:12px;font-weight:650}.profile-shortcut-copy small{font-size:10px;color:var(--muted)}.logout-btn{width:40px;height:40px}
-.toast{bottom:95px;background:rgba(22,36,49,.94);border:1px solid rgba(190,214,232,.2);border-radius:16px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}.modal{background:rgba(4,11,18,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}.modalbox{background:rgba(27,42,57,.96);border:1px solid rgba(190,214,232,.16);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.48);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px)}
+:root{
+ --bg:#101923;--surface:#182532;--surface-2:#1e2e3d;--surface-3:#25394a;
+ --line:rgba(190,215,231,.105);--line-strong:rgba(190,215,231,.18);
+ --text:#edf4f8;--muted:#91a5b5;--subtle:#718797;--accent:#78bfd9;--accent-strong:#4da5c6;
+ --mine:#2a4b60;--danger:#e58c91;--success:#7cc9a8;
+ --radius:18px;--shadow:0 16px 45px rgba(0,0,0,.22);
+ color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text)}
+body{background:linear-gradient(180deg,#14212d 0,#101923 270px);font-size:14px}
+button,input,textarea,select{font:inherit}
+button{color:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+img{max-width:100%}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.app{height:100dvh;max-width:1560px;margin:auto;padding:14px 18px 12px;display:flex;flex-direction:column;gap:12px}
+.top{height:54px;flex:none;padding:0 4px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:760;letter-spacing:-.55px}
+.dog{width:38px;height:38px;display:grid;place-items:center;background:#d5e6ee;color:#243a49;border-radius:13px;box-shadow:none}
+.dog svg{width:27px}
+.topright{display:flex;align-items:center;gap:9px}
+.profile-shortcut{display:flex;align-items:center;gap:9px;padding:4px 11px 4px 4px;border:1px solid var(--line);background:var(--surface);border-radius:16px;text-align:left}
+.top-avatar{width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--surface-3)}
+.top-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-shortcut-copy{display:grid;gap:2px}
+.profile-shortcut-copy b{font-size:12px;font-weight:700}
+.profile-shortcut-copy small{font-size:10px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:12px;flex:1;min-height:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+.sidebar{min-height:0;display:flex;flex-direction:column;background:#172431}
+.sidehead{padding:20px 18px 13px;display:flex;align-items:center;justify-content:space-between}
+.sidehead h2{font-size:20px;letter-spacing:-.4px;margin:4px 0 0}
+.eyebrow,.sidebar-kicker{display:block;font-size:10px;letter-spacing:1.1px;text-transform:uppercase;color:var(--subtle);font-weight:750}
+.search{padding:0 13px 12px}
+.field{display:block;width:100%;min-width:0;color:var(--text);background:#111e29;border:1px solid var(--line);border-radius:12px;padding:12px 13px;outline:none;transition:border-color .16s,background .16s,box-shadow .16s}
+.field::placeholder{color:#718797}
+.field:focus{border-color:rgba(120,191,217,.68);background:#132432;box-shadow:0 0 0 3px rgba(120,191,217,.09)}
+textarea.field{resize:vertical;min-height:92px;line-height:1.5}
+.chatlist{overflow:auto;padding:0 8px 10px;min-height:0}
+.chatrow{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border:1px solid transparent;border-radius:14px;background:transparent;text-align:left;transition:background .14s,border-color .14s}
+.chatrow:hover{background:rgba(135,177,199,.07)}
+.chatrow.active{background:#233849;border-color:rgba(120,191,217,.12)}
+.avatar{width:46px;height:46px;flex:none;overflow:hidden;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#36576c,#253b4c);color:#e7f2f7;font-size:21px}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.chatmeta{min-width:0;flex:1}
+.chatline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chatname{font-size:13px;font-weight:720;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.preview{font-size:12px;line-height:1.35;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.chat-time{font-size:10px;color:var(--subtle);white-space:nowrap}
+.chat-section{padding:11px 16px 6px;display:flex;align-items:center;justify-content:space-between}
+.chat-section strong{font-size:11px;letter-spacing:.35px;color:#aebfca}
+.chat-section button{border:0;background:transparent;color:var(--accent);font-size:11px;padding:3px}
+.chatview{display:flex;flex-direction:column;position:relative;min-width:0;min-height:0;background:#15222e}
+.empty{margin:auto;text-align:center;max-width:350px;padding:30px}
+.empty .bigdog{font-size:44px;margin-bottom:14px}
+.empty h2{font-size:22px;letter-spacing:-.4px;margin:0 0 8px}
+.empty p{font-size:13px;line-height:1.6}
+.chathead{height:70px;flex:none;padding:10px 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);background:#172633}
+.chathead .avatar{width:43px;height:43px}
+.chatheadinfo{flex:1;min-width:0}
+.chatheadinfo strong{display:block;font-size:14px}
+.chatheadinfo span{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.messages{flex:1;min-height:0;overflow:auto;padding:22px clamp(14px,4vw,52px);display:flex;flex-direction:column;gap:9px;background:#14212d}
+.day{align-self:center;color:var(--muted);font-size:10px;margin:8px auto;background:#1b2d3b;padding:6px 11px;border-radius:20px}
+.bubble{position:relative;max-width:min(72%,580px);align-self:flex-start;background:#223646;border:1px solid rgba(180,210,226,.09);border-radius:17px 17px 17px 5px;padding:10px 12px;overflow-wrap:anywhere;box-shadow:0 2px 7px rgba(0,0,0,.08)}
+.bubble.mine{align-self:flex-end;background:#2b4d62;border-color:rgba(120,191,217,.12);border-radius:17px 17px 5px 17px}
+.bubble.deleted{opacity:.62;font-style:italic}
+.bubble img,.bubble video{display:block;max-width:100%;max-height:340px;border-radius:11px;object-fit:contain}
+.bubble audio{max-width:100%}
+.bubble .body{white-space:pre-wrap;line-height:1.48}
+.meta{display:flex;justify-content:flex-end;gap:5px;margin-top:6px;font-size:10px;color:#a5b9c6}
+.ticks{color:#9bd3e7}
+.reactions{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.reaction{border:1px solid rgba(175,208,225,.15);background:#1b3040;border-radius:18px;padding:4px 8px;font-size:11px}
+.bubblemenu{position:absolute;right:7px;top:7px;display:none;gap:4px}
+.bubble:hover .bubblemenu,.bubble:focus-within .bubblemenu{display:flex}
+.bubblemenu button{background:#101d28;border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-size:11px}
+.composer{flex:none;display:flex;align-items:flex-end;gap:8px;padding:12px 14px 14px;background:#172633;border-top:1px solid var(--line)}
+.composebox{flex:1;min-width:0;display:flex;align-items:flex-end;gap:8px;padding:7px 11px;background:#101e29;border:1px solid var(--line);border-radius:16px}
+.composebox textarea{flex:1;min-width:0;min-height:28px;max-height:130px;resize:none;padding:5px 0;background:transparent;border:0;outline:0;color:var(--text);line-height:1.45}
+.attach{border:0;background:transparent;color:#9cb5c4;font-size:20px;padding:4px}
+.btn,.iconbtn,.pill{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;background:#223646;border:1px solid var(--line);border-radius:11px;color:var(--text);font-weight:650;transition:background .15s,border-color .15s,transform .15s}
+.btn:hover,.iconbtn:hover,.pill:hover{background:#2a4153;border-color:var(--line-strong)}
+.btn.primary{background:#78bfd9;border-color:transparent;color:#102532;font-weight:760}
+.btn.primary:hover{background:#8bcce2}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.danger{background:rgba(190,89,98,.12);border-color:rgba(229,140,145,.2);color:#f0a6aa}
+.iconbtn{width:40px;height:40px;padding:0;font-size:17px;flex:none}
+.nav{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;align-self:center;padding:6px;background:#182937;border:1px solid var(--line);border-radius:16px}
+.nav button{width:44px;height:41px;display:grid;place-items:center;padding:0;border:0;border-radius:11px;background:transparent;color:#8198a8}
+.nav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav button:hover{background:#203747;color:var(--text)}
+.nav button.active{background:#2a4659;color:#9bd7eb}
+.screen{flex:1;min-height:0;overflow:auto;padding:28px clamp(18px,4vw,48px);background:#172532}
+.screen h2{margin:0;font-size:23px;letter-spacing:-.55px}
+.screen h3{letter-spacing:-.2px}
+.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.page-heading p{margin:7px 0 0;color:var(--muted);font-size:13px}
+.card{padding:18px;margin-bottom:14px;background:#1d2f3e;border:1px solid var(--line);border-radius:17px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.stack{display:grid;gap:10px}
+.label,.field-label{display:block;margin:0 0 6px 1px;font-size:11px;font-weight:700;color:#a9bcc8}
+.settingtabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:18px;padding:4px;background:#13222e;border:1px solid var(--line);border-radius:13px;width:max-content;max-width:100%}
+.settingtabs button{padding:8px 12px;background:transparent;border:0;border-radius:9px;color:var(--muted);font-size:12px}
+.settingtabs button.active{background:#2a4558;color:#e7f2f7}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.formgrid .wide{grid-column:1/-1}
+.toast{position:fixed;z-index:60;bottom:28px;left:50%;transform:translateX(-50%);padding:11px 15px;background:#233847;border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);font-size:13px}
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(3,10,16,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.modalbox{width:min(560px,100%);max-height:min(90dvh,900px);overflow:auto;padding:23px;background:#1b2b39;border:1px solid var(--line-strong);border-radius:20px;box-shadow:0 25px 80px rgba(0,0,0,.42)}
+.modalbox h3{margin:0 0 16px;font-size:19px}
+.modalbox .field{background:#111f2b}
+.modalbox .btn{min-height:40px}
+.modal-preview{width:min(900px,100%);padding:10px;background:#101c26}
+.modal-preview img{display:block;max-height:78dvh;width:100%;object-fit:contain;border-radius:12px}
+.preview-title{padding:8px 5px;color:#afc1cc;font-size:12px}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.emoji-grid button{background:#263c4c;border:1px solid var(--line);padding:8px;border-radius:9px;font-size:20px}
+.profile-page{max-width:900px;margin:0 auto}
+.profile-card{overflow:hidden;padding:0;background:#1c2e3c;border:1px solid var(--line);border-radius:20px}
+.profile-banner{height:210px;position:relative;background:linear-gradient(115deg,#29465a,#1e3445);overflow:hidden;cursor:zoom-in}
+.profile-banner img{width:100%;height:100%;object-fit:cover;display:block}
+.banner-placeholder{width:100%;height:100%;background:linear-gradient(120deg,#29475b,#203849 55%,#314b5d)}
+.profile-main{padding:0 25px 24px}
+.profile-identity{display:flex;align-items:flex-end;gap:17px;margin-top:-49px;position:relative}
+.profile-avatar-large{width:108px;height:108px;flex:none;border:5px solid #1c2e3c;border-radius:50%;background:#294457;overflow:hidden;display:grid;place-items:center;cursor:zoom-in}
+.profile-avatar-large img{width:100%;height:100%;object-fit:cover}
+.profile-title{min-width:0;padding-bottom:9px}
+.profile-title h1{font-size:25px;letter-spacing:-.6px;margin:0 0 5px}
+.profile-username{font-size:13px;color:#94adbd}
+.profile-bio{max-width:660px;margin:17px 0 0;color:#d1dde4;font-size:14px;line-height:1.65;white-space:pre-wrap}
+.profile-bio-image{display:block;max-width:min(100%,460px);max-height:300px;margin-top:14px;border-radius:13px;object-fit:contain;cursor:zoom-in}
+.profile-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.profile-featured{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:15px;background:#172937}
+.featured-community{display:flex;align-items:center;gap:12px;margin-top:10px}
+.featured-community .avatar{width:50px;height:50px}
+.profile-account{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:13px 15px;background:#172633;border:1px solid var(--line);border-radius:14px}
+.profile-editor{display:grid;gap:15px}
+.edit-section{padding:14px;background:#172633;border:1px solid var(--line);border-radius:14px}
+.edit-section-title{font-size:12px;font-weight:750;color:#afc3cf;margin-bottom:11px}
+.edit-avatar-row{display:flex;align-items:center;gap:14px}
+.edit-avatar-preview{width:78px;height:78px;border-radius:50%;overflow:hidden;background:#29475a;border:3px solid #375266;display:grid;place-items:center;flex:none;font-size:28px}
+.edit-avatar-preview img{width:100%;height:100%;object-fit:cover}
+.edit-banner-preview{height:125px;overflow:hidden;border-radius:12px;background:#29475a;display:grid;place-items:center;color:#9db5c4;font-size:12px;margin-bottom:10px}
+.edit-banner-preview img{width:100%;height:100%;object-fit:cover}
+.file-pick{display:inline-flex;align-items:center;gap:6px;color:#8dcde3;font-size:12px;font-weight:720;cursor:pointer;margin-top:7px}
+.file-pick input{display:none}
+.badge-picker{display:flex;gap:7px;flex-wrap:wrap}
+.badge-choice{width:42px;height:42px;display:grid;place-items:center;background:#203747;border:1px solid var(--line);border-radius:11px;font-size:20px}
+.badge-choice.selected{background:#31556b;border-color:#85c9df;box-shadow:0 0 0 2px rgba(120,191,217,.1)}
+.badge-choice.none{font-size:11px;color:var(--muted)}
+.username-entry{display:flex;align-items:center;gap:8px;padding:0 11px;background:#111f2b;border:1px solid var(--line);border-radius:12px}
+.username-entry input{min-width:0;flex:1;height:44px;background:transparent;border:0;outline:0;color:var(--text)}
+.username-dog{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#284253}
+.username-at{color:#829baa}
+.username-hint{font-size:11px;min-height:16px;color:var(--muted);margin-top:5px}
+.username-hint.warning,.setup-error{color:#e7a8a0}
+.username-hint.valid{color:#7fc9ab}
+.setup-head{margin-bottom:16px}
+.setup-head h2{margin:7px 0;font-size:24px}
+.setup-head p{margin:0;color:var(--muted);line-height:1.5;font-size:13px}
+.setup-avatar-line{display:flex;gap:13px;align-items:center;background:#172633;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+.setup-avatar-preview{width:74px;height:74px;display:grid;place-items:center;overflow:hidden;flex:none;border-radius:50%;background:#29475a;font-size:29px}
+.setup-avatar-preview img{width:100%;height:100%;object-fit:cover}
+.setup-form{display:grid;gap:9px}
+.setup-submit{width:100%;min-height:46px;margin-top:5px}
+.setup-error{font-size:12px;min-height:16px}
+.community-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.community-card{padding:15px;background:#1d303f;border:1px solid var(--line);border-radius:16px}
+.community-card:hover{border-color:var(--line-strong)}
+.community-cover{height:104px;margin:-15px -15px 13px;position:relative;overflow:hidden;background:linear-gradient(120deg,#29475b,#3b5b6d)}
+.community-cover img{width:100%;height:100%;object-fit:cover}
+.community-avatar{width:48px;height:48px;border:3px solid #1d303f;border-radius:14px;overflow:hidden;background:#2c4b60;display:grid;place-items:center;font-size:21px}
+.community-row{display:flex;align-items:center;gap:11px}
+.community-post{padding:14px;background:#1c2f3e;border:1px solid var(--line);border-radius:15px;margin:10px 0}
+.community-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:11px}
+.poll-option{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:10px;margin:6px 0;background:#263d4d;border:1px solid var(--line);border-radius:10px;text-align:left}
+.wallpaper{background-image:radial-gradient(rgba(163,202,221,.035) 1px,transparent 1px);background-size:23px 23px}
+.person{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px}
+.person:hover{background:var(--surface-2)}
+.person .grow{min-width:0;flex:1}
 /* Auth */
-.google-auth{display:flex;align-items:center;justify-content:center;gap:12px;background:#f8fafc!important;color:#202938!important;border:1px solid #d8e0e9!important}.google-g{font-weight:900;font-size:21px;color:#4285f4;background:white;border-radius:50%;width:28px;height:28px;display:grid;place-items:center}.authwrap{min-height:100dvh;padding:26px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,rgba(85,163,195,.17),transparent 48%),#101a25}.auth-shell{width:min(480px,100%);display:grid;gap:22px}.auth-brandline{display:flex;align-items:center;gap:13px;padding:0 7px}.auth-brandline>div:last-child{display:grid;gap:3px}.auth-brandline strong{font-size:22px;letter-spacing:-.45px}.auth-brandline span{font-size:12px;color:#8ea5b7}.brand-dog{width:48px;height:48px;border-radius:17px}.brand-dog svg{width:32px}.authcard{width:100%;padding:34px;background:linear-gradient(145deg,rgba(31,49,65,.95),rgba(23,37,51,.96));border:1px solid rgba(195,222,238,.14);border-radius:27px}.auth-kicker{font-size:10px;font-weight:750;letter-spacing:1.35px;color:#77c0df;margin-bottom:12px}.authcard h1{font-size:29px;line-height:1.15;letter-spacing:-.8px;margin:0 0 9px}.auth-copy{font-size:14px;line-height:1.55;color:#98adbd;margin:0 0 25px}.auth-form{display:grid;gap:9px}.field-label{font-size:12px;font-weight:650;color:#adbdca;margin:3px 0 0 2px}.auth-form .field{height:51px;margin:0;border-radius:15px;padding:0 15px;font-size:15px}.auth-submit{height:52px;width:100%;margin-top:9px;font-size:15px;font-weight:750;border-radius:15px}.auth-switch{font-size:13px;color:#92a7b8;text-align:center;margin:20px 0 4px}.auth-switch a{color:#87c9e5;text-decoration:none;font-weight:700}.auth-status{min-height:20px;text-align:center;margin-top:10px;line-height:1.4}.auth-note{margin-top:17px;padding-top:16px;border-top:1px solid rgba(190,214,232,.1);font-size:11px;color:#849bab;text-align:center}.auth-note span{margin-right:5px}.otp-explain{font-size:13px;line-height:1.55;color:#9bb0bf;margin:3px 0 10px}.secondary-auth{margin-top:0;background:rgba(45,66,83,.52)!important;color:#b5c8d5!important;box-shadow:none!important}
-/* Profile onboarding */
-.profile-setup-modal{align-items:center;padding:20px}.profile-setup-modal .modalbox{width:min(520px,100%);max-height:min(92dvh,850px);overflow:auto;padding:30px}.setup-head{margin-bottom:22px}.setup-eyebrow{font-size:10px;letter-spacing:1.3px;font-weight:800;color:#79c4e2}.setup-head h2{font-size:26px;letter-spacing:-.6px;margin:8px 0 7px}.setup-head p{color:#91a7b8;font-size:13px;line-height:1.5;margin:0}.setup-avatar-line{display:flex;align-items:center;gap:15px;padding:15px;background:rgba(112,167,194,.08);border:1px solid rgba(190,214,232,.1);border-radius:18px;margin-bottom:20px}.setup-avatar-preview{width:76px;height:76px;flex:none;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#41677e,#294355);border:3px solid rgba(193,227,242,.28);font-size:32px;box-shadow:0 8px 24px rgba(0,0,0,.2)}.setup-avatar-preview img{width:100%;height:100%;object-fit:cover}.setup-avatar-line b{display:block;font-size:13px;margin-bottom:4px}.setup-avatar-line small{display:block;color:#8ea5b6;font-size:11px;line-height:1.4}.avatar-pick{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:#83c9e5;font-size:12px;font-weight:700;cursor:pointer}.avatar-pick input{display:none}.setup-form{display:grid;gap:10px}.setup-form .field{height:49px}.setup-form textarea.field{height:auto;min-height:90px;padding-top:13px;resize:vertical}.username-entry{display:flex;align-items:center;gap:9px;background:#111e2a;border:1px solid rgba(174,202,221,.13);border-radius:15px;padding:0 12px}.username-entry:focus-within{border-color:rgba(105,181,215,.68);box-shadow:0 0 0 3px rgba(105,181,215,.1)}.username-dog{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:rgba(105,181,215,.13);font-size:16px}.username-at{color:#7f9eaf;font-weight:650}.username-entry input{min-width:0;flex:1;height:48px;border:0;outline:0;background:transparent;color:var(--text);font:inherit}.username-hint{font-size:11px;min-height:15px;color:#90a7b8;padding-left:2px}.username-hint.warning{color:#f0b477}.username-hint.valid{color:#7ed2ad}.setup-submit{width:100%;height:51px;margin-top:7px;border-radius:15px;font-weight:750}.setup-error{color:#f0b477;font-size:12px;min-height:15px}
-body.light .nav{background:rgba(245,249,252,.85)}
-@media(max-width:800px){
- .app{padding:9px 9px 86px;gap:9px}.top{padding:2px 3px 4px}.brand{font-size:18px}.brand .dog{width:34px;height:34px}.profile-shortcut{padding:3px 8px 3px 4px}.top-avatar{width:32px;height:32px}.profile-shortcut-copy b{font-size:11px}.profile-shortcut-copy small{display:none}.layout{grid-template-columns:1fr;gap:9px}.sidebar{border-radius:20px}.sidehead{padding:16px 14px 12px}.chatlist{max-height:calc(100dvh - 260px)}.nav{position:fixed;z-index:12;left:50%;bottom:calc(9px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;width:auto;min-width:236px;justify-content:space-around;padding:7px 9px;border-radius:20px}.nav button{width:47px;height:44px}.screen{padding:18px 14px calc(94px + env(safe-area-inset-bottom));border-radius:20px}.layout.inchat .sidebar{display:none}.layout.inchat .chatview{display:flex}.chatview{border-radius:20px}.composer{padding-bottom:calc(12px + env(safe-area-inset-bottom))}.toast{bottom:calc(80px + env(safe-area-inset-bottom))}.authwrap{padding:18px}.auth-shell{gap:18px}.authcard{padding:25px 21px;border-radius:23px}.authcard h1{font-size:26px}.profile-setup-modal{padding:0;align-items:stretch}.profile-setup-modal .modalbox{width:100%;height:100%;max-height:100dvh;border-radius:0;border:0;padding:calc(25px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));overflow:auto}.setup-head h2{font-size:24px}.setup-avatar-preview{width:70px;height:70px}}
-@media(min-width:801px){.nav{position:relative}.app{min-height:100dvh}.chatlist{max-height:none}}
+.authwrap{min-height:100dvh;display:grid;place-items:center;padding:22px;background:linear-gradient(180deg,#172a39,#101923 70%)}
+.auth-shell{width:min(460px,100%);display:grid;gap:18px}
+.auth-brandline{display:flex;align-items:center;gap:12px;padding:0 7px}
+.auth-brandline>div:last-child{display:grid;gap:2px}
+.auth-brandline strong{font-size:22px}
+.auth-brandline span{font-size:12px;color:var(--muted)}
+.authcard{padding:30px;background:#1b2b39;border:1px solid var(--line);border-radius:20px}
+.auth-kicker{font-size:10px;color:var(--accent);font-weight:800;letter-spacing:1px}
+.authcard h1{font-size:27px;letter-spacing:-.6px;margin:12px 0 7px}
+.auth-copy{font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 21px}
+.auth-form{display:grid;gap:10px}
+.auth-submit{min-height:49px;width:100%}
+.google-auth{background:#f6f8fa!important;color:#1e2b35!important;border-color:transparent!important}
+.google-g{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:white;color:#4285f4;font-size:19px;font-weight:900}
+.auth-switch{text-align:center;color:var(--muted);font-size:12px;margin:17px 0 0}
+.auth-status{text-align:center;color:#a8bfce;margin-top:10px;min-height:18px;font-size:12px}
+.auth-note{border-top:1px solid var(--line);padding-top:14px;margin-top:17px;text-align:center;color:var(--subtle);font-size:11px}
+.auth-note span{margin-right:5px}
+@media(max-width:900px){
+ .app{padding:9px 9px 80px;gap:8px}
+ .layout{grid-template-columns:minmax(0,1fr)}
+ .sidebar{border-radius:17px}
+ .sidehead{padding:15px 14px 11px}
+ .chatlist{max-height:calc(100dvh - 245px)}
+ .chatview{display:none}
+ .layout.inchat .sidebar{display:none}
+ .layout.inchat .chatview{display:flex}
+ .top{height:46px}
+ .brand{font-size:18px}
+ .brand .dog{width:33px;height:33px}
+ .profile-shortcut{padding:3px}
+ .profile-shortcut-copy{display:none}
+ .nav{position:fixed;z-index:20;left:50%;bottom:calc(9px + env(safe-area-inset-bottom));transform:translateX(-50%);align-self:auto;margin:0;width:min(270px,calc(100vw - 40px));justify-content:space-around;padding:6px;background:rgba(24,41,55,.96);box-shadow:0 8px 28px rgba(0,0,0,.3);backdrop-filter:blur(18px)}
+ .screen{padding:19px 13px calc(96px + env(safe-area-inset-bottom))}
+ .chathead{height:62px;padding:9px 11px}
+ .messages{padding:17px 11px}
+ .bubble{max-width:88%}
+ .composer{padding:9px 9px calc(10px + env(safe-area-inset-bottom))}
+ .profile-banner{height:145px}
+ .profile-main{padding:0 15px 18px}
+ .profile-identity{gap:11px;margin-top:-37px}
+ .profile-avatar-large{width:82px;height:82px;border-width:4px}
+ .profile-title h1{font-size:20px}
+ .profile-title{padding-bottom:5px}
+ .profile-bio{font-size:13px}
+ .modal{padding:0;align-items:end}
+ .modalbox{width:100%;max-height:92dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom))}
+ .modal.profile-setup-modal{align-items:stretch}
+ .modal.profile-setup-modal .modalbox{height:100dvh;max-height:100dvh;border-radius:0;padding:calc(22px + env(safe-area-inset-top)) 17px calc(18px + env(safe-area-inset-bottom))}
+ .formgrid{grid-template-columns:1fr}
+ .formgrid .wide{grid-column:auto}
+}
+@media(min-width:901px){
+ .app{padding-bottom:12px}
+ .layout{grid-template-columns:310px minmax(0,1fr)}
+ .sidebar .chatlist{max-height:none}
+ .nav{min-height:48px}
+ .screen{border-radius:20px}
+}
 
-\n/* Reliable Google sign-in hit target and OAuth cancel recovery */\n#auth{position:relative;z-index:1;pointer-events:auto}#auth .auth-shell,#auth .authcard,#auth .auth-form{position:relative;z-index:2;pointer-events:auto}#googleSignIn{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation}#googleSignIn:disabled{opacity:.72;cursor:wait}\n</style></head>
+</style></style></head>
 <body>
 <div id="auth" class="authwrap">
   <div class="auth-shell">
@@ -47,7 +270,14 @@ body.light .nav{background:rgba(245,249,252,.85)}
   </div>
 </div>
 <div id="app" class="app hidden"><header class="top"><div class="brand"><div class="dog"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 23 9 13q-4-4-5 3l-1 12q0 8 9 9M47 23l8-10q4-4 5 3l1 12q0 8-9 9"/><path d="M13 27q0-15 19-15t19 15v12q0 17-19 17T13 39z" fill="#d6e3f3"/><circle cx="23" cy="32" r="2.5" fill="currentColor"/><circle cx="41" cy="32" r="2.5" fill="currentColor"/><path d="M28 41q4-4 8 0-4 6-8 0z" fill="currentColor"/></svg></div>BobikGram</div><div class="topright"><button class="profile-shortcut" id="openMyProfile" type="button"><span class="top-avatar" id="topAvatar">🐶</span><span class="profile-shortcut-copy"><b id="userTag">Мой профиль</b><small>Аккаунт</small></span></button><button class="iconbtn logout-btn" id="logout" title="Выйти" aria-label="Выйти">↪</button></div></header>
-<div class="layout" id="layout"><aside class="panel sidebar"><div class="sidehead"><h2>Сообщения</h2><button class="iconbtn" id="newChat" title="Найти человека">＋</button></div><div class="search"><input id="chatSearch" class="field" placeholder="Поиск чатов и людей"></div><div id="chatList" class="chatlist"></div><div style="padding:0 16px 14px" class="small muted">Люди BobikGram</div><div id="suggestions" class="chatlist"></div></aside><main class="panel chatview" id="main"><div id="welcome" class="empty"><div class="bigdog">🐶</div><h2>Твой BobikGram</h2><p class="muted">Выбери собеседника слева или найди нового. Здесь начнутся ваши разговоры.</p><button class="btn primary" id="discover">Найти людей</button></div><div id="chatScreen" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="chathead"><button class="iconbtn mobileBack" id="back">‹</button><div class="avatar" id="chatAvatar">🐶</div><div class="chatheadinfo"><strong id="chatTitle">Собеседник</strong><span id="chatStatus">BobikGram</span></div><button class="iconbtn" id="chatInfo">ⓘ</button></div><div class="messages wallpaper" id="messages"></div><div class="composer"><button class="attach" id="emojiBtn" title="Эмодзи">☺</button><div class="composebox"><button class="attach" id="attachBtn" title="Файл">＋</button><textarea id="messageInput" rows="1" placeholder="Сообщение…"></textarea></div><button class="btn primary" id="sendBtn">➤</button><input type="file" id="fileInput" hidden accept="image/*,video/*,audio/*,.pdf,.txt,.zip"></div></div></main></div>
+<div class="layout" id="layout"><aside class="panel sidebar">
+ <div class="sidehead"><div><span class="sidebar-kicker">BOBIKGRAM</span><h2>Сообщения</h2></div><button class="iconbtn" id="newChat" title="Найти человека" aria-label="Найти человека">＋</button></div>
+ <div class="search"><input id="chatSearch" class="field" placeholder="Поиск сообщений и людей" autocomplete="off"></div>
+ <div class="chat-section"><strong>ВАШИ ДИАЛОГИ</strong><span class="small muted" id="chatCount"></span></div>
+ <div id="chatList" class="chatlist"></div>
+ <div class="chat-section"><strong>ЛЮДИ</strong><button id="discover" type="button">Все люди</button></div>
+ <div id="suggestions" class="chatlist"></div>
+</aside><main class="panel chatview" id="main"><div id="welcome" class="empty"><div class="bigdog">🐶</div><h2>Твой BobikGram</h2><p class="muted">Выбери собеседника слева или найди нового. Здесь начнутся ваши разговоры.</p><button class="btn primary" id="discover">Найти людей</button></div><div id="chatScreen" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="chathead"><button class="iconbtn mobileBack" id="back">‹</button><div class="avatar" id="chatAvatar">🐶</div><div class="chatheadinfo"><strong id="chatTitle">Собеседник</strong><span id="chatStatus">BobikGram</span></div><button class="iconbtn" id="chatInfo">ⓘ</button></div><div class="messages wallpaper" id="messages"></div><div class="composer"><button class="attach" id="emojiBtn" title="Эмодзи">☺</button><div class="composebox"><button class="attach" id="attachBtn" title="Файл">＋</button><textarea id="messageInput" rows="1" placeholder="Сообщение…"></textarea></div><button class="btn primary" id="sendBtn">➤</button><input type="file" id="fileInput" hidden accept="image/*,video/*,audio/*,.pdf,.txt,.zip"></div></div></main></div>
 <nav class="nav" aria-label="Основная навигация">
   <button class="active" data-tab="chats" title="Чаты" aria-label="Чаты"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z"/><path d="M8 8h8M8 12h5"/></svg></button>
   <button data-tab="communities" title="Сообщества" aria-label="Сообщества"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c.5-3.2 2.6-5 6-5s5.5 1.8 6 5M15 14c3.2-.3 5.2 1.4 6 4"/></svg></button>
@@ -109,25 +339,43 @@ async function loadSettings(){let {data}=await sb.from('user_settings').select('
 function applySettings(){document.body.classList.toggle('light',settings.theme==='light');document.documentElement.style.setProperty('--radius',settings.messageSize==='compact'?'12px':settings.messageSize==='large'?'22px':'18px');document.body.style.fontFamily=settings.font==='serif'?'Georgia,serif':settings.font==='mono'?'ui-monospace,monospace':'Inter,system-ui,sans-serif'}
 async function saveSettings(){let {error}=await sb.from('user_settings').upsert({user_id:user.id,preferences:settings,updated_at:new Date().toISOString()});if(error)toast(error.message);applySettings()}
 function openProfileSetup(){
- openModal(`<div class="setup-head"><div class="setup-eyebrow">ПОСЛЕДНИЙ ШАГ</div><h2>Создай свой профиль</h2><p>Добавь фото, придумай имя и уникальный юзернейм. Так тебя смогут узнать друзья.</p></div>
- <div class="setup-avatar-line"><div class="setup-avatar-preview" id="pAvatarPreview">🐶</div><div><b>Твоя аватарка</b><small>Фото будет видно рядом с сообщениями и в профиле.</small><label class="avatar-pick" for="pAvatar">＋ Загрузить фото<input id="pAvatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label></div></div>
- <div class="setup-form"><label class="field-label" for="pName">Имя</label><input class="field" id="pName" maxlength="64" placeholder="Как тебя называть?"><label class="field-label" for="pUsername">Юзернейм</label><div class="username-entry"><span class="username-dog">🐶</span><span class="username-at">@</span><input id="pUsername" maxlength="32" autocomplete="username" placeholder="username"></div><div class="username-hint" id="pUsernameHint">Минимум 5 символов. Только латиница, цифры и _</div><label class="field-label" for="pBio">О себе</label><textarea class="field" id="pBio" maxlength="300" placeholder="Пара слов о себе…"></textarea><div class="setup-error" id="setupError"></div><button class="btn primary setup-submit" id="saveFirst">Продолжить</button></div>`);
+ openModal('<div class="setup-head"><span class="eyebrow">НАСТРОЙКА ПРОФИЛЯ</span><h2>Как тебя будут видеть?</h2><p>Добавь фото, имя и юзернейм. Эти данные отображаются в чатах и сообществах.</p></div>'+
+ '<div class="setup-avatar-line"><div class="setup-avatar-preview" id="pAvatarPreview">🐶</div><div><b>Аватар профиля</b><div class="small muted">Можно увеличить и посмотреть после загрузки.</div><label class="file-pick">＋ Выбрать изображение<input id="pAvatar" type="file" accept="image/*"></label></div></div>'+
+ '<div class="setup-form"><label class="field-label" for="pName">Имя</label><input class="field" id="pName" maxlength="64" placeholder="Например, Сурдж"><label class="field-label" for="pUsername">Юзернейм</label><div class="username-entry"><span class="username-dog">🐶</span><span class="username-at">@</span><input id="pUsername" maxlength="32" autocomplete="username" placeholder="username"></div><div class="username-hint" id="pUsernameHint">Минимум 5 символов · латиница, цифры и _</div><label class="field-label">Значок рядом с именем</label>'+badgePicker('','setupBadgePicker')+'<label class="field-label" for="pBio">О себе</label><textarea class="field" id="pBio" maxlength="300" placeholder="Коротко расскажи о себе"></textarea><div class="setup-error" id="setupError"></div><button class="btn primary setup-submit" id="saveFirst">Создать профиль</button></div>');
  $('modal').classList.add('profile-setup-modal');
- $('pAvatar').onchange=()=>{const f=$('pAvatar').files[0];if(!f)return;if(!f.type.startsWith('image/')){$('setupError').textContent='Выбери изображение.';return}const preview=URL.createObjectURL(f);$('pAvatarPreview').innerHTML=`<img src="${preview}" alt="Предпросмотр аватара">`;$('setupError').textContent=''};
- $('pUsername').oninput=()=>{const v=$('pUsername').value.trim();const h=$('pUsernameHint');if(v.length<5){h.className='username-hint warning';h.textContent=`Нужно ещё ${5-v.length} ${5-v.length===1?'символ':'символа'} до минимума 5.`}else if(!/^[a-zA-Z0-9_]{5,32}$/.test(v)){h.className='username-hint warning';h.textContent='Разрешены только латинские буквы, цифры и нижнее подчёркивание.'}else{h.className='username-hint valid';h.textContent='Выглядит хорошо. Проверим уникальность при сохранении.'}};
- $('saveFirst').onclick=async()=>{let name=$('pName').value.trim(),username=$('pUsername').value.trim().toLowerCase(),bio=$('pBio').value.trim(),file=$('pAvatar').files[0];
-  $('setupError').textContent='';if(!name||!bio||!file){$('setupError').textContent='Заполни имя и описание и добавь аватар.';return}if(username.length<5){$('pUsernameHint').className='username-hint warning';$('pUsernameHint').textContent='Юзернейм должен содержать не менее 5 символов.';$('setupError').textContent='Слишком короткий юзернейм.';return}if(!/^[a-z0-9_]{5,32}$/.test(username)){$('setupError').textContent='Юзернейм: латинские буквы, цифры и _ (5–32 символа).';return}
-  const b=$('saveFirst');b.disabled=true;b.textContent='Сохраняем…';
-  try{const avatarUrl=await uploadFile(file,'avatars',user.id);if(!avatarUrl)throw new Error('Не удалось загрузить аватар. Проверь формат JPG, PNG или WebP.');const {error}=await sb.from('profiles').update({name,username,bio,avatar_url:avatarUrl,profile_complete:true}).eq('id',user.id);if(error){if(error.code==='23505')throw new Error('Этот юзернейм уже занят. Выбери другой.');if(error.code==='23514')throw new Error('Юзернейм не подходит под правила: 5–32 символа, латиница, цифры и _.');throw error}closeModal();$('modal').classList.remove('profile-setup-modal');await loadProfile();await refreshAll();showTab('chats')}
-  catch(e){$('setupError').textContent=e.message||'Не удалось сохранить профиль.'}
-  finally{if($('saveFirst')){$('saveFirst').disabled=false;$('saveFirst').textContent='Продолжить'}}
+ $('pAvatar').onchange=()=>{const f=$('pAvatar').files[0];if(!f)return;if(!f.type.startsWith('image/')){$('setupError').textContent='Выбери изображение.';return}const u=URL.createObjectURL(f);$('pAvatarPreview').innerHTML='<img src="'+u+'" alt="Предпросмотр аватара">';};
+ $('setupBadgePicker').onclick=e=>{const b=e.target.closest('[data-badge-value]');if(!b)return;document.querySelectorAll('#setupBadgePicker [data-badge-value]').forEach(x=>x.classList.toggle('selected',x===b));};
+ $('pUsername').oninput=()=>{const v=$('pUsername').value.trim().toLowerCase(),h=$('pUsernameHint');h.className='username-hint'+(v.length<5||!/^[a-z0-9_]{5,32}$/.test(v)?' warning':' valid');h.textContent=v.length<5?'Минимум 5 символов: осталось '+(5-v.length):(!/^[a-z0-9_]{5,32}$/.test(v)?'Только латиница, цифры и _':'Формат подходит; уникальность проверится при сохранении.')};
+ $('saveFirst').onclick=async()=>{
+  const name=$('pName').value.trim(),username=$('pUsername').value.trim().toLowerCase(),bio=$('pBio').value.trim(),file=$('pAvatar').files[0],badge=document.querySelector('#setupBadgePicker .selected')?.dataset.badgeValue||'';
+  const err=$('setupError');err.textContent='';
+  if(!name||!bio||!file){err.textContent='Добавь аватар, имя и описание.';return}
+  if(username.length<5||!/^[a-z0-9_]{5,32}$/.test(username)){err.textContent='Юзернейм должен содержать 5–32 символа: латиницу, цифры или _.';return}
+  const b=$('saveFirst');b.disabled=true;b.textContent='Создаём профиль…';
+  try{
+   const avatarUrl=await uploadFile(file,'avatars',user.id);if(!avatarUrl)throw new Error('Не удалось загрузить аватар. Проверь формат изображения.');
+   const {error}=await sb.from('profiles').update({name,username,bio,badge:badge||null,avatar_url:avatarUrl,profile_complete:true}).eq('id',user.id);
+   if(error){if(error.code==='23505')throw new Error('Этот юзернейм уже занят. Выбери другой.');if(error.code==='23514')throw new Error('Юзернейм не подходит под правила.');throw error}
+   closeModal();await loadProfile();await refreshAll();showTab('chats');
+  }catch(e){err.textContent=e.message||'Не удалось сохранить профиль.'}
+  finally{if($('saveFirst')){b.disabled=false;b.textContent='Создать профиль'}}
  };
 }
 async function uploadFile(file,bucket,folder=''){if(!file)return null;let ext=(file.name.split('.').pop()||'bin').toLowerCase(),path=`${folder?folder+'/':''}${crypto.randomUUID()}.${ext}`;let {error}=await sb.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(error){console.error('BobikGram storage upload failed:',{bucket,path,code:error.statusCode,message:error.message});toast('Не удалось загрузить файл: '+error.message);return null}if(bucket==='chat-media'){let {data}=await sb.storage.from(bucket).createSignedUrl(path,3600);return data?.signedUrl?{url:data.signedUrl,path}:null}let {data}=sb.storage.from(bucket).getPublicUrl(path);return data.publicUrl}
 async function refreshAll(){await Promise.all([loadPeople(),loadConversations()]);renderLists()}
 async function loadPeople(){let {data,error}=await sb.from('public_profiles').select('id,username,name,bio,avatar_url,badge,channel,show_online,last_seen,profile_complete').neq('id',user.id).eq('profile_complete',true).order('name').limit(100);if(!error)people=data||[]}
 async function loadConversations(){let {data:mem,error}=await sb.from('conversation_members').select('conversation_id,last_read_at').eq('user_id',user.id);if(error){toast(error.message);return}let ids=(mem||[]).map(x=>x.conversation_id);if(!ids.length){conversations=[];return}let {data:cs}=await sb.from('conversations').select('*').in('id',ids).order('last_message_at',{ascending:false});let {data:members}=await sb.from('conversation_members').select('conversation_id,user_id');let others=(members||[]).filter(x=>x.user_id!==user.id);let otherIds=[...new Set(others.map(x=>x.user_id))];let {data:ps}=otherIds.length?await sb.from('public_profiles').select('id,name,username,avatar_url,show_online,last_seen').in('id',otherIds):{data:[]};let {data:msgs}=await sb.from('messages').select('id,conversation_id,sender,body,kind,created_at,read_at,deleted').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250);conversations=(cs||[]).map(c=>{let m=others.find(x=>x.conversation_id===c.id),p=(ps||[]).find(x=>x.id===m?.user_id),last=(msgs||[]).find(x=>x.conversation_id===c.id);return {...c,person:p||{name:c.title||'Группа',username:'group',avatar_url:'builtin:dog'},last}})}
-function renderLists(){let q=$('chatSearch').value.toLowerCase();$('chatList').innerHTML=conversations.filter(c=>(c.person.name+' '+c.person.username+' '+(c.last?.body||'')).toLowerCase().includes(q)).map(c=>`<button class="chatrow ${current?.id===c.id?'active':''}" data-chat="${c.id}"><div class="avatar">${avatar(c.person.avatar_url,c.person.name)}</div><div class="chatmeta"><div class="chatline"><span class="chatname">${esc(c.person.name)} ${c.person.badge?esc(c.person.badge):''}</span><span class="small muted">${c.last?time(c.last.created_at):''}</span></div><div class="preview">${c.last?(c.last.sender===user.id?'↗ ':'')+(c.last.deleted?'Сообщение удалено':esc(c.last.body||kindLabel(c.last.kind))):'Начните общение'}</div></div></button>`).join('')||'<p class="muted small" style="padding:10px">Пока нет чатов. Найди человека ниже.</p>';$('suggestions').innerHTML=people.filter(p=>(p.name+' '+p.username).toLowerCase().includes(q)).slice(0,12).map(p=>`<button class="chatrow" data-person="${p.id}"><div class="avatar">${avatar(p.avatar_url,p.name)}</div><div class="chatmeta"><div class="chatname">${esc(p.name)} ${p.badge?esc(p.badge):''}</div><div class="preview">@${esc(p.username)} · ${p.show_online?'может быть в сети':'профиль'}</div></div><span>＋</span></button>`).join('')}
+function renderLists(){
+ const q=($('chatSearch').value||'').trim().toLowerCase();
+ const filtered=conversations.filter(c=>(c.person.name+' '+(c.person.username||'')+' '+(c.last?.body||'')).toLowerCase().includes(q));
+ $('chatCount').textContent=conversations.length?String(conversations.length):'';
+ $('chatList').innerHTML=filtered.map(c=>{
+  const last=c.last,preview=last?(last.deleted?'Сообщение удалено':(last.sender===user.id?'Вы: ':'')+(last.body||kindLabel(last.kind))):'Начните общение';
+  return '<button class="chatrow '+(current?.id===c.id?'active':'')+'" data-chat="'+c.id+'"><div class="avatar">'+avatar(c.person.avatar_url,c.person.name)+'</div><div class="chatmeta"><div class="chatline"><span class="chatname">'+esc(c.person.name)+' '+(c.person.badge||'')+'</span><span class="chat-time">'+(last?time(last.created_at):'')+'</span></div><div class="preview">'+esc(preview)+'</div></div></button>';
+ }).join('')||(q?'<p class="small muted" style="padding:12px">По запросу ничего не найдено.</p>':'<p class="small muted" style="padding:12px">Здесь пока пусто. Найди человека ниже, чтобы начать общение.</p>');
+ const peopleFiltered=people.filter(p=>(p.name+' '+p.username).toLowerCase().includes(q)).slice(0,q?30:8);
+ $('suggestions').innerHTML=peopleFiltered.map(p=>'<button class="chatrow" data-person="'+p.id+'"><div class="avatar">'+avatar(p.avatar_url,p.name)+'</div><div class="chatmeta"><div class="chatname">'+esc(p.name)+' '+(p.badge||'')+'</div><div class="preview">🐶 @'+esc(p.username)+'</div></div><span class="iconbtn" style="width:30px;height:30px">＋</span></button>').join('')||(q?'<p class="small muted" style="padding:10px">Люди не найдены.</p>':'<p class="small muted" style="padding:10px">Пока нет предложений.</p>');
+}
 function time(d){return new Date(d).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}function kindLabel(k){return ({image:'Фото',video:'Видео',audio:'Музыка',voice:'Голосовое сообщение',document:'Файл',sticker:'Стикер',gif:'GIF',circle:'Видеокружок'})[k]||'Вложение'}
 $('chatList').onclick=async e=>{let b=e.target.closest('[data-chat]');if(b){let c=conversations.find(x=>x.id===b.dataset.chat);if(c)openChat(c)}};$('suggestions').onclick=async e=>{let b=e.target.closest('[data-person]');if(b)await startChat(b.dataset.person)};$('chatSearch').oninput=renderLists;$('newChat').onclick=$('discover').onclick=()=>showDiscover();
 async function startChat(id){let {data,error}=await sb.rpc('start_direct_chat',{p_other_user:id});if(error){toast(error.message);return}await refreshAll();let c=conversations.find(x=>x.id===data);if(!c){await loadConversations();c=conversations.find(x=>x.id===data)}if(c)openChat(c);else toast('Чат создан. Обнови список.')}
@@ -146,9 +394,74 @@ $('back').onclick=()=>{$('layout').classList.remove('inchat');current=null};$('c
 function showDiscover(){showTab('chats');$('chatSearch').focus();$('suggestions').scrollIntoView({behavior:'smooth'})}
 function showTab(tab){activeTab=tab;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='chats'){$('layout').classList.remove('hidden');$('screen').classList.add('hidden');return}$('layout').classList.add('hidden');$('screen').classList.remove('hidden');if(tab==='profile'){loadCommunities().then(renderProfile);}if(tab==='settings')renderSettings();if(tab==='communities')renderCommunities()}
 document.querySelector('.nav').onclick=e=>{let b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)};
-function renderProfile(){$('screen').innerHTML=`<h2>Мой профиль</h2><div class="card"><div class="profilehero"></div><div class="profilehead"><div class="avatar">${avatar(profile.avatar_url,profile.name)}</div><div><h3>${esc(profile.name)} ${profile.badge||''}</h3><div class="muted"><span aria-hidden="true">🐶</span> @${esc(profile.username)}</div></div></div><p>${esc(profile.bio)}</p>${profile.channel?`<p>Канал: ${esc(profile.channel)}</p>`:''}<div class="card"><b>Канал на витрине профиля</b><p class="muted small">Выбери свой канал — посетители профиля увидят его отдельным блоком.</p><select class="field" id="featuredChannel"><option value="">Не показывать</option>${myCommunities.filter(c=>c.kind==='channel'&&c.myRole==='owner').map(c=>`<option value="${c.id}" ${profile.featured_community_id===c.id?'selected':''}>${esc(c.title)}</option>`).join('')}</select><button class="btn" id="saveFeatured">Сохранить витрину</button></div><button class="btn primary" id="editProfile">Редактировать профиль</button></div><div class="card"><div class="muted small">Аккаунт BobikGram</div><p>Вход через Google</p><button class="btn" id="signOut2">Выйти из аккаунта</button></div>`;$('editProfile').onclick=editProfile;if($('saveFeatured'))$('saveFeatured').onclick=async()=>{let {error}=await sb.from('profiles').update({featured_community_id:$('featuredChannel').value||null}).eq('id',user.id);if(error)toast(error.message);else{await loadProfile();toast('Витрина профиля обновлена')}};$('signOut2').onclick=$('logout').onclick}
-function editProfile(){openModal(`<h3>Редактировать профиль</h3><div class="stack"><label class="label">Имя</label><input class="field" id="eName" value="${esc(profile.name)}"><label class="label">Юзернейм</label><input class="field" id="eUsername" value="${esc(profile.username)}"><label class="label">Описание</label><textarea class="field" id="eBio">${esc(profile.bio)}</textarea><label class="label">Канал / ссылка</label><input class="field" id="eChannel" value="${esc(profile.channel||'')}"><label class="label">Значок</label><select class="field" id="eBadge"><option value="">Без значка</option>${['🚛','🐶','🌀','🦍','🥯','🍌'].map(x=>`<option ${profile.badge===x?'selected':''}>${x}</option>`).join('')}</select><label class="label">Новый аватар</label><input class="field" id="eAvatar" type="file" accept="image/*"><label class="label">Новый баннер</label><input class="field" id="eBanner" type="file" accept="image/*"><label class="label">Картинка в описании</label><input class="field" id="eBioImg" type="file" accept="image/*"><button class="btn primary" id="saveProfile">Сохранить</button></div>`);$('saveProfile').onclick=async()=>{let name=$('eName').value.trim(),username=$('eUsername').value.trim(),bio=$('eBio').value.trim();if(!name||!bio||username.length<5){toast('Имя, описание и юзернейм от 5 символов обязательны');return}let patch={name,username,bio,channel:$('eChannel').value.trim()||null,badge:$('eBadge').value||null};for(let [id,col] of [['eAvatar','avatar_url'],['eBanner','banner_url'],['eBioImg','bio_image_url']]){let f=$(id).files[0];if(f){let u=await uploadFile(f,'avatars',user.id);if(u)patch[col]=u}}let {error}=await sb.from('profiles').update(patch).eq('id',user.id);if(error){toast(error.message);return}closeModal();await loadProfile();renderProfile();toast('Профиль обновлён')}}
-function renderSettings(){$('screen').innerHTML=`<h2>Настройки</h2><div class="settingtabs"><button class="active" data-st="profile">Профиль</button><button data-st="view">Вид</button><button data-st="privacy">Конфиденциальность</button></div><div id="settingsBody"></div>`;showSetting('profile');$('screen').querySelector('.settingtabs').onclick=e=>{let b=e.target.closest('[data-st]');if(b)showSetting(b.dataset.st)}}
+function badgePicker(selected='',prefix='badge'){
+ const options=[['','Без значка'],['🚛','Цистерна'],['🐶','Бобик'],['🌀','Пропеллер'],['🦍','Горилла'],['🥯','Булочка'],['🍌','Банан']];
+ return '<div class="badge-picker" id="'+prefix+'">'+options.map(([value,label])=>'<button type="button" class="badge-choice '+(!value?'none ':'')+(selected===value?'selected':'')+'" data-badge-value="'+esc(value)+'" title="'+label+'" aria-label="'+label+'">'+(value||'—')+'</button>').join('')+'</div>';
+}
+function openImagePreview(url,title='Фото'){
+ if(!url)return;
+ openModal('<div class="modal-preview"><div class="row between"><div class="preview-title">'+esc(title)+'</div><button class="iconbtn" id="closeImagePreview" aria-label="Закрыть">×</button></div><img src="'+esc(url)+'" alt="'+esc(title)+'"></div>');
+ $('closeImagePreview').onclick=closeModal;
+}
+function renderProfile(){
+ const banner=profile.banner_url
+  ?'<div class="profile-banner" id="profileBanner"><img src="'+esc(profile.banner_url)+'" alt="Баннер профиля"></div>'
+  :'<div class="profile-banner" id="profileBanner"><div class="banner-placeholder"></div></div>';
+ const bioImage=profile.bio_image_url?'<img class="profile-bio-image" id="profileBioImage" src="'+esc(profile.bio_image_url)+'" alt="Изображение в описании">':'';
+ const featured=myCommunities.find(c=>c.id===profile.featured_community_id&&c.kind==='channel');
+ $('screen').innerHTML='<div class="profile-page"><div class="page-heading"><div><span class="eyebrow">АККАУНТ</span><h2>Мой профиль</h2><p>Как тебя видят другие пользователи BobikGram.</p></div><button class="btn primary" id="editProfile">Изменить профиль</button></div>'+
+ '<section class="profile-card">'+banner+
+ '<div class="profile-main"><div class="profile-identity"><button class="profile-avatar-large" id="profileAvatar" type="button" aria-label="Посмотреть аватар">'+avatar(profile.avatar_url,profile.name)+'</button><div class="profile-title"><h1>'+esc(profile.name)+' '+(profile.badge||'')+'</h1><div class="profile-username">🐶 @'+esc(profile.username)+'</div></div></div>'+
+ '<p class="profile-bio">'+esc(profile.bio)+'</p>'+bioImage+
+ '<div class="profile-actions"><button class="btn" id="editProfileSecondary">✎ Редактировать профиль</button></div>'+
+ (featured?'<div class="profile-featured"><span class="eyebrow">КАНАЛ НА ВИТРИНЕ</span><div class="featured-community"><div class="avatar">'+avatar(featured.avatar_url,featured.title)+'</div><div style="min-width:0;flex:1"><b>'+esc(featured.title)+'</b><div class="small muted">@'+esc(featured.username||'channel')+'</div></div><button class="btn" id="openFeatured">Открыть</button></div></div>':'<div class="profile-featured"><span class="eyebrow">КАНАЛ НА ВИТРИНЕ</span><p class="small muted">Выбери свой канал в настройках профиля, чтобы показать его здесь.</p><select class="field" id="featuredChannel"><option value="">Не показывать</option>'+myCommunities.filter(c=>c.kind==='channel'&&c.myRole==='owner').map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('')+'</select><button class="btn" id="saveFeatured" style="margin-top:8px">Сохранить</button></div>')+
+ '</div></section><div class="profile-account"><div><b>Вход через Google</b><div class="small muted">Аккаунт защищён Google</div></div><button class="btn danger" id="signOut2">Выйти</button></div></div>';
+ $('profileBanner').onclick=()=>openImagePreview(profile.banner_url,'Баннер профиля');
+ $('profileAvatar').onclick=()=>openImagePreview(profile.avatar_url,'Аватар профиля');
+ if($('profileBioImage'))$('profileBioImage').onclick=()=>openImagePreview(profile.bio_image_url,'Изображение в описании');
+ $('editProfile').onclick=editProfile;$('editProfileSecondary').onclick=editProfile;
+ if($('openFeatured'))$('openFeatured').onclick=()=>openCommunity(profile.featured_community_id);
+ if($('saveFeatured'))$('saveFeatured').onclick=async()=>{const {error}=await sb.from('profiles').update({featured_community_id:$('featuredChannel').value||null}).eq('id',user.id);if(error)toast(error.message);else{await loadProfile();await loadCommunities();renderProfile();toast('Витрина обновлена')}};
+ $('signOut2').onclick=$('logout').onclick;
+}
+function editProfile(){
+ const badges=badgePicker(profile.badge||'','editBadgePicker');
+ const avatarPreview=profile.avatar_url?'<img src="'+esc(profile.avatar_url)+'" alt="Аватар">':'🐶';
+ const bannerPreview=profile.banner_url?'<img src="'+esc(profile.banner_url)+'" alt="Баннер">':'Баннер не установлен';
+ openModal('<div class="row between"><div><span class="eyebrow">НАСТРОЙКА АККАУНТА</span><h3 style="margin:5px 0 0">Редактировать профиль</h3></div><button class="iconbtn" id="closeEditProfile" aria-label="Закрыть">×</button></div>'+
+ '<div class="profile-editor">'+
+ '<section class="edit-section"><div class="edit-section-title">Фотография профиля</div><div class="edit-avatar-row"><div class="edit-avatar-preview" id="eAvatarPreview">'+avatarPreview+'</div><div><b>Аватар</b><div class="small muted">Квадратное или круглое изображение</div><label class="file-pick">＋ Выбрать фото<input id="eAvatar" type="file" accept="image/*"></label><button type="button" class="btn ghost" id="viewCurrentAvatar">Посмотреть</button></div></div></section>'+
+ '<section class="edit-section"><div class="edit-section-title">Баннер профиля</div><div class="edit-banner-preview" id="eBannerPreview">'+bannerPreview+'</div><label class="file-pick">＋ Загрузить баннер<input id="eBanner" type="file" accept="image/*"></label><button type="button" class="btn ghost" id="viewCurrentBanner">Посмотреть</button></section>'+
+ '<section class="edit-section"><div class="edit-section-title">Основная информация</div><div class="stack"><label class="field-label" for="eName">Имя</label><input class="field" id="eName" maxlength="64" value="'+esc(profile.name)+'"><label class="field-label" for="eUsername">Юзернейм</label><div class="username-entry"><span class="username-dog">🐶</span><span class="username-at">@</span><input id="eUsername" maxlength="32" value="'+esc(profile.username)+'" autocomplete="username"></div><div class="username-hint" id="eUsernameHint">Не менее 5 символов · латиница, цифры и _</div><label class="field-label" for="eBio">О себе</label><textarea class="field" id="eBio" maxlength="300">'+esc(profile.bio)+'</textarea><label class="field-label" for="eChannel">Ссылка на канал или сайт</label><input class="field" id="eChannel" value="'+esc(profile.channel||'')+'" placeholder="https://…"></div></section>'+
+ '<section class="edit-section"><div class="edit-section-title">Значок рядом с именем</div><p class="small muted">Выбери один значок или оставь профиль без него.</p>'+badges+'</section>'+
+ '<section class="edit-section"><div class="edit-section-title">Изображение в описании</div><div class="small muted">Необязательная картинка под текстом «О себе».</div><label class="file-pick">＋ Выбрать изображение<input id="eBioImg" type="file" accept="image/*"></label></section>'+
+ '<div class="setup-error" id="editProfileError"></div><div class="row" style="justify-content:flex-end"><button class="btn" id="cancelEditProfile">Отмена</button><button class="btn primary" id="saveProfile">Сохранить изменения</button></div>'+
+ '</div>');
+ $('closeEditProfile').onclick=closeModal;$('cancelEditProfile').onclick=closeModal;
+ $('viewCurrentAvatar').onclick=()=>openImagePreview(profile.avatar_url,'Текущий аватар');
+ $('viewCurrentBanner').onclick=()=>openImagePreview(profile.banner_url,'Текущий баннер');
+ $('editBadgePicker').onclick=e=>{const b=e.target.closest('[data-badge-value]');if(!b)return;document.querySelectorAll('#editBadgePicker [data-badge-value]').forEach(x=>x.classList.toggle('selected',x===b));};
+ $('eUsername').oninput=()=>{const v=$('eUsername').value.trim().toLowerCase(),h=$('eUsernameHint');h.className='username-hint'+(v.length<5||!/^[a-z0-9_]{5,32}$/.test(v)?' warning':' valid');h.textContent=v.length<5?'Минимум 5 символов: осталось '+(5-v.length):(!/^[a-z0-9_]{5,32}$/.test(v)?'Только латиница, цифры и _ (5–32 символа)':'Формат подходит; уникальность проверится при сохранении.')};
+ [['eAvatar','eAvatarPreview'],['eBanner','eBannerPreview']].forEach(([input,preview])=>$(input).onchange=()=>{const file=$(input).files[0];if(!file)return;if(!file.type.startsWith('image/')){toast('Выбери изображение');return}const u=URL.createObjectURL(file);$(preview).innerHTML='<img src="'+u+'" alt="Предпросмотр">';});
+ $('saveProfile').onclick=async()=>{
+  const name=$('eName').value.trim(),username=$('eUsername').value.trim().toLowerCase(),bio=$('eBio').value.trim(),badge=document.querySelector('#editBadgePicker .selected')?.dataset.badgeValue||'';
+  const err=$('editProfileError');err.textContent='';
+  if(!name||!bio){err.textContent='Имя и описание обязательны.';return}
+  if(username.length<5||!/^[a-z0-9_]{5,32}$/.test(username)){err.textContent='Юзернейм должен содержать 5–32 символа: латиницу, цифры или _.';return}
+  const b=$('saveProfile');b.disabled=true;b.textContent='Сохраняем…';
+  try{
+   const patch={name,username,bio,channel:$('eChannel').value.trim()||null,badge:badge||null};
+   for(const [input,col] of [['eAvatar','avatar_url'],['eBanner','banner_url'],['eBioImg','bio_image_url']]){
+    const file=$(input).files[0];if(file){const url=await uploadFile(file,'avatars',user.id);if(!url)throw new Error('Не удалось загрузить '+(col==='avatar_url'?'аватар':col==='banner_url'?'баннер':'изображение'));patch[col]=url}
+   }
+   const {error}=await sb.from('profiles').update(patch).eq('id',user.id);
+   if(error){if(error.code==='23505')throw new Error('Этот юзернейм уже занят.');throw error}
+   await loadProfile();await loadCommunities();closeModal();renderProfile();toast('Профиль обновлён');
+  }catch(e){err.textContent=e.message||'Не удалось сохранить профиль.'}
+  finally{if($('saveProfile')){b.disabled=false;b.textContent='Сохранить изменения'}}
+ };
+}
+function renderSettings(){$('screen').innerHTML=`<div class="page-heading"><div><span class="eyebrow">АККАУНТ</span><h2>Настройки</h2><p>Настрой BobikGram под себя.</p></div></div><div class="settingtabs"><button class="active" data-st="profile">Профиль</button><button data-st="view">Вид</button><button data-st="privacy">Конфиденциальность</button></div><div id="settingsBody"></div>`;showSetting('profile');$('screen').querySelector('.settingtabs').onclick=e=>{let b=e.target.closest('[data-st]');if(b)showSetting(b.dataset.st)}}
 function showSetting(tab){document.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('active',b.dataset.st===tab));let body=$('settingsBody');if(tab==='profile'){body.innerHTML=`<div class="card"><h3>Профиль</h3><p class="muted">Имя, юзернейм, аватар, баннер, описание и канал.</p><button class="btn primary" id="goEdit">Изменить профиль</button></div>`;$('goEdit').onclick=editProfile}if(tab==='view'){body.innerHTML=`<div class="card stack"><h3>Внешний вид</h3><label class="label">Тема</label><select class="field" id="theme"><option value="dark">Тёмная классическая</option><option value="light">Светлая</option></select><label class="label">Размер сообщений</label><select class="field" id="size"><option value="compact">Компактный</option><option value="normal">Обычный</option><option value="large">Крупный</option></select><label class="label">Шрифт</label><select class="field" id="font"><option value="system">Системный</option><option value="serif">С засечками</option><option value="mono">Моноширинный</option></select><label class="label">Обои чата</label><select class="field" id="wall"><option value="bobik-night">Бобики — ночной</option><option value="plain">Спокойный однотонный</option></select><button class="btn primary" id="saveView">Применить</button></div>`;$('theme').value=settings.theme;$('size').value=settings.messageSize;$('font').value=settings.font;$('wall').value=settings.wallpaper;$('saveView').onclick=()=>{settings.theme=$('theme').value;settings.messageSize=$('size').value;settings.font=$('font').value;settings.wallpaper=$('wall').value;saveSettings();$('messages').classList.toggle('wallpaper',settings.wallpaper==='bobik-night');toast('Вид сохранён')}}if(tab==='privacy'){body.innerHTML=`<div class="card stack"><h3>Конфиденциальность</h3><label class="label">Кто видит фото профиля</label><select class="field" id="avatarVis"><option value="all">Все пользователи</option><option value="contacts">Только собеседники</option><option value="nobody">Никто (кроме меня)</option></select><label class="label">Кто видит канал</label><select class="field" id="channelVis"><option value="all">Все пользователи</option><option value="contacts">Только собеседники</option><option value="nobody">Никто</option></select><label class="row"><input type="checkbox" id="onlineVis"> Показывать статус «в сети»</label><button class="btn primary" id="savePrivacy">Сохранить</button></div>`;$('avatarVis').value=profile.avatar_vis||'all';$('channelVis').value=profile.channel_vis||'all';$('onlineVis').checked=profile.show_online;$('savePrivacy').onclick=async()=>{let {error}=await sb.from('profiles').update({avatar_vis:$('avatarVis').value,channel_vis:$('channelVis').value,show_online:$('onlineVis').checked}).eq('id',user.id);if(error)toast(error.message);else{await loadProfile();toast('Приватность сохранена')}}}}
 function openModal(html){$('modalContent').innerHTML=html;$('modal').classList.remove('hidden')}function closeModal(){$('modal').classList.add('hidden');$('modal').classList.remove('profile-setup-modal')}$('modal').onclick=e=>{if(e.target===$('modal')&&!$('modal').classList.contains('profile-setup-modal'))closeModal()};
 async function startPresence(){await sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',user.id);setInterval(()=>sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',user.id),60000)}
@@ -165,15 +478,25 @@ async function loadCommunities(){
  myCommunities=[...map.values()];
 }
 function renderCommunities(){
- $('screen').innerHTML=`<div class="row between"><div><h2>Сообщества</h2><p class="muted">Группы для общения и каналы для публикаций.</p></div><div class="row"><button class="btn" id="joinInvite">Войти по ссылке</button><button class="btn primary" id="createCommunity">＋ Создать</button></div></div><div class="settingtabs"><button class="active" data-ct="all">Обзор</button><button data-ct="mine">Мои сообщества</button><button data-ct="channels">Каналы</button><button data-ct="groups">Группы</button></div><div id="communityContent"><div class="muted">Загрузка…</div></div>`;
- $('createCommunity').onclick=createCommunityDialog;$('joinInvite').onclick=()=>{let token=prompt('Вставь пригласительную ссылку или код');if(!token)return;let m=token.match(/[?&]invite=([a-f0-9]+)/i);joinInvite(m?m[1]:token.trim())};
- $('screen').querySelector('.settingtabs').onclick=e=>{let b=e.target.closest('[data-ct]');if(b){document.querySelectorAll('[data-ct]').forEach(x=>x.classList.toggle('active',x===b));drawCommunityList(b.dataset.ct)}};
+ $('screen').innerHTML='<div class="page-heading"><div><span class="eyebrow">СООБЩЕСТВА</span><h2>Каналы и группы</h2><p>Места, за которыми ты следишь, и новые сообщества.</p></div><div class="row"><button class="btn" id="joinInvite">По приглашению</button><button class="btn primary" id="createCommunity">＋ Создать</button></div></div>'+
+ '<div class="search" style="padding:0 0 14px"><input id="communitySearch" class="field" placeholder="Поиск каналов и групп"></div>'+
+ '<div class="settingtabs"><button class="active" data-ct="all">Все</button><button data-ct="mine">Мои</button><button data-ct="channels">Каналы</button><button data-ct="groups">Группы</button></div>'+
+ '<div id="communityContent"><div class="muted">Загрузка сообществ…</div></div>';
+ $('createCommunity').onclick=createCommunityDialog;
+ $('joinInvite').onclick=()=>{const token=prompt('Вставь пригласительную ссылку или код');if(!token)return;const m=token.match(/[?&]invite=([a-f0-9]+)/i);joinInvite(m?m[1]:token.trim())};
+ $('screen').querySelector('.settingtabs').onclick=e=>{const b=e.target.closest('[data-ct]');if(!b)return;document.querySelectorAll('[data-ct]').forEach(x=>x.classList.toggle('active',x===b));drawCommunityList(b.dataset.ct)};
+ $('communitySearch').oninput=()=>drawCommunityList(document.querySelector('[data-ct].active')?.dataset.ct||'all');
  loadCommunities().then(()=>drawCommunityList('all'));
 }
 function drawCommunityList(filter='all'){
- let list=myCommunities.filter(c=>filter==='mine'?!!c.myRole:filter==='channels'?c.kind==='channel':filter==='groups'?c.kind==='group':true);
- $('communityContent').innerHTML=list.length?`<div class="community-grid">${list.map(c=>`<article class="community-card"><div class="community-cover"></div><div class="row between"><span class="small muted">${c.kind==='channel'?'КАНАЛ':'ГРУППА'} · ${c.is_public?'ПУБЛИЧНОЕ':'ПРИВАТНОЕ'}</span><span>${c.myRole==='owner'?'👑':c.myRole==='admin'?'🛡️':''}</span></div><h3>${esc(c.title)}</h3><p class="muted small">${esc(c.description||'Без описания')}</p><div class="community-actions"><button class="btn primary" data-open-community="${c.id}">${c.myRole?'Открыть': 'Просмотреть'}</button>${!c.myRole&&c.is_public?`<button class="btn" data-join-community="${c.id}">Вступить</button>`:''}</div></article>`).join('')}</div>`:'<div class="card"><h3>Пока пусто</h3><p class="muted">Создай свою группу или канал либо найди публичное сообщество.</p><button class="btn primary" id="emptyCreate">Создать сообщество</button></div>';
- $('communityContent').onclick=async e=>{let o=e.target.closest('[data-open-community]'),j=e.target.closest('[data-join-community]');if(o)openCommunity(o.dataset.openCommunity);if(j){let r=await sb.rpc('join_community',{p_community:j.dataset.joinCommunity});if(r.error)toast(r.error.message);else{toast('Ты вступил(а)');await loadCommunities();drawCommunityList(filter)}}};let b=$('emptyCreate');if(b)b.onclick=createCommunityDialog;
+ const q=($('communitySearch')?.value||'').trim().toLowerCase();
+ const list=myCommunities.filter(c=>(filter==='mine'?!!c.myRole:filter==='channels'?c.kind==='channel':filter==='groups'?c.kind==='group':true)&&(!q||(c.title+' '+(c.username||'')+' '+(c.description||'')).toLowerCase().includes(q)));
+ $('communityContent').innerHTML=list.length?'<div class="community-grid">'+list.map(c=>{
+  const cover=c.banner_url?'<img src="'+esc(c.banner_url)+'" alt="">':'';
+  return '<article class="community-card"><div class="community-cover">'+cover+'</div><div class="community-row"><div class="community-avatar">'+avatar(c.avatar_url,c.title)+'</div><div style="min-width:0;flex:1"><span class="eyebrow">'+(c.kind==='channel'?'КАНАЛ':'ГРУППА')+' · '+(c.is_public?'ПУБЛИЧНОЕ':'ПРИВАТНОЕ')+'</span><b style="display:block;margin-top:4px">'+esc(c.title)+'</b></div><span class="small muted">'+(c.myRole==='owner'?'Владелец':c.myRole==='admin'?'Админ':c.myRole?'Участник':'')+'</span></div><p class="small muted" style="line-height:1.5;min-height:34px">'+esc(c.description||'Без описания')+'</p><div class="community-actions"><button class="btn primary" data-open-community="'+c.id+'">'+(c.myRole?'Открыть':'Подробнее')+'</button>'+(!c.myRole&&c.is_public?'<button class="btn" data-join-community="'+c.id+'">Вступить</button>':'')+'</div></article>';
+ }).join('')+'</div>':'<div class="card"><h3>Ничего не найдено</h3><p class="muted">Измени поиск или создай своё сообщество.</p><button class="btn primary" id="emptyCreate">＋ Создать сообщество</button></div>';
+ $('communityContent').onclick=async e=>{const o=e.target.closest('[data-open-community]'),j=e.target.closest('[data-join-community]');if(o)openCommunity(o.dataset.openCommunity);if(j){const r=await sb.rpc('join_community',{p_community:j.dataset.joinCommunity});if(r.error)toast(r.error.message);else{toast('Ты вступил в сообщество');await loadCommunities();drawCommunityList(filter)}}};
+ if($('emptyCreate'))$('emptyCreate').onclick=createCommunityDialog;
 }
 function createCommunityDialog(){openModal(`<h3>Создать сообщество</h3><div class="stack"><label class="label">Тип</label><select class="field" id="cKind"><option value="group">Группа — общение участников</option><option value="channel">Канал — публикации от имени канала</option></select><label class="label">Название</label><input class="field" id="cTitle" maxlength="64" placeholder="Например, Bobik Club"><label class="label">Юзернейм (необязательно)</label><input class="field" id="cUsername" placeholder="bobikclub"><label class="label">Описание</label><textarea class="field" id="cDescription" placeholder="О чём сообщество?"></textarea><label class="label">Доступ</label><select class="field" id="cPublic"><option value="true">Публичное — можно найти</option><option value="false">Приватное — только по приглашению</option></select><button class="btn primary" id="cCreateNow">Создать</button></div>`);$('cCreateNow').onclick=async()=>{let kind=$('cKind').value,title=$('cTitle').value.trim(),username=$('cUsername').value.trim(),description=$('cDescription').value.trim(),is_public=$('cPublic').value==='true';if(title.length<2){toast('Название слишком короткое');return}let {data,error}=await sb.rpc('create_community',{p_kind:kind,p_title:title,p_username:username||null,p_description:description,p_public:is_public});if(error){toast(error.message);return}closeModal();await loadCommunities();toast('Сообщество создано');openCommunity(data)} }
 async function joinInvite(token){let {data,error}=await sb.rpc('join_community_invite',{p_token:token});if(error){toast(error.message);return}await loadCommunities();toast('Ты вступил(а) в сообщество');openCommunity(data)}
