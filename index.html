@@ -1774,6 +1774,30 @@ function openProfileSetup(){
 }
 
 async function uploadFile(file,bucket,folder=''){if(!file)return null;let ext=(file.name.split('.').pop()||'bin').toLowerCase(),path=`${folder?folder+'/':''}${crypto.randomUUID()}.${ext}`;let {error}=await sb.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(error){console.error('BobikGram storage upload failed:',{bucket,path,code:error.statusCode,message:error.message});toast('Не удалось загрузить файл: '+error.message);return null}if(bucket==='chat-media'){let {data}=await sb.storage.from(bucket).createSignedUrl(path,3600);return data?.signedUrl?{url:data.signedUrl,path}:null}let {data}=sb.storage.from(bucket).getPublicUrl(path);return data.publicUrl}
+
+async function uploadCommunityImage(file){
+ if(!file)return null;
+ const ext=(file.name.split('.').pop()||'jpg').toLowerCase(),path=user.id+'/communities/'+crypto.randomUUID()+'.'+ext;
+ const {error}=await sb.storage.from('community-media').upload(path,file,{upsert:false,contentType:file.type||'image/jpeg'});
+ if(error){toast('Не удалось загрузить изображение: '+error.message);return null}
+ const {data,error:signError}=await sb.storage.from('community-media').createSignedUrl(path,604800);
+ if(signError||!data?.signedUrl){await sb.storage.from('community-media').remove([path]);toast(signError?.message||'Не удалось получить ссылку на фото');return null}
+ return data.signedUrl;
+}
+async function signCommunityAssets(row){
+ if(!row)return row;const out={...row};
+ for(const key of ['avatar_url','banner_url']){
+  const value=out[key];if(!value)continue;
+  try{
+   const u=new URL(value,location.origin),m=u.pathname.match(/\/object\/(?:public|sign|authenticated)\/community-media\/(.+)$/);
+   if(!m)continue;
+   const path=decodeURIComponent(m[1]),{data,error}=await sb.storage.from('community-media').createSignedUrl(path,604800);
+   if(error)throw error;if(data?.signedUrl)out[key]=data.signedUrl;
+  }catch(e){console.warn('Community image signing failed:',key,e.message);out[key]=null}
+ }
+ return out;
+}
+
 async function refreshAll(){await Promise.all([loadPeople(),loadConversations()]);renderLists()}
 async function loadPeople(){let {data,error}=await sb.from('public_profiles').select('id,username,name,bio,avatar_url,badge,channel,show_online,last_seen,profile_complete').neq('id',user.id).eq('profile_complete',true).order('name').limit(100);if(error){toast(error.message);return}people=await Promise.all((data||[]).map(signProfileMedia))}
 async function loadConversations(){const {data:mem,error}=await sb.from('conversation_members').select('conversation_id,last_read_at').eq('user_id',user.id);if(error){toast(error.message);return}const ids=[...new Set((mem||[]).map(x=>x.conversation_id))];if(!ids.length){conversations=[];renderLists();return}const [{data:cs,error:ce},{data:members,error:me}]=await Promise.all([sb.from('conversations').select('*').in('id',ids).order('last_message_at',{ascending:false}),sb.from('conversation_members').select('conversation_id,user_id').in('conversation_id',ids)]);if(ce||me){toast((ce||me).message);return}const others=(members||[]).filter(x=>x.user_id!==user.id),otherIds=[...new Set(others.map(x=>x.user_id))];let {data:ps,error:pe}=otherIds.length?await sb.from('public_profiles').select('id,name,username,avatar_url,badge,show_online,last_seen').in('id',otherIds):{data:[],error:null};if(pe){toast(pe.message);return}ps=await Promise.all((ps||[]).map(signProfileMedia));const latest=await Promise.all(ids.map(async id=>{const {data,error}=await sb.from('messages').select('id,conversation_id,sender,body,kind,created_at,read_at,deleted').eq('conversation_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1).maybeSingle();if(error)console.warn('Chat preview load failed:',id,error.message);return data||null}));const lastById=new Map(latest.filter(Boolean).map(m=>[m.conversation_id,m]));conversations=(cs||[]).map(c=>{const m=others.find(x=>x.conversation_id===c.id),p=(ps||[]).find(x=>x.id===m?.user_id),last=lastById.get(c.id);return {...c,person:p||{name:c.title||'Группа',username:'group',avatar_url:'builtin:dog'},last}});renderLists()}
@@ -2141,9 +2165,9 @@ async function loadCommunities(){
  const {data:members,error}=await sb.from('community_members').select('community_id,role,muted_until,banned').eq('user_id',user.id).eq('banned',false);
  if(error){toast(error.message);return}
  const ids=(members||[]).map(x=>x.community_id);
- let own=[]; if(ids.length){const r=await sb.from('communities').select('*').in('id',ids);own=r.data||[]}
- const pub=await sb.from('communities').select('*').eq('is_public',true).order('created_at',{ascending:false}).limit(60);
- const map=new Map();[...(own||[]),...(pub.data||[])].forEach(c=>map.set(c.id,{...c,myRole:members?.find(m=>m.community_id===c.id)?.role||null}));
+ let own=[]; if(ids.length){const r=await sb.from('communities').select('*').in('id',ids);own=await Promise.all((r.data||[]).map(signCommunityAssets))}
+ const pub=await sb.from('communities').select('*').eq('is_public',true).order('created_at',{ascending:false}).limit(60);const signedPublic=await Promise.all((pub.data||[]).map(signCommunityAssets));
+ const map=new Map();[...(own||[]),...(signedPublic||[])].forEach(c=>map.set(c.id,{...c,myRole:members?.find(m=>m.community_id===c.id)?.role||null}));
  myCommunities=[...map.values()];
 }
 function renderCommunities(){
@@ -2171,7 +2195,7 @@ function drawCommunityList(filter='all'){
 function createCommunityDialog(){openModal(`<h3>Создать сообщество</h3><div class="stack"><label class="label">Тип</label><select class="field" id="cKind"><option value="group">Группа — общение участников</option><option value="channel">Канал — публикации от имени канала</option></select><label class="label">Название</label><input class="field" id="cTitle" maxlength="64" placeholder="Например, Bobik Club"><label class="label">Юзернейм сообщества</label><div class="username-entry"><span class="username-at">@</span><input id="cUsername" maxlength="32" placeholder="bobikclub"></div><div class="small muted">От 5 символов: латиница, цифры и _. По нему можно будет найти сообщество.</div><label class="label">Описание</label><textarea class="field" id="cDescription" placeholder="О чём сообщество?"></textarea><label class="label">Доступ</label><select class="field" id="cPublic"><option value="true">Публичное — можно найти</option><option value="false">Приватное — только по приглашению</option></select><button class="btn primary" id="cCreateNow">Создать</button></div>`);$('cCreateNow').onclick=async()=>{let kind=$('cKind').value,title=$('cTitle').value.trim(),username=$('cUsername').value.trim(),description=$('cDescription').value.trim(),is_public=$('cPublic').value==='true';if(title.length<2){toast('Название слишком короткое');return}if(username.length<5||!/^[a-z0-9_]{5,32}$/i.test(username)){toast('Юзернейм сообщества должен содержать 5–32 символа: латиницу, цифры и _.');return}let {data,error}=await sb.rpc('create_community',{p_kind:kind,p_title:title,p_username:username||null,p_description:description,p_public:is_public});if(error){toast(error.code==='23505'?'Этот юзернейм уже занят. Выбери другой.':error.message);return}closeModal();await loadCommunities();toast('Сообщество создано');openCommunity(data)} }
 async function joinInvite(token){let {data,error}=await sb.rpc('join_community_invite',{p_token:token});if(error){toast(error.message);return}await loadCommunities();toast('Ты вступил(а) в сообщество');openCommunity(data)}
 async function openCommunity(id){
- const {data:c,error}=await sb.from('communities').select('*').eq('id',id).single();if(error){toast(error.message);return}activeCommunity=c;
+ const {data:rawCommunity,error}=await sb.from('communities').select('*').eq('id',id).single();if(error){toast(error.message);return}const c=await signCommunityAssets(rawCommunity);activeCommunity=c;
  const {data:mem}=await sb.from('community_members').select('user_id,role,muted_until,banned').eq('community_id',id);communityMembers=mem||[];let my=communityMembers.find(m=>m.user_id===user.id),joined=!!my&&!my.banned,admin=['owner','admin'].includes(my?.role);
  const {data:posts}=await sb.from('messages').select('*').eq('community_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(250);communityPosts=(posts||[]).reverse();await refreshSignedMediaUrls(communityPosts);
  const {data:polls}=await sb.from('community_polls').select('*').eq('community_id',id).order('created_at',{ascending:false});communityPolls=polls||[];
@@ -2685,8 +2709,8 @@ function createCommunityDialog(){
   const {data,error}=await sb.rpc('create_community',{p_kind:kind,p_title:title,p_username:username,p_description:description,p_public:is_public});
   if(error){toast(error.code==='23505'?'Этот юзернейм уже занят.':error.message);btn.disabled=false;btn.textContent='Создать сообщество';return}
   let avatarUrl=null,bannerUrl=null;
-  if(communityAvatarFile)avatarUrl=await uploadFile(communityAvatarFile,'community-media',user.id+'/communities');
-  if(communityBannerFile)bannerUrl=await uploadFile(communityBannerFile,'community-media',user.id+'/communities');
+  if(communityAvatarFile)avatarUrl=await uploadCommunityImage(communityAvatarFile);
+  if(communityBannerFile)bannerUrl=await uploadCommunityImage(communityBannerFile);
   const mediaPatch={};if(avatarUrl)mediaPatch.avatar_url=avatarUrl;if(bannerUrl)mediaPatch.banner_url=bannerUrl;
   if(Object.keys(mediaPatch).length){const {error:mediaError}=await sb.from('communities').update(mediaPatch).eq('id',data);if(mediaError)toast('Сообщество создано, но фото не сохранилось: '+mediaError.message)}
   closeModal();await loadCommunities();await openCommunity(data);
@@ -2835,12 +2859,19 @@ function openCommunityProfile(c,members,admin){
 }
 
 function openCommunityMenu(c,admin,joined){
- const options=(joined?'<button type="button" data-community-menu="pin">Закрепить последнее сообщение</button><button type="button" data-community-menu="leave">Покинуть</button>':'<button type="button" data-community-menu="join">Вступить</button>')+
-  (admin?'<button type="button" data-community-menu="invite">Пригласить</button><button type="button" data-community-menu="manage">Управление</button>':'');
+ const self=communityMembers.find(m=>String(m.user_id)===String(user.id));
+ const muted=!!self?.muted_until&&new Date(self.muted_until)>new Date();
+ const options=(joined?'<button type="button" data-community-menu="mute">'+(muted?'Включить звук':'Выключить звук')+'</button><button type="button" data-community-menu="search">Поиск сообщения</button><button type="button" data-community-menu="pin">Закрепить последнее сообщение</button><button type="button" data-community-menu="leave">Покинуть</button>':'<button type="button" data-community-menu="join">Вступить</button>')+
+  (admin?'<button type="button" data-community-menu="invite">Создать ссылку приглашения</button><button type="button" data-community-menu="manage">Настройки</button>':'')+
+  (c.myRole==='owner'?'<button type="button" class="danger" data-community-menu="delete">Удалить сообщество</button>':'');
  openModal('<div class="dialog-head"><h3>'+esc(c.title)+'</h3><button class="iconbtn" id="communityMenuClose">×</button></div><div class="community-menu-options">'+options+'</div>');
  $('communityMenuClose').onclick=closeModal;
  $('modalContent').onclick=async e=>{
   const b=e.target.closest('[data-community-menu]');if(!b)return;const action=b.dataset.communityMenu;closeModal();
+  if(action==='mute'){const until=muted?null:new Date(Date.now()+3650*86400000).toISOString();const {error}=await sb.from('community_members').update({muted_until:until}).eq('community_id',c.id).eq('user_id',user.id);if(error)toast(error.message);else{const me=communityMembers.find(x=>String(x.user_id)===String(user.id));if(me)me.muted_until=until;toast(muted?'Звук включён':'Уведомления выключены')}return}
+  if(action==='search'){const q=await openCustomText('Поиск сообщений','Найти текст в загруженной истории.','','Слово или фраза');if(q){const found=communityPosts.find(m=>(m.body||'').toLowerCase().includes(q.toLowerCase()));if(found)document.querySelector('[data-community-message="'+found.id+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});else toast('В загруженной истории ничего не найдено')}return}
+  if(action==='delete'&&c.myRole==='owner'){if(await openCustomConfirm('Удалить сообщество?','Это действие удалит сообщество для всех участников.','Удалить')){const {error}=await sb.from('communities').delete().eq('id',c.id);if(error)toast(error.message);else{activeCommunity=null;$('app').classList.remove('conversation-mode');await loadCommunities();renderCommunities()}}return}
+
   if(action==='manage')manageCommunityDialog(c,communityMembers);
   if(action==='invite')await createCommunityInvite(c);
   if(action==='leave'){if(await openCustomConfirm('Покинуть сообщество?','Ты сможешь вернуться по приглашению.','Покинуть')){const {error}=await sb.from('community_members').delete().eq('community_id',c.id).eq('user_id',user.id);if(error)toast(error.message);else{activeCommunity=null;$('app').classList.remove('conversation-mode');await loadCommunities();renderCommunities()}}}
