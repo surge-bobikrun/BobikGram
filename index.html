@@ -1614,6 +1614,28 @@ body.light .chat-more{border-color:rgba(35,57,74,.08);background:rgba(35,57,74,.
 .community-poll{animation:none!important}
 
 .chat-row-actions{margin-left:auto;display:flex;align-items:center}.chat-row-actions button{width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:15px;opacity:.75}.chat-row-actions button:active{background:var(--surface-3)}
+
+.comments-page{min-height:100%;height:100%;display:flex;flex-direction:column;background:var(--bg)}
+.comments-page-head{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.comments-page-head>div{display:grid;gap:3px}.comments-page-head small{font-size:11px;color:var(--muted)}
+.comments-original-post{margin:14px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.comments-original-author{display:flex;align-items:center;gap:9px;margin:9px 0}
+.comments-original-author>span{width:34px;height:34px;border-radius:50%;overflow:hidden}
+.comments-original-author img{width:100%;height:100%;object-fit:cover}
+.comments-original-body{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.comments-original-post>small{display:block;color:var(--muted);font-size:11px;margin-top:9px}
+.comments-page-list{flex:1;overflow:auto;padding:0 14px 18px}
+.comment-page-row{padding:12px 2px;border-bottom:1px solid var(--line)}
+.comment-author{display:flex;align-items:center;gap:9px;border:0;background:transparent;padding:0;text-align:left}
+.comment-author .avatar{width:38px;height:38px;border-radius:50%;overflow:hidden}
+.comment-author .avatar img{width:100%;height:100%;object-fit:cover}
+.comment-author>span:nth-child(2){display:grid;gap:3px}
+.comment-author small{font-size:11px;color:var(--muted)}
+.comment-page-row p{margin:8px 0 4px 47px;font-size:14px;line-height:1.45;white-space:pre-wrap}
+.comment-page-row time{display:block;margin-left:47px;font-size:10px;color:var(--muted)}
+.comments-page-compose{position:sticky;bottom:0;display:flex;gap:8px;align-items:flex-end;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+.comments-page-compose textarea{max-height:120px;resize:none}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
@@ -2952,15 +2974,32 @@ async function createCommunityInvite(c){
  const link=location.origin+location.pathname+'?invite='+data.token;
  try{await navigator.clipboard.writeText(link);toast('Приглашение скопировано')}catch(_){openModal('<div class="dialog-head"><h3>Ссылка-приглашение</h3><button class="iconbtn" id="inviteLinkClose">×</button></div><input class="field" readonly value="'+esc(link)+'">');$('inviteLinkClose').onclick=closeModal}
 }
+
+async function openPublicProfileCard(uid){
+ const cached=communityProfileMap[String(uid)]||people.find(p=>String(p.id)===String(uid));
+ let p=cached;
+ if(!p){const {data,error}=await sb.from('public_profiles').select('id,name,username,bio,avatar_url,badge,channel').eq('id',uid).maybeSingle();if(error||!data){toast('Профиль недоступен');return}p=await signProfileMedia(data)}
+ openModal('<div class="direct-profile-dialog"><div class="dialog-head"><span class="eyebrow">ПРОФИЛЬ</span><button class="iconbtn" id="publicProfileClose">×</button></div><div class="direct-profile-hero"><div class="direct-profile-avatar">'+avatar(p.avatar_url,p.name)+'</div><h3>'+esc(p.name)+' '+esc(p.badge||'')+'</h3><div class="direct-profile-username">@'+esc(p.username||'')+'</div><p>'+esc(p.bio||'')+'</p></div><div class="direct-profile-actions"><button class="btn primary" id="publicProfileMessage">Написать</button></div></div>');
+ $('publicProfileClose').onclick=closeModal;$('publicProfileMessage').onclick=async()=>{closeModal();await startChat(uid)};
+}
 async function openComments(id,post){
  const {data,error}=await sb.from('community_comments').select('*').eq('community_id',id).eq('post_id',post).order('created_at');
  if(error){toast(error.message);return}
- openModal('<div class="dialog-head"><div><span class="eyebrow">ОБСУЖДЕНИЕ</span><h3>Комментарии</h3></div><button class="iconbtn" id="commentsClose">×</button></div><div class="comment-list">'+
-  ((data||[]).map(c=>'<div class="comment-row"><div>'+esc(c.body)+'</div><small>'+time(c.created_at)+'</small></div>').join('')||'<div class="editor-empty">Комментариев пока нет.</div>')+
- '</div><div class="comment-compose"><textarea class="field" id="commentText" rows="2" placeholder="Написать комментарий…"></textarea><button class="btn primary" id="sendComment">Отправить</button></div>');
- $('commentsClose').onclick=closeModal;
- $('sendComment').onclick=async()=>{const body=$('commentText').value.trim();if(!body)return;const {error}=await sb.from('community_comments').insert({community_id:id,post_id:post,sender:user.id,body});if(error)toast(error.message);else await openComments(id,post)};
+ const postData=communityPosts.find(m=>String(m.id)===String(post)),community=activeCommunity;
+ const ids=[...new Set((data||[]).map(c=>c.sender))];
+ let profiles={};
+ if(ids.length){const {data:rows}=await sb.from('public_profiles').select('id,name,username,avatar_url,badge').in('id',ids);for(const p of await Promise.all((rows||[]).map(signProfileMedia)))profiles[String(p.id)]=p}
+ $('screen').classList.add('community-screen');
+ $('screen').innerHTML='<div class="comments-page"><header class="comments-page-head"><button class="iconbtn" id="commentsBack">‹</button><div><b>Комментарии</b><small>'+(data||[]).length+' сообщений</small></div></header>'+
+ '<div class="comments-original-post"><span class="eyebrow">ПУБЛИКАЦИЯ КАНАЛА</span><div class="comments-original-author">'+avatar(community?.avatar_url,community?.title||'Канал')+'<b>'+esc(community?.title||'Канал')+'</b></div><div class="comments-original-body">'+(postData?.deleted?'Сообщение удалено':renderBody(postData||{}))+'</div><small>'+time(postData?.created_at||new Date())+'</small></div>'+
+ '<div class="comments-page-list">'+((data||[]).map(c=>{const p=profiles[String(c.sender)]||{},name=p.name||'Участник';return '<article class="comment-page-row"><button type="button" class="comment-author" data-comment-user="'+esc(c.sender)+'"><span class="avatar">'+avatar(p.avatar_url,name)+'</span><span><b>'+esc(name)+' '+esc(p.badge||'')+'</b><small>@'+esc(p.username||'котик')+'</small></span></button><p>'+esc(c.body)+'</p><time>'+time(c.created_at)+'</time></article>'}).join('')||'<div class="editor-empty">Комментариев пока нет. Начни обсуждение первым!</div>')+'</div>'+
+ '<div class="comments-page-compose"><textarea class="field" id="commentText" rows="1" placeholder="Написать комментарий…"></textarea><button class="btn primary" id="sendComment">➤</button></div></div>';
+ $('commentsBack').onclick=()=>openCommunity(id);
+ $('comments-page-list')?.addEventListener('click',()=>{});
+ $('screen').onclick=async e=>{const b=e.target.closest('[data-comment-user]');if(b)await openPublicProfileCard(b.dataset.commentUser)};
+ $('sendComment').onclick=async()=>{const body=$('commentText').value.trim();if(!body)return;const btn=$('sendComment');btn.disabled=true;const {error}=await sb.from('community_comments').insert({community_id:id,post_id:post,sender:user.id,body});if(error){toast(error.message);btn.disabled=false}else await openComments(id,post)};
 }
+
 function manageCommunityDialog(c,members){
  openModal('<div class="dialog-head"><div><span class="eyebrow">УПРАВЛЕНИЕ</span><h3>'+esc(c.title)+'</h3></div><button class="iconbtn" id="manageCommunityClose">×</button></div>'+
  '<div class="manage-community-form"><label class="custom-check"><input type="checkbox" id="commPublic" '+(c.is_public?'checked':'')+'><span>Публичное сообщество</span></label>'+
