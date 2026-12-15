@@ -1604,6 +1604,15 @@ body.light .chathead{background:rgba(255,255,255,.92)!important;border-color:rgb
 .community-manage-banner{grid-column:1/-1;height:76px;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:var(--surface-3);color:var(--muted);font-size:12px}
 .community-manage-banner img{width:100%;height:100%;object-fit:cover}
 
+
+.chat-more{width:46px;height:46px;border:1px solid rgba(205,222,237,.12);border-radius:50%;background:rgba(255,255,255,.055);font-size:22px}
+body.light .chat-more{border-color:rgba(35,57,74,.08);background:rgba(35,57,74,.05)}
+.direct-chat-menu{display:grid;gap:5px}
+.direct-chat-menu>button{padding:13px 12px;border:0;border-radius:11px;background:transparent;text-align:left;color:var(--text);font-size:14px}
+.direct-chat-menu>button:active{background:var(--surface-2)}
+.direct-chat-menu>button.danger{color:var(--danger)}
+.community-poll{animation:none!important}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
@@ -1641,7 +1650,7 @@ body.light .chathead{background:rgba(255,255,255,.92)!important;border-color:rgb
  <div id="chatList" class="chatlist"></div>
  <div class="chat-section" id="peopleSection"><strong>Люди</strong><button id="discoverPeople" type="button">Все люди</button></div>
  <div id="suggestions" class="chatlist"></div>
-</aside><main class="panel chatview" id="main"><div id="welcome" class="empty"><div class="bigdog">🐶</div><h2>Твой BobikGram</h2><p class="muted">Выбери собеседника слева или найди нового. Здесь начнутся ваши разговоры.</p><button class="btn primary" id="discover">Найти людей</button></div><div id="chatScreen" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="chathead"><button class="iconbtn mobileBack" id="back">‹</button><div class="avatar" id="chatAvatar">🐶</div><div class="chatheadinfo"><strong id="chatTitle">Собеседник</strong><span id="chatStatus">BobikGram</span></div><button class="iconbtn" id="chatInfo">ⓘ</button></div><div class="pinned-message hidden" id="pinnedBar"></div><div class="messages wallpaper" id="messages"></div><div class="composer">
+</aside><main class="panel chatview" id="main"><div id="welcome" class="empty"><div class="bigdog">🐶</div><h2>Твой BobikGram</h2><p class="muted">Выбери собеседника слева или найди нового. Здесь начнутся ваши разговоры.</p><button class="btn primary" id="discover">Найти людей</button></div><div id="chatScreen" class="hidden" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="chathead"><button class="iconbtn mobileBack" id="back">‹</button><div class="avatar" id="chatAvatar">🐶</div><div class="chatheadinfo" id="chatInfo"><strong id="chatTitle">Собеседник</strong><span id="chatStatus">BobikGram</span></div><button class="iconbtn chat-more" id="chatMore" aria-label="Меню">⋮</button></div><div class="pinned-message hidden" id="pinnedBar"></div><div class="messages wallpaper" id="messages"></div><div class="composer">
  <button class="attach legacy-emoji" id="emojiBtn" type="button" tabindex="-1" aria-hidden="true">☺</button>
  <button class="attach composer-attach" id="attachBtn" type="button" title="Вложения" aria-label="Вложения"><svg viewBox="0 0 24 24"><path d="m9 12.5 6.2-6.2a3.5 3.5 0 0 1 5 5L10 21.5a5.5 5.5 0 0 1-7.8-7.8L12.8 3.1"/></svg></button>
  <div class="composebox"><textarea id="messageInput" rows="1" placeholder="Сообщение…"></textarea></div>
@@ -1878,6 +1887,22 @@ async function runGlobalSearch(raw){
  const communitiesHtml=cs.length?'<div class="global-search-section">КАНАЛЫ И ГРУППЫ</div>'+cs.map(c=>'<button type="button" class="global-search-result" data-search-community="'+esc(c.id)+'"><span class="avatar">'+avatar(c.avatar_url,c.title)+'</span><span><b>'+esc(c.title)+'</b><small>'+(c.kind==='channel'?'Канал':'Группа')+' · @'+esc(c.username||'')+'</small></span><i>›</i></button>').join(''):'';
  host.innerHTML=peopleHtml+communitiesHtml||'<div class="global-search-loading">Ничего не найдено. Проверь имя или юзернейм.</div>';
 }
+
+
+function openDirectChatMenu(){
+ if(!current)return;
+ const muted=(settings.mutedChats||[]).includes(String(current.id));
+ openModal('<div class="direct-chat-menu"><div class="dialog-head"><b>'+esc(current.person.name)+'</b><button class="iconbtn" id="directMenuClose">×</button></div>'+
+ '<button data-direct-menu="mute">'+(muted?'🔔　Включить звук':'🔕　Выключить звук')+'</button><button data-direct-menu="search">⌕　Поиск сообщений</button><button data-direct-menu="delete" class="danger">⌫　Удалить чат</button></div>');
+ $('directMenuClose').onclick=closeModal;
+ $('modalContent').onclick=async e=>{
+  const b=e.target.closest('[data-direct-menu]');if(!b)return;const action=b.dataset.directMenu;closeModal();
+  if(action==='mute'){const list=new Set((settings.mutedChats||[]).map(String));if(list.has(String(current.id)))list.delete(String(current.id));else list.add(String(current.id));settings.mutedChats=[...list];await saveSettings();toast(list.has(String(current.id))?'Уведомления выключены':'Уведомления включены')}
+  if(action==='search'){const q=await openCustomText('Поиск сообщений','Поиск по загруженной истории этого чата.','','Слово или фраза');if(q){const found=messages.find(m=>(m.body||'').toLowerCase().includes(q.toLowerCase()));if(found)document.querySelector('.bubble[data-id="'+found.id+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});else toast('Ничего не найдено в загруженной истории')}}
+  if(action==='delete'){if(await openCustomConfirm('Удалить чат?','Чат исчезнет из твоего списка.','Удалить')){const id=current.id;const {error}=await sb.from('conversation_members').delete().eq('conversation_id',id).eq('user_id',user.id);if(error)toast(error.message);else{$('back').click();await refreshAll()}}}
+ };
+}
+$('chatMore').onclick=openDirectChatMenu;
 
 function showDiscover(){showTab('chats');$('chatSearch').focus();$('suggestions').scrollIntoView({behavior:'smooth'})}
 function showTab(tab){activeTab=tab;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='chats'){$('layout').classList.remove('hidden');$('screen').classList.add('hidden');return}$('layout').classList.add('hidden');$('screen').classList.remove('hidden');if(tab==='profile'){renderProfile();loadCommunities().then(renderProfile)}if(tab==='settings')renderSettings();if(tab==='communities')renderCommunities()}
