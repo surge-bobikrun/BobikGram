@@ -1540,6 +1540,33 @@ body.theme-violet .app,body.theme-mint .app,body.theme-ocean .app,body.theme-ros
 body.light .panel,body.light .profile-card,body.light .community-list-row{box-shadow:none!important;border-color:var(--line)!important}
 @media(max-width:900px){.app{padding:0}.top{padding-left:14px;padding-right:14px}.layout{display:block}.sidebar,.chatview{border-radius:0!important}.community-chat-header{left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));height:70px;min-height:70px}.community-timeline{padding-top:96px!important}}
 
+
+.community-create-media{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+.community-create-media-row{display:flex;align-items:center;gap:12px}
+.community-create-avatar{width:64px;height:64px;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:var(--surface-3);font-size:25px}
+.community-create-avatar img{width:100%;height:100%;object-fit:cover}
+.community-create-banner{height:78px;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:var(--surface-3);color:var(--muted);font-size:12px}
+.community-create-banner img{width:100%;height:100%;object-fit:cover}
+.community-profile-dialog{display:grid;gap:12px}
+.community-profile-cover{height:128px;overflow:hidden;border-radius:14px;background:var(--surface-2)}
+.community-profile-cover img{width:100%;height:100%;object-fit:cover}
+.community-profile-top{display:flex;align-items:flex-start;gap:12px;margin-top:-2px}
+.community-profile-avatar{width:68px;height:68px;flex:none;border-radius:50%;overflow:hidden;border:3px solid var(--surface);background:var(--surface-2)}
+.community-profile-avatar img{width:100%;height:100%;object-fit:cover}
+.community-profile-top h2{margin:0 0 4px;font-size:19px}
+.community-profile-top small,.community-profile-top p{color:var(--muted);font-size:12px}
+.community-profile-top p{line-height:1.5;margin:8px 0 0}
+.community-profile-actions{display:flex;gap:8px}
+.community-profile-section{display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+.community-profile-members{display:grid;max-height:280px;overflow:auto}
+.community-profile-member{display:flex;align-items:center;gap:10px;padding:9px 2px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left}
+.community-profile-member .avatar{width:42px;height:42px;border-radius:50%;overflow:hidden}
+.community-profile-member .avatar img{width:100%;height:100%;object-fit:cover}
+.community-profile-member>span:nth-child(2){display:grid;gap:3px;flex:1}
+.community-profile-member small{font-size:11px;color:var(--muted)}
+.community-profile-member i{font-style:normal;color:var(--muted)}
+.community-edit{margin-left:auto}.community-chat-header .community-edit{font-size:18px}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
@@ -2593,10 +2620,15 @@ function createCommunityDialog(){
  '<div class="stack community-create-form"><label class="editor-field"><span>Тип</span><select class="field" id="cKind"><option value="group">Группа</option><option value="channel">Канал</option></select></label>'+
  '<label class="editor-field"><span>Название</span><input class="field" id="cTitle" maxlength="64" placeholder="Название"></label>'+
  '<label class="editor-field"><span>Юзернейм</span><div class="username-entry"><span class="username-at">@</span><input id="cUsername" maxlength="32" placeholder="username"></div></label>'+
- '<label class="editor-field"><span>Описание</span><textarea class="field" id="cDescription" maxlength="300" placeholder="Коротко о сообществе"></textarea></label>'+
+ '<label class="editor-field"><span>Описание</span><textarea class="field" id="cDescription" maxlength="300" placeholder="Коротко о сообществе"></textarea></label>+
+ '<div class="community-create-media"><div class="community-create-media-row"><div class="community-create-avatar" id="cAvatarPreview">🐶</div><label class="file-pick">Аватар группы<input id="cAvatarFile" type="file" accept="image/*"></label></div><div class="community-create-banner" id="cBannerPreview">Баннер необязателен</div><label class="file-pick">Добавить баннер<input id="cBannerFile" type="file" accept="image/*"></label></div>''+
  '<label class="editor-field"><span>Доступ</span><select class="field" id="cPublic"><option value="true">Публичное</option><option value="false">Приватное</option></select></label>'+
  '<button class="btn primary" id="cCreateNow">Создать сообщество</button></div>');
  $('createCommunityClose').onclick=closeModal;
+ let communityAvatarFile=null,communityBannerFile=null;
+ $('cAvatarFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{communityAvatarFile=await cropImageFile(file,1,'Аватар группы');if(communityAvatarFile)$('cAvatarPreview').innerHTML='<img src="'+URL.createObjectURL(communityAvatarFile)+'" alt="">'}catch(err){toast(err.message)}};
+ $('cBannerFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{communityBannerFile=await cropImageFile(file,3.2,'Баннер группы');if(communityBannerFile)$('cBannerPreview').innerHTML='<img src="'+URL.createObjectURL(communityBannerFile)+'" alt="">'}catch(err){toast(err.message)}};
+
  $('cCreateNow').onclick=async()=>{
   const kind=$('cKind').value,title=$('cTitle').value.trim(),username=$('cUsername').value.trim().toLowerCase(),description=$('cDescription').value.trim(),is_public=$('cPublic').value==='true';
   if(title.length<2){toast('Добавь название');return}
@@ -2604,6 +2636,11 @@ function createCommunityDialog(){
   const btn=$('cCreateNow');btn.disabled=true;btn.textContent='Создаём…';
   const {data,error}=await sb.rpc('create_community',{p_kind:kind,p_title:title,p_username:username,p_description:description,p_public:is_public});
   if(error){toast(error.code==='23505'?'Этот юзернейм уже занят.':error.message);btn.disabled=false;btn.textContent='Создать сообщество';return}
+  let avatarUrl=null,bannerUrl=null;
+  if(communityAvatarFile)avatarUrl=await uploadFile(communityAvatarFile,'community-media',user.id+'/communities');
+  if(communityBannerFile)bannerUrl=await uploadFile(communityBannerFile,'community-media',user.id+'/communities');
+  const mediaPatch={};if(avatarUrl)mediaPatch.avatar_url=avatarUrl;if(bannerUrl)mediaPatch.banner_url=bannerUrl;
+  if(Object.keys(mediaPatch).length){const {error:mediaError}=await sb.from('communities').update(mediaPatch).eq('id',data);if(mediaError)toast('Сообщество создано, но фото не сохранилось: '+mediaError.message)}
   closeModal();await loadCommunities();await openCommunity(data);
  };
 }
@@ -2665,7 +2702,7 @@ async function openCommunity(id){
   '<header class="community-chat-header"><button class="iconbtn" id="communityBack" aria-label="Назад">‹</button>'+
    '<div class="community-chat-avatar">'+(c.avatar_url?avatar(c.avatar_url,c.title):(c.kind==='channel'?'◈':'◉'))+'</div>'+
    '<div class="community-chat-title"><b>'+esc(c.title)+'</b><small>'+(c.kind==='channel'?'Канал':communityMembers.length+' участников')+'</small></div>'+
-   '<button type="button" class="iconbtn community-more" id="communityMore" aria-label="Меню">⋮</button></header>'+
+   '<button type="button" class="iconbtn community-edit" id="communityEdit" aria-label="Изменить сообщество">✎</button><button type="button" class="iconbtn community-more" id="communityMore" aria-label="Меню">⋮</button></header>'+
   '<div class="community-chat-subline"><span class="community-kind-tag">'+(c.kind==='channel'?'КАНАЛ':'ГРУППА')+'</span><span>'+esc(c.username?'@'+c.username:'')+'</span></div>'+
   '<div class="pinned-message hidden" id="communityPinned"></div>'+
   '<div class="community-timeline" id="communityTimeline">'+
@@ -2683,6 +2720,10 @@ async function openCommunity(id){
  renderPinnedMessage('communityPinned',key,communityPosts);
  $('communityBack').onclick=()=>{activeCommunity=null;$('app').classList.remove('conversation-mode');renderCommunities()};
  $('communityMore').onclick=()=>openCommunityMenu(c,admin,joined);
+ if($('communityEdit')){$('communityEdit').classList.toggle('hidden',!admin);$('communityEdit').onclick=()=>manageCommunityDialog(c,communityMembers)}
+ const openInfo=()=>openCommunityProfile(c,communityMembers,admin);
+ const infoTitle=document.querySelector('.community-chat-title'),infoAvatar=document.querySelector('.community-chat-avatar');
+ if(infoTitle)infoTitle.onclick=openInfo;if(infoAvatar)infoAvatar.onclick=openInfo;
  if(canWrite){
   $('communityAttach').onclick=()=>openAttachmentMenu('community');
   $('communitySend').onclick=sendCommunityText;
@@ -2707,6 +2748,23 @@ async function openCommunity(id){
  };
  const timeline=$('communityTimeline');if(timeline){timeline.dataset.wallpaper=settings.wallpaper||'bobik-night';timeline.scrollTop=timeline.scrollHeight}bindCustomMediaPlayers(timeline);
 }
+
+function openCommunityProfile(c,members,admin){
+ const banner=c.banner_url?'<img src="'+esc(c.banner_url)+'" alt="">':'';
+ const memberRows=(members||[]).slice(0,80).map(m=>{
+  const p=communityProfileMap[String(m.user_id)]||(String(m.user_id)===String(user.id)?profile:null);
+  const name=String(m.user_id)===String(user.id)?'Ты':p?.name||'Участник';
+  return '<button type="button" class="community-profile-member" data-profile-member="'+esc(m.user_id)+'"><span class="avatar">'+avatar(p?.avatar_url,name)+'</span><span><b>'+esc(name)+'</b><small>'+esc(m.role==='owner'?'Владелец':m.role==='admin'?'Администратор':'участник')+'</small></span><i>›</i></button>';
+ }).join('');
+ openModal('<div class="community-profile-dialog"><div class="community-profile-cover">'+banner+'</div><div class="community-profile-top"><div class="community-profile-avatar">'+avatar(c.avatar_url,c.title)+'</div><div class="grow"><h2>'+esc(c.title)+'</h2><small>'+(c.kind==='channel'?'Канал':'Группа')+' · '+members.length+' участников</small><p>'+esc(c.description||'Описание пока не добавлено')+'</p></div><button class="iconbtn" id="communityProfileClose">×</button></div>'+
+ '<div class="community-profile-actions"><button type="button" class="btn" id="communityProfileChat">Открыть чат</button>'+(admin?'<button type="button" class="btn primary" id="communityProfileEdit">✎ Изменить</button>':'')+'</div>'+
+ '<div class="community-profile-section"><b>Участники</b><span>'+members.length+'</span></div><div class="community-profile-members">'+memberRows+'</div></div>');
+ $('communityProfileClose').onclick=closeModal;
+ $('communityProfileChat').onclick=closeModal;
+ if($('communityProfileEdit'))$('communityProfileEdit').onclick=()=>{closeModal();manageCommunityDialog(c,members)};
+ $('modalContent').querySelectorAll('[data-profile-member]').forEach(el=>el.onclick=async()=>{const uid=el.dataset.profileMember;if(String(uid)===String(user.id))return;closeModal();await startChat(uid)});
+}
+
 function openCommunityMenu(c,admin,joined){
  const options=(joined?'<button type="button" data-community-menu="pin">Закрепить последнее сообщение</button><button type="button" data-community-menu="leave">Покинуть</button>':'<button type="button" data-community-menu="join">Вступить</button>')+
   (admin?'<button type="button" data-community-menu="invite">Пригласить</button><button type="button" data-community-menu="manage">Управление</button>':'');
