@@ -979,7 +979,7 @@ body.light .crop-controls output{color:#506675}
 .top-search-close{font-size:23px}
 .top-new-chat{border-radius:50%;background:var(--accent-gradient,linear-gradient(135deg,#389bd5,#61c3e9));color:#fff;border:0;box-shadow:0 5px 16px var(--accent-glow,rgba(61,164,215,.2))}
 .nav{--nav-index:0;position:fixed;isolation:isolate;overflow:hidden}
-.nav:before{content:"";position:absolute;z-index:-1;left:6px;top:6px;bottom:6px;width:calc((100% - 12px - 9px)/4);border-radius:18px;background:var(--accent-gradient,linear-gradient(135deg,#399bd6,#62c3e8));box-shadow:0 5px 18px var(--accent-glow,rgba(61,164,215,.18));transform:translateX(calc(var(--nav-index)*(100% + 3px)));transition:transform .56s cubic-bezier(.2,.95,.25,1);pointer-events:none}
+.nav:before{content:"";position:absolute;z-index:-1;left:6px;top:6px;bottom:6px;width:calc((100% - 21px)/4);border-radius:18px;background:var(--accent-gradient,linear-gradient(135deg,#399bd6,#62c3e8));box-shadow:0 5px 18px var(--accent-glow,rgba(61,164,215,.18));transform:translateX(var(--nav-x,0px));transition:transform .56s cubic-bezier(.2,.95,.25,1);pointer-events:none}
 .nav button{position:relative;z-index:1;background:transparent!important;box-shadow:none!important;border-radius:17px;color:var(--muted)}
 .nav button.active{color:#fff!important;background:transparent!important}
 .nav button span{display:block!important;opacity:1!important;visibility:visible!important}
@@ -2606,13 +2606,15 @@ $('newChat').onclick=openNewChatPicker;
 const originalShowTab=showTab;
 function moveNavBubble(tab,instant=false){
  const nav=document.querySelector('.nav');if(!nav)return;
- const index=['chats','communities','settings','profile'].indexOf(tab);
- if(index<0)return;
- nav.style.setProperty('--nav-index',String(index));
- if(instant)nav.classList.add('nav-ready');else{requestAnimationFrame(()=>nav.classList.add('nav-ready'))}
+ const button=nav.querySelector('[data-tab="'+tab+'"]');if(!button)return;
+ const indicatorWidth=(nav.clientWidth-21)/4;
+ const x=button.offsetLeft-nav.clientLeft-6+(button.offsetWidth-indicatorWidth)/2;
+ nav.style.setProperty('--nav-x',Math.max(0,x)+'px');
+ if(instant)nav.classList.add('nav-ready');else requestAnimationFrame(()=>nav.classList.add('nav-ready'));
 }
 showTab=function(tab){originalShowTab(tab);moveNavBubble(tab)};
 moveNavBubble(activeTab,true);
+window.addEventListener('resize',()=>moveNavBubble(activeTab,true));
 
 (async()=>{
  try{
