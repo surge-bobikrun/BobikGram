@@ -2744,6 +2744,8 @@ openChat=async function(c){await openChatBaseForMode(c);$('app').classList.add('
 const directBackBase=$('back').onclick;
 $('back').onclick=async function(e){if(directBackBase)await directBackBase.call(this,e);$('app').classList.remove('conversation-mode')};
 
+const openCommunityBaseForMode=openCommunity;
+openCommunity=async function(id){await openCommunityBaseForMode(id);$('app').classList.add('conversation-mode')};
 const originalShowTab=showTab;
 function moveNavBubble(tab,instant=false){
  const nav=document.querySelector('.nav');if(!nav)return;
