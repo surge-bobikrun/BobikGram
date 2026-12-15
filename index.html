@@ -1412,6 +1412,37 @@ select.field,select{appearance:none;-webkit-appearance:none;padding-right:36px;b
 .community-composer .community-send[data-empty="1"]{display:none!important}
 @media(max-width:440px){.direct-profile-actions{grid-template-columns:1fr}}
 
+
+/* Small interactions that make the messenger feel responsive, not glossy. */
+.brand-search-toggle .dog svg{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.brand-search-toggle:hover .dog svg{transform:rotate(-7deg) scale(1.07)}
+.brand-search-toggle:active .dog svg{transform:scale(.94)}
+.top-new-chat{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
+.top-new-chat:hover{transform:translateY(-1px) rotate(8deg);box-shadow:0 7px 19px var(--accent-glow)}
+.top-new-chat:active{transform:scale(.92)}
+.chatrow .avatar{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.chatrow:hover .avatar{transform:scale(1.035)}
+.bubble{animation:messageArrive .2s ease-out both}
+.community-message-main,.community-poll{animation:messageArrive .2s ease-out both}
+@keyframes messageArrive{from{opacity:.65;transform:translateY(5px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+.recent-media-tile{transition:transform .16s,border-color .16s}
+.recent-media-tile:active{transform:scale(.96)}
+.settings-category,.settings-row,.community-list-row{transition:background .16s,border-color .16s}
+input[type="checkbox"]{
+ appearance:none;-webkit-appearance:none;width:18px;height:18px;min-width:18px;
+ display:inline-grid;place-content:center;margin:0 3px 0 0;
+ border:1px solid var(--line-strong);border-radius:5px;background:var(--surface-2);
+ vertical-align:middle;cursor:pointer;transition:background .14s,border-color .14s,transform .14s
+}
+input[type="checkbox"]:checked{
+ border-color:transparent;background-color:var(--accent-strong);
+ background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 8 3.2 3.1L13 4.6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:center;background-size:12px 12px
+}
+input[type="checkbox"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type="range"]{accent-color:var(--accent)}
+@media(prefers-reduced-motion:reduce){.bubble,.community-message-main,.community-poll{animation:none!important}}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
