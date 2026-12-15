@@ -1467,6 +1467,19 @@ input[type="range"]{accent-color:var(--accent)}
 }
 .app.conversation-mode .nav{display:none}
 
+
+/* The logo-search takes over the title bar while active. */
+.top.searching .topright{width:0;min-width:0;opacity:0;overflow:hidden;pointer-events:none}
+.top.searching .top-search{max-width:none}
+.messages[data-wallpaper="plain"]{background-color:var(--bg)!important}
+.messages[data-wallpaper="bobik-night"]{
+ background-image:radial-gradient(rgba(148,193,214,.035) 1px,transparent 1px),linear-gradient(180deg,color-mix(in srgb,var(--bg) 88%,var(--surface) 12%),var(--bg))!important;
+ background-color:var(--bg)!important;background-size:25px 25px,cover!important
+}
+body.light .messages[data-wallpaper="bobik-night"]{
+ background-image:radial-gradient(rgba(81,119,143,.07) 1px,transparent 1px),linear-gradient(180deg,color-mix(in srgb,var(--bg) 90%,var(--surface) 10%),var(--bg))!important
+}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
