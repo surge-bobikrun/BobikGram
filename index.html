@@ -501,6 +501,110 @@ body.light .messages[data-wallpaper="plain"]{background:#edf3f7!important}body.l
  .settings-row{gap:9px;padding:13px 11px}.settings-row-value{max-width:92px;font-size:10px}.community-handle-row{align-items:flex-start}
 }
 
+
+/* ── BobikGram Studio UI: premium glass, depth, motion and image viewer ── */
+:root{--bg:#0a1520;--surface:#122231;--surface-2:#1a3041;--surface-3:#233e50;--line:rgba(183,218,237,.10);--line-strong:rgba(183,218,237,.2);--text:#eff7fb;--muted:#9bb0be;--subtle:#718b9c;--accent:#80d4e9;--accent-strong:#4ab5d3;--mine:#244c63;--shadow:0 24px 65px rgba(0,0,0,.28)}
+html,body{background:#09141e}
+body{background:radial-gradient(ellipse at 9% 8%,rgba(47,126,161,.18),transparent 29%),radial-gradient(ellipse at 88% 90%,rgba(66,118,142,.13),transparent 31%),linear-gradient(145deg,#0a1722 0%,#0e1d2a 48%,#0a1620 100%);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.14;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E")}
+.app{max-width:1760px;padding:16px 24px 16px 88px;gap:14px}
+.top{height:58px;padding:0 12px 0 10px;border-radius:20px;background:linear-gradient(115deg,rgba(29,52,69,.78),rgba(15,31,44,.69));border:1px solid rgba(194,225,241,.15);box-shadow:0 12px 34px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.06);-webkit-backdrop-filter:blur(28px) saturate(1.45);backdrop-filter:blur(28px) saturate(1.45)}
+.brand{font-size:21px;letter-spacing:-.8px}.brand .dog{width:40px;height:40px;border-radius:14px;background:linear-gradient(145deg,#f0fbff,#a9d9e9);box-shadow:0 5px 18px rgba(100,184,213,.2)}
+.profile-shortcut{border-color:rgba(201,228,240,.13);background:rgba(255,255,255,.045);border-radius:15px}.profile-shortcut:hover{background:rgba(255,255,255,.09)}
+.layout{grid-template-columns:352px minmax(0,1fr);gap:13px}
+.panel{border:1px solid rgba(187,218,235,.12);border-radius:21px;background:linear-gradient(155deg,rgba(23,43,58,.89),rgba(14,29,42,.86));box-shadow:0 25px 70px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.045);-webkit-backdrop-filter:blur(28px) saturate(1.35);backdrop-filter:blur(28px) saturate(1.35)}
+.sidebar{background:linear-gradient(180deg,rgba(24,47,63,.93),rgba(14,29,42,.91))}
+.sidehead{padding:22px 19px 14px}.sidehead h2{font-size:21px;letter-spacing:-.65px}.eyebrow,.sidebar-kicker{letter-spacing:1.5px;color:#7da6bb}
+.search{padding:0 12px 13px}.search .field{height:44px;padding-left:42px;border-radius:14px;background:rgba(6,19,29,.42);border-color:rgba(180,213,231,.11)}
+.search .field:focus{background:rgba(8,27,39,.72);border-color:rgba(128,212,233,.47);box-shadow:0 0 0 4px rgba(91,184,211,.09)}
+.chat-section{padding:12px 17px 7px}.chat-section strong{letter-spacing:1px;font-size:10px;color:#89aabd}
+.chatrow{position:relative;padding:11px 10px;margin:2px 0;border-radius:15px;gap:12px;transition:background .18s,border-color .18s,transform .18s}
+.chatrow:hover{background:rgba(139,193,217,.075);transform:translateX(2px)}
+.chatrow.active{background:linear-gradient(105deg,rgba(69,132,160,.29),rgba(41,81,104,.17));border-color:rgba(128,212,233,.17)}
+.chatrow.active::before{content:"";position:absolute;left:0;top:15px;bottom:15px;width:3px;border-radius:4px;background:linear-gradient(#9de8f6,#4ba6cb);box-shadow:0 0 12px rgba(91,198,225,.45)}
+.avatar{width:49px;height:49px;background:linear-gradient(145deg,#345e74,#203b4f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.chatname{font-size:13.5px;letter-spacing:-.12px}.preview{font-size:11.5px;color:#96adbb}.chat-time{font-size:10px;color:#7d99aa}
+.chatview{background:linear-gradient(160deg,rgba(17,35,49,.88),rgba(11,25,37,.9));border-radius:21px}
+.chathead{height:70px;padding:10px 21px;background:rgba(23,46,62,.74);border-bottom:1px solid rgba(188,219,236,.1);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.chathead .avatar{width:46px;height:46px}.chatheadinfo strong{font-size:14px;letter-spacing:-.2px}.chatheadinfo span{color:#90aabb}
+.messages{padding:25px clamp(16px,4vw,70px);gap:10px;background-color:#0d1d2a}
+.bubble{padding:10px 13px;border-radius:18px 18px 18px 6px;background:linear-gradient(145deg,#213e51,#1a3345);border:1px solid rgba(188,220,237,.09);box-shadow:0 7px 20px rgba(0,0,0,.12)}
+.bubble.mine{background:linear-gradient(145deg,#2b607a,#234b63);border-color:rgba(135,216,236,.15);border-radius:18px 18px 6px 18px}
+.bubble .body{line-height:1.52}.meta{color:#a4bcc9}.reaction{background:rgba(11,28,41,.72);border-color:rgba(181,216,233,.15)}
+.composer{padding:12px 16px 15px;background:rgba(19,40,55,.86);border-top:1px solid rgba(185,218,236,.1);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.composebox{min-height:46px;padding:8px 13px;background:rgba(5,20,31,.55);border-color:rgba(185,218,236,.13);border-radius:17px}
+.composebox:focus-within{border-color:rgba(128,212,233,.43);box-shadow:0 0 0 4px rgba(91,184,211,.07)}
+.attach{width:34px;height:34px;border-radius:11px;transition:background .16s,color .16s}.attach:hover{background:rgba(129,199,222,.12);color:#c1effb}
+.btn,.iconbtn,.pill{border:1px solid rgba(184,218,236,.13);background:rgba(54,83,102,.39);border-radius:12px}
+.btn:hover,.iconbtn:hover,.pill:hover{background:rgba(82,126,151,.38);border-color:rgba(152,211,231,.26)}
+.btn.primary{background:linear-gradient(135deg,#a6e9f4,#66bfdc);color:#09202d;box-shadow:0 8px 23px rgba(82,187,218,.2),inset 0 1px rgba(255,255,255,.55)}
+.btn.primary:hover{background:linear-gradient(135deg,#c0f5fa,#7bcee6);box-shadow:0 10px 28px rgba(82,187,218,.27)}
+.iconbtn{border-radius:13px;background:rgba(117,173,199,.09)}
+.nav{left:17px;top:50%;bottom:auto;transform:translateY(-50%);padding:8px;gap:7px;border-radius:19px;background:rgba(17,37,52,.72);border:1px solid rgba(185,219,238,.16);box-shadow:0 20px 52px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.08);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4)}
+.nav button{width:48px;height:48px;border-radius:14px;color:#7997a9}.nav button:hover{background:rgba(129,196,220,.12);color:#d3f4fc}
+.nav button.active{background:linear-gradient(145deg,rgba(121,199,224,.25),rgba(70,132,160,.18));color:#b5edfb;box-shadow:inset 0 0 0 1px rgba(139,220,240,.17),0 5px 18px rgba(33,125,162,.13)}
+.screen{background:linear-gradient(150deg,rgba(20,40,55,.9),rgba(14,29,42,.91));padding:32px clamp(18px,4.2vw,56px)}
+.screen h2{font-size:26px;letter-spacing:-.8px}.page-heading{margin-bottom:25px}.page-heading h2{font-size:27px;letter-spacing:-.8px}.page-heading p{color:#91aaba}
+.card{background:linear-gradient(145deg,rgba(34,59,76,.72),rgba(24,44,59,.78));border-color:rgba(186,218,235,.12);border-radius:19px;box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.field{background:rgba(7,22,33,.55);border-color:rgba(177,214,232,.12);border-radius:13px}.field:focus{border-color:rgba(128,212,233,.6);box-shadow:0 0 0 4px rgba(91,184,211,.09)}
+.settingtabs{background:rgba(6,19,29,.4);border-color:rgba(181,215,233,.11);border-radius:14px}.settingtabs button{padding:9px 14px;border-radius:10px}.settingtabs button.active{background:linear-gradient(135deg,rgba(109,179,207,.28),rgba(69,128,155,.2));color:#d7f5fc}
+.modal{z-index:100;background:rgba(3,11,18,.76);backdrop-filter:blur(16px)}.modalbox{background:linear-gradient(145deg,rgba(28,49,65,.97),rgba(14,29,43,.98));border-color:rgba(198,227,241,.17);border-radius:22px;box-shadow:0 35px 110px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.08)}
+.profile-card{background:linear-gradient(150deg,rgba(28,51,68,.92),rgba(17,34,48,.92));border-color:rgba(186,221,239,.15);border-radius:24px;box-shadow:0 24px 65px rgba(0,0,0,.22)}
+.profile-banner{height:260px;background:linear-gradient(125deg,#1e4358,#142b3d 48%,#315d72)}
+.profile-banner img{transition:transform .7s cubic-bezier(.2,.8,.2,1);filter:saturate(1.07)}.profile-banner:hover img{transform:scale(1.025)}
+.profile-banner::before{content:"";position:absolute;inset:42% 0 0;background:linear-gradient(transparent,rgba(5,18,27,.38));pointer-events:none}
+.banner-open-hint{position:absolute;right:16px;bottom:14px;padding:8px 12px;border-radius:12px;background:rgba(5,18,28,.46);border:1px solid rgba(218,241,249,.21);color:#e9f8fc;font-size:11px;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s;backdrop-filter:blur(14px);pointer-events:none}
+.profile-banner:hover .banner-open-hint,.profile-banner:focus-visible .banner-open-hint{opacity:1;transform:translateY(0)}
+.profile-main{padding:0 30px 29px}.profile-identity{margin-top:-56px;gap:18px}
+.profile-avatar-large{width:122px;height:122px;border:6px solid rgba(25,45,60,.96);background:#294b60;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .2s,box-shadow .2s}
+.profile-avatar-large:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(0,0,0,.32)}
+.profile-title h1{font-size:28px;letter-spacing:-.9px}.profile-username{color:#a2c7d8}.profile-bio{color:#d5e4ec;font-size:14px;line-height:1.75}
+.profile-featured,.profile-account{background:rgba(10,28,41,.49);border-color:rgba(180,218,237,.13);border-radius:17px}
+.owned-community{background:rgba(22,45,61,.7);border-color:rgba(182,218,236,.13);border-radius:16px}
+.owned-community:hover{background:rgba(50,94,118,.43);border-color:rgba(139,213,236,.28);transform:translateY(-1px)}
+.edit-section{background:linear-gradient(145deg,rgba(22,42,57,.82),rgba(15,31,44,.84));border-color:rgba(184,218,236,.12);border-radius:17px;padding:17px}
+.edit-section-title{font-size:12px;letter-spacing:.3px;color:#b8d7e5}
+.edit-banner-preview{height:170px;aspect-ratio:3.25/1;border:1px solid rgba(185,220,239,.15);border-radius:16px;background:linear-gradient(120deg,#1b384c,#284e64);position:relative;cursor:zoom-in;transition:border-color .2s,transform .2s;box-shadow:inset 0 1px rgba(255,255,255,.06)}
+.edit-banner-preview:hover{border-color:rgba(143,222,244,.48);transform:translateY(-1px)}.edit-banner-preview img{width:100%;height:100%;object-fit:cover}
+.edit-banner-preview::after{content:"Нажми, чтобы посмотреть";position:absolute;right:10px;bottom:10px;padding:7px 10px;border-radius:10px;background:rgba(4,17,27,.55);border:1px solid rgba(230,246,251,.18);backdrop-filter:blur(13px);color:#e5f6fb;font-size:10px;opacity:0;transition:opacity .18s}
+.edit-banner-preview:hover::after,.edit-banner-preview:focus-visible::after{opacity:1}
+.file-pick{padding:8px 11px;border-radius:11px;background:rgba(94,171,199,.09);border:1px solid rgba(119,194,219,.17);transition:background .18s,border-color .18s}
+.file-pick:hover{background:rgba(105,188,214,.17);border-color:rgba(148,218,237,.38)}
+.settings-category,.settings-group,.settings-choice{background:rgba(23,43,58,.76);border-color:rgba(187,220,237,.13);box-shadow:0 15px 38px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.035)}
+.settings-category{border-radius:18px;padding:19px}.settings-category-icon{background:linear-gradient(145deg,rgba(124,214,237,.22),rgba(73,138,167,.12));box-shadow:inset 0 1px rgba(255,255,255,.08)}
+.settings-back{background:rgba(77,131,159,.2);border-color:rgba(183,219,237,.18)}.settings-choice{border-radius:18px}
+.settings-choice.selected{box-shadow:0 0 0 2px rgba(128,212,233,.14),0 15px 38px rgba(29,129,164,.11)}
+.authwrap{position:relative;overflow:hidden;background:radial-gradient(circle at 15% 18%,rgba(73,154,187,.22),transparent 30%),radial-gradient(circle at 90% 86%,rgba(88,137,166,.18),transparent 29%),linear-gradient(140deg,#081722,#10283a 56%,#0b1a27)}
+.authcard{background:rgba(19,39,54,.79);border-color:rgba(192,226,241,.17);border-radius:25px;box-shadow:0 28px 90px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.08);backdrop-filter:blur(28px)}
+.authcard h1{font-size:30px;letter-spacing:-1px}.toast{background:rgba(24,47,63,.92);border-color:rgba(181,221,239,.2);backdrop-filter:blur(20px);border-radius:15px;box-shadow:0 15px 45px rgba(0,0,0,.3)}
+.image-lightbox{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;background:rgba(3,10,16,.88);backdrop-filter:blur(22px) saturate(1.25);-webkit-backdrop-filter:blur(22px) saturate(1.25);animation:lightboxIn .2s ease both}
+.lightbox-top{width:min(1200px,100%);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;background:rgba(24,45,60,.68);border:1px solid rgba(194,229,244,.17);border-radius:17px;box-shadow:0 10px 35px rgba(0,0,0,.24)}
+.lightbox-heading{display:flex;align-items:center;gap:10px;min-width:0}.lightbox-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#c3f3fb,#68bcd9);color:#0c2937;font-size:11px;font-weight:900;letter-spacing:-.6px}
+.lightbox-heading>span:last-child{display:grid;gap:3px;min-width:0}.lightbox-title{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lightbox-heading small{font-size:10px;color:#8ca9bb}
+.lightbox-tools{display:flex;align-items:center;gap:6px}.lightbox-tool,.lightbox-close{width:37px;height:37px;border-radius:11px;border:1px solid rgba(197,226,239,.15);background:rgba(221,242,249,.07);color:#e9f8fc;font-size:16px}
+.lightbox-tool:hover,.lightbox-close:hover{background:rgba(130,208,231,.18);border-color:rgba(174,232,248,.28)}.lightbox-close{font-size:22px;color:#f0c4c7}
+.lightbox-stage{width:min(1200px,100%);height:min(76dvh,900px);margin:14px 0;display:grid;place-items:center;position:relative;overflow:auto;border-radius:18px;background:radial-gradient(ellipse at center,rgba(49,80,99,.29),rgba(7,17,25,.2) 65%);border:1px solid rgba(199,227,240,.11)}
+.lightbox-image{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;transform-origin:center;transition:transform .16s ease;box-shadow:0 18px 60px rgba(0,0,0,.28)}
+.lightbox-error{position:absolute;padding:18px;border-radius:14px;color:#f0c9cc;background:rgba(74,37,44,.82);font-size:13px}.lightbox-caption{font-size:10px;color:#7893a4}
+@keyframes lightboxIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+@media(max-width:900px){
+ .app{padding:9px 9px calc(88px + env(safe-area-inset-bottom));gap:9px}.top{height:51px;border-radius:16px}
+ .layout{grid-template-columns:1fr;gap:9px}
+ .nav{left:50%;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);flex-direction:row;width:min(300px,calc(100vw - 38px));justify-content:space-around;padding:6px;border-radius:18px}
+ .nav button{width:48px;height:46px}.screen{padding:22px 14px calc(112px + env(safe-area-inset-bottom));border-radius:18px}
+ .profile-banner{height:175px}.profile-main{padding:0 15px 20px}.profile-identity{margin-top:-42px}
+ .profile-avatar-large{width:92px;height:92px}.profile-title h1{font-size:22px}
+ .edit-banner-preview{height:auto;min-height:100px;aspect-ratio:3.25/1}
+ .image-lightbox{padding:8px}.lightbox-top{padding:9px 10px;border-radius:14px}.lightbox-stage{height:70dvh;margin:9px 0}
+ .lightbox-tool{width:32px;height:34px}.lightbox-close{width:34px;height:34px}
+}
+@media(max-width:430px){
+ .lightbox-tools{gap:3px}.lightbox-tool,.lightbox-close{width:31px;height:32px;font-size:14px}
+ .lightbox-heading small{display:none}.settings-choice-grid{gap:7px}
+ .profile-avatar-large{width:84px;height:84px}.profile-title h1{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
 </style></head>
 <body>
 <div id="auth" class="authwrap">
@@ -544,6 +648,36 @@ const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g
 function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2600)}
 function avatar(url,name){if(url&&url!=='builtin:dog')return `<img src="${esc(url)}" alt="">`;return `<span>🐶</span>`}
 function setAvatar(el,url,name){el.innerHTML=avatar(url,name)}
+
+function openImagePreview(source,title='Просмотр изображения'){
+ if(!source){toast('Изображение ещё не загружено');return}
+ const isBlob=typeof Blob!=='undefined'&&source instanceof Blob;
+ let src='';
+ try{src=isBlob?URL.createObjectURL(source):String(source)}catch(_){toast('Не удалось открыть изображение');return}
+ if(!src){toast('Изображение ещё не загружено');return}
+ const overlay=document.createElement('div');overlay.className='image-lightbox';
+ overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',title);
+ const previousOverflow=document.body.style.overflow;
+ let closed=false,scale=1;
+ overlay.innerHTML='<div class="lightbox-top"><div class="lightbox-heading"><span class="lightbox-mark">BG</span><span><b class="lightbox-title"></b><small>Предпросмотр изображения</small></span></div><div class="lightbox-tools"><button type="button" class="lightbox-tool" data-zoom-out aria-label="Уменьшить">−</button><button type="button" class="lightbox-tool" data-zoom-reset aria-label="Сбросить масштаб">100%</button><button type="button" class="lightbox-tool" data-zoom-in aria-label="Увеличить">＋</button><button type="button" class="lightbox-close" aria-label="Закрыть">×</button></div></div><div class="lightbox-stage"><img class="lightbox-image" alt=""><div class="lightbox-error hidden">Не удалось загрузить изображение. Возможно, ссылка устарела.</div></div><div class="lightbox-caption">Нажми вне изображения или Esc, чтобы закрыть</div>';
+ const heading=overlay.querySelector('.lightbox-title'),img=overlay.querySelector('.lightbox-image'),stage=overlay.querySelector('.lightbox-stage');
+ heading.textContent=title;img.alt=title;img.src=src;
+ const zoom=()=>{img.style.transform='scale('+scale+')';overlay.querySelector('[data-zoom-reset]').textContent=Math.round(scale*100)+'%'};
+ const close=()=>{
+  if(closed)return;closed=true;overlay.remove();document.body.style.overflow=previousOverflow;document.removeEventListener('keydown',onKey);
+  if(isBlob)URL.revokeObjectURL(src);
+ };
+ const onKey=e=>{if(e.key==='Escape')close();if(e.key==='+'||e.key==='='){scale=Math.min(3,scale+.2);zoom()}if(e.key==='-'){scale=Math.max(1,scale-.2);zoom()}};
+ img.addEventListener('error',()=>{overlay.querySelector('.lightbox-error').classList.remove('hidden');img.classList.add('hidden')});
+ overlay.querySelector('.lightbox-close').onclick=close;
+ overlay.querySelector('[data-zoom-in]').onclick=()=>{scale=Math.min(3,scale+.2);zoom()};
+ overlay.querySelector('[data-zoom-out]').onclick=()=>{scale=Math.max(1,scale-.2);zoom()};
+ overlay.querySelector('[data-zoom-reset]').onclick=()=>{scale=1;zoom()};
+ stage.addEventListener('click',e=>{if(e.target===stage)close()});
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
+ document.body.appendChild(overlay);document.body.style.overflow='hidden';document.addEventListener('keydown',onKey);zoom();
+}
+
 function showAuth(){ $('auth').classList.remove('hidden');$('app').classList.add('hidden') }
 function showApp(){ $('auth').classList.add('hidden');$('app').classList.remove('hidden') }
 let googleRedirectPending=false;
@@ -596,10 +730,12 @@ async function saveSettings(){let {error}=await sb.from('user_settings').upsert(
 function openProfileSetup(){
  openModal('<div class="setup-head"><span class="eyebrow">ПОСЛЕДНИЙ ШАГ</span><h2>Твой профиль BobikGram</h2><p>Добавь фото и баннер, придумай имя и юзернейм. Значок можно выбрать прямо сейчас.</p></div>'+
  '<div class="setup-avatar-line"><div class="setup-avatar-preview" id="pAvatarPreview">🐶</div><div><b>Аватар</b><div class="small muted">Квадратное фото, которое видно в чатах.</div><label class="file-pick">＋ Загрузить и обрезать<input id="pAvatar" type="file" accept="image/*"></label></div></div>'+
- '<section class="edit-section" style="margin-bottom:14px"><div class="edit-section-title">Баннер профиля · необязательно</div><div class="edit-banner-preview" id="pBannerPreview">Баннер пока не установлен</div><label class="file-pick">＋ Добавить и обрезать баннер<input id="pBanner" type="file" accept="image/*"></label></section>'+
+ '<section class="edit-section" style="margin-bottom:14px"><div class="edit-section-title">Баннер профиля · необязательно</div><div class="edit-banner-preview" id="pBannerPreview" role="button" tabindex="0" aria-label="Предпросмотр баннера">Баннер пока не установлен</div><label class="file-pick">＋ Добавить и обрезать баннер<input id="pBanner" type="file" accept="image/*"></label></section>'+
  '<div class="setup-form"><label class="field-label" for="pName">Имя</label><input class="field" id="pName" maxlength="64" placeholder="Как тебя называть?"><label class="field-label" for="pUsername">Юзернейм</label><div class="username-entry"><span class="username-dog">🐶</span><span class="username-at">@</span><input id="pUsername" maxlength="32" autocomplete="username" placeholder="username"></div><div class="username-hint" id="pUsernameHint">Минимум 5 символов · латиница, цифры и _</div><label class="field-label">Значок возле имени</label>'+badgePicker('','setupBadgePicker')+'<label class="field-label" for="pBio">О себе</label><textarea class="field" id="pBio" maxlength="300" placeholder="Пара слов о себе…"></textarea><div class="setup-error" id="setupError"></div><button class="btn primary setup-submit" id="saveFirst">Создать профиль</button></div>');
  $('modal').classList.add('profile-setup-modal');
  const files={avatar:null,banner:null};
+ $('pBannerPreview').onclick=()=>openImagePreview(files.banner,'Предпросмотр баннера');
+ $('pBannerPreview').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openImagePreview(files.banner,'Предпросмотр баннера')}};
  $('pAvatar').onchange=async()=>{const f=$('pAvatar').files[0];if(!f)return;try{const cropped=await cropImageFile(f,1,'Обрезка аватара');if(cropped){files.avatar=cropped;$('pAvatarPreview').innerHTML='<img src="'+URL.createObjectURL(cropped)+'" alt="Аватар">'}else $('pAvatar').value=''}catch(e){$('setupError').textContent=e.message;$('pAvatar').value=''}};
  $('pBanner').onchange=async()=>{const f=$('pBanner').files[0];if(!f)return;try{const cropped=await cropImageFile(f,3.25,'Обрезка баннера');if(cropped){files.banner=cropped;$('pBannerPreview').innerHTML='<img src="'+URL.createObjectURL(cropped)+'" alt="Баннер">'}else $('pBanner').value=''}catch(e){$('setupError').textContent=e.message;$('pBanner').value=''}};
  $('setupBadgePicker').onclick=e=>{const b=e.target.closest('[data-badge-value]');if(!b)return;document.querySelectorAll('#setupBadgePicker [data-badge-value]').forEach(x=>x.classList.toggle('selected',x===b));};
@@ -724,13 +860,13 @@ function renderProfile(){
  const ownedHtml=owned.length?owned.map(c=>'<button class="owned-community" data-owned-community="'+c.id+'"><span class="owned-community-avatar">'+avatar(c.avatar_url,c.title)+'</span><span class="owned-community-main"><b>'+esc(c.title)+'</b><small>@'+esc(c.username||'username не задан')+'</small></span><span class="owned-community-type">'+(c.kind==='channel'?'Канал':'Группа')+'</span><span class="owned-community-arrow">›</span></button>').join(''):'<div class="owned-empty"><span>◈</span><b>У тебя пока нет своих сообществ</b><small>Создай канал для публикаций или группу для общения.</small><button class="btn primary" id="profileCreateCommunity">＋ Создать</button></div>';
  $('screen').innerHTML='<div class="profile-page"><div class="page-heading"><div><span class="eyebrow">ПРОФИЛЬ</span><h2>Мой профиль</h2><p>Твой профиль и созданные тобой сообщества.</p></div><button class="btn primary" id="editProfile">✎ Изменить</button></div>'+
  '<section class="profile-card">'+
- '<div class="profile-banner" id="profileBanner">'+banner+'</div>'+
+ '<div class="profile-banner" id="profileBanner" role="button" tabindex="0" aria-label="Открыть баннер профиля">'+banner+'<span class="banner-open-hint">Посмотреть баннер ↗</span></div>'+
  '<div class="profile-main"><div class="profile-identity"><button class="profile-avatar-large" id="profileAvatar" type="button" aria-label="Посмотреть аватар">'+avatar(profile.avatar_url,profile.name)+'</button><div class="profile-title"><h1>'+esc(profile.name)+' '+(profile.badge||'')+'</h1><div class="profile-username">🐶 @'+esc(profile.username)+'</div></div></div>'+
  '<p class="profile-bio">'+esc(profile.bio)+'</p>'+bioImage+featuredHtml+
  '<div class="profile-actions"><button class="btn" id="editProfileSecondary">Редактировать профиль</button></div></div></section>'+
  '<section class="owned-section"><div class="owned-heading"><div><span class="eyebrow">ТВОИ СООБЩЕСТВА</span><h3>Каналы и группы</h3><p>Только те сообщества, которые создал ты.</p></div><button class="btn primary" id="profileCreateCommunityTop">＋ Создать</button></div><div class="owned-list">'+ownedHtml+'</div></section>'+
  '<div class="profile-account"><div><b>Вход через Google</b><div class="small muted">Аккаунт защищён Google</div></div><button class="btn danger" id="signOut2">Выйти</button></div></div>';
- $('profileBanner').onclick=()=>openImagePreview(profile.banner_url,'Баннер профиля');
+ $('profileBanner').onclick=()=>openImagePreview(profile.banner_url,'Баннер профиля');$('profileBanner').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openImagePreview(profile.banner_url,'Баннер профиля')}};
  $('profileAvatar').onclick=()=>openImagePreview(profile.avatar_url,'Аватар профиля');
  if($('profileBioImage'))$('profileBioImage').onclick=()=>openImagePreview(profile.bio_image_url,'Изображение в описании');
  $('editProfile').onclick=$('editProfileSecondary').onclick=editProfile;
@@ -756,16 +892,21 @@ async function editProfile(){
  '<section class="edit-section"><div class="edit-section-title">Юзернеймы твоих каналов и групп</div><p class="small muted">Их можно скопировать и отправить другим людям.</p><div class="community-handle-list">'+communityHandlesHtml+'</div><div class="edit-section-title" style="margin-top:16px">Закрепить сообщество в профиле</div><select class="field" id="eFeatured"><option value="">Не закреплять</option>'+communityOptions+'</select><div class="small muted">Выбери канал или группу, которые будут показаны отдельно над общим списком.</div></section>'+
  '<section class="edit-section"><div class="edit-section-title">Изображение в описании</div><label class="file-pick">＋ Выбрать изображение<input id="eBioImg" type="file" accept="image/*"></label></section>'+
  '<div class="setup-error" id="editProfileError"></div><div class="row" style="justify-content:flex-end"><button class="btn" id="cancelEditProfile">Отмена</button><button class="btn primary" id="saveProfile">Сохранить</button></div></div>');
- $('closeEditProfile').onclick=$('cancelEditProfile').onclick=closeModal;
+ $('closeEditProfile').onclick=$('cancelEditProfile').onclick=()=>{previewObjectUrls.forEach(URL.revokeObjectURL);closeModal()};
  $('viewCurrentAvatar').onclick=()=>openImagePreview(profile.avatar_url,'Аватар профиля');
- $('viewCurrentBanner').onclick=()=>openImagePreview(profile.banner_url,'Баннер профиля');
+ $('viewCurrentBanner').onclick=()=>openImagePreview(selectedFiles.banner||profile.banner_url,'Баннер профиля');
  $('modalContent').querySelectorAll('[data-copy-community-handle]').forEach(btn=>btn.onclick=async()=>{const handle=btn.dataset.copyCommunityHandle;if(!handle){toast('У сообщества пока нет юзернейма');return}try{await navigator.clipboard.writeText('@'+handle);toast('Юзернейм скопирован')}catch(_){toast('@'+handle)}});
  if($('eFeatured'))$('eFeatured').value=profile.featured_community_id||'';
  $('editBadgePicker').onclick=e=>{const b=e.target.closest('[data-badge-value]');if(!b)return;document.querySelectorAll('#editBadgePicker [data-badge-value]').forEach(x=>x.classList.toggle('selected',x===b));};
  $('eUsername').oninput=()=>{const v=$('eUsername').value.trim().toLowerCase(),h=$('eUsernameHint');h.className='username-hint'+(v.length<5||!/^[a-z0-9_]{5,32}$/.test(v)?' warning':' valid');h.textContent=v.length<5?'Минимум 5 символов: осталось '+(5-v.length):(!/^[a-z0-9_]{5,32}$/.test(v)?'Только латиница, цифры и _ (5–32 символа)':'Формат подходит; уникальность проверится при сохранении.')};
  const selectedFiles={};
- $('eAvatar').onchange=async()=>{const file=$('eAvatar').files[0];if(!file)return;try{const cropped=await cropImageFile(file,1,'Обрезка аватара');if(cropped){selectedFiles.avatar=cropped;$('eAvatarPreview').innerHTML='<img src="'+URL.createObjectURL(cropped)+'" alt="Новый аватар">'}else $('eAvatar').value=''}catch(e){toast(e.message);$('eAvatar').value=''}};
- $('eBanner').onchange=async()=>{const file=$('eBanner').files[0];if(!file)return;try{const cropped=await cropImageFile(file,3.25,'Обрезка баннера');if(cropped){selectedFiles.banner=cropped;$('eBannerPreview').innerHTML='<img src="'+URL.createObjectURL(cropped)+'" alt="Новый баннер">'}else $('eBanner').value=''}catch(e){toast(e.message);$('eBanner').value=''}};
+ const previewObjectUrls=[];
+ const setLocalPreview=(node,file,alt)=>{const url=URL.createObjectURL(file);previewObjectUrls.push(url);node.innerHTML='<img src="'+url+'" alt="'+esc(alt)+'">'};
+ $('eBannerPreview').setAttribute('role','button');$('eBannerPreview').setAttribute('tabindex','0');$('eBannerPreview').setAttribute('aria-label','Открыть предпросмотр баннера');
+ $('eBannerPreview').onclick=()=>openImagePreview(selectedFiles.banner||profile.banner_url,'Предпросмотр баннера');
+ $('eBannerPreview').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openImagePreview(selectedFiles.banner||profile.banner_url,'Предпросмотр баннера')}};
+ $('eAvatar').onchange=async()=>{const file=$('eAvatar').files[0];if(!file)return;try{const cropped=await cropImageFile(file,1,'Обрезка аватара');if(cropped){selectedFiles.avatar=cropped;setLocalPreview($('eAvatarPreview'),cropped,'Новый аватар')}else $('eAvatar').value=''}catch(e){toast(e.message);$('eAvatar').value=''}};
+ $('eBanner').onchange=async()=>{const file=$('eBanner').files[0];if(!file)return;try{const cropped=await cropImageFile(file,3.25,'Обрезка баннера');if(cropped){selectedFiles.banner=cropped;setLocalPreview($('eBannerPreview'),cropped,'Новый баннер')}else $('eBanner').value=''}catch(e){toast(e.message);$('eBanner').value=''}};
  $('saveProfile').onclick=async()=>{
   const name=$('eName').value.trim(),username=$('eUsername').value.trim().toLowerCase(),bio=$('eBio').value.trim(),badge=document.querySelector('#editBadgePicker .selected')?.dataset.badgeValue||'';
   const err=$('editProfileError');err.textContent='';
@@ -778,7 +919,7 @@ async function editProfile(){
    const bioFile=$('eBioImg').files[0];if(bioFile){const url=await uploadFile(bioFile,'avatars',user.id);if(!url)throw new Error('Не удалось загрузить изображение');patch.bio_image_url=url}
    const {error}=await sb.from('profiles').update(patch).eq('id',user.id);
    if(error){if(error.code==='23505')throw new Error('Этот юзернейм уже занят.');throw error}
-   await loadProfile();await loadCommunities();closeModal();renderProfile();toast('Профиль обновлён');
+   await loadProfile();await loadCommunities();previewObjectUrls.forEach(URL.revokeObjectURL);closeModal();renderProfile();toast('Профиль обновлён');
   }catch(e){err.textContent=e.message||'Не удалось сохранить профиль.'}
   finally{if($('saveProfile')){b.disabled=false;b.textContent='Сохранить'}}
  };
