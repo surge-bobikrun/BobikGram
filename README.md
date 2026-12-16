@@ -1,28 +1,59 @@
 # BobikGram
 
-BobikGram — Telegram-inspired messenger with Google OAuth, profiles, private chats, communities, polls, media uploads, and settings.
+BobikGram — мессенджер в стиле Telegram с Google-входом, профилями, личными чатами, сообществами (группы и каналы), опросами, медиа и настройками.
 
 ## Deploy
 
-The live frontend is published with GitHub Pages from the repository root. The frontend is in `index.html`.
+Фронтенд публикуется через GitHub Pages из корня репозитория. Весь фронтенд — в `index.html`.
 
-Supabase project: `kjcmgughjqpurumljpbu`.
+Supabase-проект: `kjcmgughjqpurumljpbu`.
 
-## Supabase changes included in this version
+## BobikGram 3.0 — что изменилось
 
-The fixes are already applied to the live Supabase project. Reference SQL is in `database/fixes.sql`; the active cleanup Edge Function source is in `supabase/functions/antispam-storage-cleanup/index.ts`.
+Полный редизайн в стиле Telegram + исправление критических багов:
 
-Important: the owner-history policy is bound to the current project owner UUID. If this database is copied to another account, replace that UUID in the SQL before applying it.
+**Дизайн (как в Telegram)**
+- Палитра Telegram: тёмная (`#17212b` / исходящие `#2b5278`) и светлая (исходящие — фирменный «мятный» `#e2f6cf`) темы.
+- Шрифт Onest — везде, без исключений.
+- Liquid Glass: плавающая навигация, шапки чатов, композер, попапы, модалки и тосты — заметное стекло с подсветкой верхней кромки.
+- Новый логотип — настоящая морда собаки (уши, глаза, нос, улыбка).
+- Обои чатов: фирменный узор из лапок, косточек и собачьих морд (тёмный и светлый варианты). Лишние «пейзажные» обои и цветные темы удалены.
+- Три разные формы баблов на выбор (Современная / Круглая / Классическая) с живыми превью в настройках + группировка подряд идущих сообщений с хвостиками, как в Telegram.
+- Все иконки — собственный набор SVG (никаких эмодзи-символов в кнопках и настройках).
+- Компактность: строки чатов, шапки, композер и отступы уменьшены.
+- Анимации: скольжение индикатора навигации, появление баблов, попапы с пружиной, морфинг поиска, стеклянные попап-меню, плавные экраны. Отключаются в настройках и при prefers-reduced-motion.
+- Разноцветные аватары-фолбэки: у каждого пользователя без фото — своя цветная собачка.
 
-## Fixed in this version
+**Интерфейс**
+- Меню «три точки» у сообщения и у чата — всплывающие баблы у кнопки (стекло + реакции в один клик), а не центрированные модалки.
+- Кнопки «карандаш» и «кружок» из шапки группы убраны. Клик по шапке группы/канала открывает отдельную страницу сообщества: обложка, аватар, описание, участники, приглашение, управление.
+- Заход в группу/канал из списка чатов починен (был сломанный HTML в строке списка).
 
-- Chat Realtime subscription cleanup and reconnection catch-up.
-- Realtime DELETE event handling with full old-row replica identity.
-- Older-message pagination and correct latest-message previews per conversation.
-- Refresh of expired signed media URLs.
-- Private avatar bucket with profile visibility-aware read policy.
-- Storage cleanup queue for deleted message attachments.
-- Atomic poll creation (poll and options in one transaction).
-- Owner message-history access moved to RLS and SECURITY INVOKER.
+**Производительность (главная причина «лагов»)**
+- Кэш подписанных URL + пакетная подпись (`createSignedUrls`): раньше загрузка списка людей делала до 300 запросов подписи, теперь — единицы.
+- Список чатов без N+1: последнее сообщение каждого чата берётся одним запросом вместо запроса на каждый чат.
+- Оптимистичная отправка: сообщение появляется мгновенно, без перезагрузки переписки.
+- Сообщества больше не перезагружаются целиком после каждого сообщения.
+- Отметки прочтения больше не блокируют открытие чата.
 
-JavaScript syntax is checked before each frontend commit. A full real-browser/device test is still required before public production rollout.
+**Исправленные баги**
+- Сообщение отправлялось с явным `receiver: null` — убрано (мешало вставке при констрейнтах/триггерах политики).
+- Глобальный поиск не работал: обработчик `chatSearch.oninput` перезаписывался вторым присваиванием.
+- Редактирование сообщения сообщества падало (`openCommunity(id)` с несуществующей переменной).
+- Голоса опросов («opt0/opt1») отображались чипами реакций рядом с опросом.
+- Escape с открытым попапом закрывал и чат (конфликт document/window-обработчиков).
+- На мобильных экраны «Настройки/Сообщества» имели нулевую высоту.
+- Индикатор навигации не возвращался на вкладку «Чаты».
+- Удалено ~10 дублей функций (две версии `editProfile`, `renderMessages`, `openCommunity` и др.).
+
+**Политика сообщений и реакций удалена**
+- В интерфейсе больше нет настроек «разрешённых реакций» для сообществ — реакции доступны везде.
+- `database/remove_message_policy.sql` — SQL для удаления антиспам-триггеров, журнала `message_history` и owner-политик из Supabase-проекта. Запусти один раз в SQL Editor.
+- Edge-функция `supabase/functions/antispam-storage-cleanup` больше не нужна и удалена из репозитория.
+
+## Supabase
+
+- `database/fixes.sql` — прежние исправления схемы (уже применены).
+- `database/remove_message_policy.sql` — запускать один раз для отключения политики сообщений (v3.0).
+
+JavaScript-синтаксис фронтенда проверяется перед каждым коммитом. Полное тестирование в браузере/на устройстве по-прежнему рекомендуется перед публичным релизом.
