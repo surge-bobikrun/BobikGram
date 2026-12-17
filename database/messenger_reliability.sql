@@ -86,6 +86,10 @@ BEGIN
 END;
 $function$;
 
+-- The trigger function is invoked by PostgreSQL through its trigger only;
+-- clients must not be able to expose it as a SECURITY DEFINER RPC.
+REVOKE ALL ON FUNCTION public.purge_antispam_messages_after_insert() FROM PUBLIC, anon, authenticated;
+
 -- Rebind the one canonical before-insert trigger, removing duplicate triggers
 -- that call the same function but preserving media-cleanup and other triggers.
 DO $block$
@@ -177,15 +181,28 @@ FOR EACH ROW EXECUTE FUNCTION public.guard_message_update_invariants();
 -- this as the caller keeps the existing message RLS rules in force and avoids
 -- one fallback query for every older chat in the list.
 CREATE OR REPLACE FUNCTION public.get_latest_conversation_messages(p_conversation_ids uuid[])
-RETURNS SETOF public.messages
+RETURNS TABLE(
+  id bigint,
+  conversation_id uuid,
+  sender uuid,
+  body text,
+  kind text,
+  created_at timestamptz,
+  read_at timestamptz,
+  deleted boolean
+)
 LANGUAGE sql
 STABLE
 SECURITY INVOKER
 SET search_path TO ''
 AS $function$
-  SELECT DISTINCT ON (m.conversation_id) m.*
+  SELECT DISTINCT ON (m.conversation_id)
+    m.id, m.conversation_id, m.sender, m.body, m.kind,
+    m.created_at, m.read_at, m.deleted
   FROM public.messages AS m
   WHERE m.conversation_id = ANY(COALESCE(p_conversation_ids, ARRAY[]::uuid[]))
+    AND (SELECT auth.uid()) IS NOT NULL
+    AND private.is_google_oauth_session()
   ORDER BY m.conversation_id, m.created_at DESC, m.id DESC;
 $function$;
 REVOKE ALL ON FUNCTION public.get_latest_conversation_messages(uuid[]) FROM PUBLIC, anon;
