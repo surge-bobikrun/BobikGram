@@ -62,15 +62,9 @@ USING (
   )
 );
 
--- The owner-only message-history feature was removed from BobikGram.
-DROP FUNCTION IF EXISTS public.get_owner_message_history(integer, timestamp with time zone);
-DO $$
-BEGIN
-  IF to_regclass('public.message_history') IS NOT NULL THEN
-    EXECUTE 'DROP POLICY IF EXISTS message_history_owner_read ON public.message_history';
-    EXECUTE 'DROP TABLE public.message_history';
-  END IF;
-END $$;
+-- Remove public.message_history and its owner RPC only with
+-- database/remove_message_policy.sql, after it replaces the message triggers
+-- that previously wrote to the history table.
 
 -- Create a poll and all its options in one transaction.
 CREATE OR REPLACE FUNCTION public.create_community_poll(
