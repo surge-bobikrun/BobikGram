@@ -119,3 +119,50 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.create_community_poll(uuid,text,jsonb,boolean,boolean,timestamptz) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_community_poll(uuid,text,jsonb,boolean,boolean,timestamptz) TO authenticated;
+
+-- Clicking an already selected community poll option removes that vote.
+CREATE OR REPLACE FUNCTION public.cast_community_vote(p_poll uuid, p_option uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $$
+DECLARE
+  v_multiple boolean;
+  v_community uuid;
+BEGIN
+  IF NOT private.is_google_oauth_session() THEN
+    RAISE EXCEPTION 'Google sign-in required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT multiple_answers, community_id
+    INTO v_multiple, v_community
+  FROM public.community_polls
+  WHERE id = p_poll AND (closes_at IS NULL OR closes_at > now());
+
+  IF v_community IS NULL THEN RAISE EXCEPTION 'poll is closed or missing'; END IF;
+  IF NOT public.is_community_member(v_community) THEN RAISE EXCEPTION 'join the community to vote'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.community_poll_options WHERE id = p_option AND poll_id = p_poll
+  ) THEN RAISE EXCEPTION 'invalid poll option'; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.community_poll_votes
+    WHERE poll_id = p_poll AND option_id = p_option AND user_id = auth.uid()
+  ) THEN
+    DELETE FROM public.community_poll_votes
+    WHERE poll_id = p_poll AND option_id = p_option AND user_id = auth.uid();
+    RETURN;
+  END IF;
+
+  IF NOT v_multiple THEN
+    DELETE FROM public.community_poll_votes WHERE poll_id = p_poll AND user_id = auth.uid();
+  END IF;
+
+  INSERT INTO public.community_poll_votes(poll_id, option_id, user_id)
+  VALUES (p_poll, p_option, auth.uid())
+  ON CONFLICT DO NOTHING;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.cast_community_vote(uuid,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cast_community_vote(uuid,uuid) TO authenticated;
