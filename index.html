@@ -1818,6 +1818,15 @@ renderAuthForm();
 $('logout').onclick=async()=>{await sb.auth.signOut();stopPresence();user=null;profile=null;showAuth();renderAuthForm()};
 $('openMyProfile').onclick=()=>showTab('profile');
 async function boot(u){user=u;showApp();await bootProfile(u)}
+let bootingUserId=null,bootingPromise=null,bootedUserId=null;
+function bootOnce(u){
+ if(!u?.id)return Promise.resolve();
+ if(bootingUserId===u.id)return bootingPromise;
+ if(bootedUserId===u.id)return Promise.resolve();
+ bootingUserId=u.id;
+ bootingPromise=Promise.resolve().then(()=>boot(u)).then(()=>{bootedUserId=u.id}).finally(()=>{if(bootingUserId===u.id){bootingUserId=null;bootingPromise=null}});
+ return bootingPromise;
+}
 async function bootProfile(u){user=u;showApp();$('userTag').textContent='Мой профиль';$('chatList').innerHTML='<div class="loading-row"><i></i><span>Загружаем чаты</span></div>';await Promise.all([loadProfile(),loadSettings()]);if(!profile)return;if(!profile.profile_complete){openProfileSetup();return}showTab('chats');startPresence();void Promise.all([refreshAll(),loadCommunities()]).then(()=>renderLists());const inv=new URLSearchParams(location.search).get('invite');if(inv){history.replaceState({},'',location.pathname);void joinInvite(inv)}}
 async function signProfileRows(rows){
  const result=(rows||[]).map(row=>row?{...row}:row),groups=new Map();
@@ -3195,6 +3204,20 @@ showTab=function(tab){communityOpenSeq++;communityCommentsSeq++;if(tab!=='commun
 moveNavBubble(activeTab,true);
 window.addEventListener('resize',()=>moveNavBubble(activeTab,true));
 
+// Subscribe before session restoration so OAuth callback events cannot be missed.
+sb.auth.onAuthStateChange((event,session)=>{
+ if(session?.user&&['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
+  void bootOnce(session.user).catch(e=>{
+   console.error('Auth bootstrap:',e);
+   $('authStatus').textContent='Не удалось открыть аккаунт. Обнови страницу и попробуй снова.';
+  });
+ }
+ if(event==='SIGNED_OUT'){
+  bootedUserId=null;bootingUserId=null;bootingPromise=null;
+  stopPresence();user=null;profile=null;showAuth();renderAuthForm();
+ }
+});
+
 (async()=>{
  try{
   const params=new URLSearchParams(location.search);
@@ -3211,19 +3234,11 @@ window.addEventListener('resize',()=>moveNavBubble(activeTab,true));
   }
   const {data:{session},error}=await sb.auth.getSession();
   if(error)throw error;
-  if(session?.user){await boot(session.user)}else{showAuth();renderAuthForm()}
+  if(session?.user){await bootOnce(session.user)}else{showAuth();renderAuthForm()}
  }catch(e){
   console.error('Session restore:',e);showAuth();renderAuthForm();
   $('authStatus').textContent='Не удалось восстановить вход. Попробуй снова через Google.';
  }
- sb.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_IN'&&session?.user&&(!user||user.id!==session.user.id)){
-   Promise.resolve().then(()=>boot(session.user));
-  }
-  if(event==='SIGNED_OUT'){
-   stopPresence();user=null;profile=null;showAuth();renderAuthForm();
-  }
- });
 })();
 window.addEventListener('pageshow',()=>{
  googleRedirectPending=false;
