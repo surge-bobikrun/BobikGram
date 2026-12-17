@@ -3,33 +3,49 @@
 -- ============================================================
 -- Запусти ОДИН раз в Supabase SQL Editor (проект kjcmgughjqpurumljpbu).
 -- Скрипт идемпотентен: повторный запуск ничего не сломает.
--- Смысл: сообщения и реакции больше не ограничиваются никакими
--- политиками/триггерами — сообщения отправляются напрямую.
+-- Removes BobikGram-specific message/reaction restrictions and owner history.
+-- Normal row-level access rules for authenticated users are kept intact.
 
--- 1) Убираем ВСЕ пользовательские триггеры на таблице сообщений
---    (очередь удаления медиа, журнал message_history и прочий антиспам).
+-- 1) Remove only message-policy and message-history triggers.
+--    Keep normal triggers such as messages_queue_deleted_media.
 do $$
 declare r record;
 begin
   for r in
-    select tgname from pg_trigger
-    where tgrelid = 'public.messages'::regclass and not tgisinternal
+    select t.tgname
+    from pg_trigger t
+    join pg_proc p on p.oid = t.tgfoid
+    where t.tgrelid = 'public.messages'::regclass
+      and not t.tgisinternal
+      and (t.tgname ~* '(antispam|message[_-]?policy|reaction[_-]?policy|message[_-]?history)'
+        or p.proname ~* '(antispam|message[_-]?policy|reaction[_-]?policy|message[_-]?history)')
   loop
     execute format('drop trigger if exists %I on public.messages', r.tgname);
   end loop;
 end $$;
 
--- 2) Удаляем все функции антиспама и owner-истории (в любой схеме).
+-- 2) Remove custom RLS policies by their explicit message/reaction policy names.
+--    Keep ordinary select/insert/update policies that enforce account access.
+do $$
+declare r record;
+begin
+  for r in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and policyname ~* '(antispam|message[_-]?policy|reaction[_-]?policy|allowed[_-]?reactions?)'
+  loop
+    execute format('drop policy if exists %I on %I.%I', r.policyname, r.schemaname, r.tablename);
+  end loop;
+end $$;
+
+-- 3) Remove the owner-only message-history RPC.
 do $$
 declare r record;
 begin
   for r in
     select oid::regprocedure as sig from pg_proc
     where proname in (
-      'queue_deleted_message_media',
-      'validate_antispam_worker_token',
-      'claim_antispam_storage_deletions',
-      'clear_antispam_storage_deletions',
       'get_owner_message_history'
     )
   loop
@@ -39,24 +55,27 @@ exception when others then
   raise notice 'function cleanup partially skipped: %', sqlerrm;
 end $$;
 
--- 3) Удаляем таблицу-очередь удаления медиа (антиспам storage cleanup).
-drop table if exists private.antispam_storage_deletions;
+-- 4) Keep the storage cleanup queue required by the media cleanup worker.
 
--- 4) Удаляем журнал «политики сообщений» (история правок с owner-доступом).
-drop policy if exists message_history_owner_read on public.message_history;
-drop table if exists public.message_history;
+-- 5) Remove the owner-only history policy and table when they exist.
+do $$
+begin
+  if to_regclass('public.message_history') is not null then
+    execute 'drop policy if exists message_history_owner_read on public.message_history';
+    execute 'drop table public.message_history';
+  end if;
+end $$;
 
--- 5) Реакции: политики больше нет. Колонки communities.allowed_reactions и
---    communities.reactions_enabled оставлены в схеме для совместимости,
-    но новый фронтенд их НЕ использует — все реакции разрешены везде.
+-- 6) Реакции больше не ограничиваются интерфейсом. Колонки
+--    communities.allowed_reactions и communities.reactions_enabled оставлены
+--    в схеме для совместимости, но новый фронтенд их не использует;
+--    настройки реакций и фильтрация по ним удалены.
 --    Если хочешь убрать колонки из базы — раскомментируй две строки ниже
 --    (перед этим убедись, что в триггерах/RPC нет ссылок на них):
 -- alter table public.communities drop column if exists allowed_reactions;
 -- alter table public.communities drop column if exists reactions_enabled;
 
--- 6) Если антиспам-очистка была повешена на pg_cron — сними задания.
---    (Проверь их наличие: select * from cron.job;)
--- select cron.unschedule('antispam-storage-cleanup');  -- если такое задание есть
+-- 7) Keep the scheduled media cleanup worker enabled.
 
 -- Важно: REPLICA IDENTITY FULL на public.messages сохранён —
 -- он нужен realtime-подписке на события DELETE и к политике не относится.

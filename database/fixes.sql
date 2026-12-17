@@ -62,40 +62,15 @@ USING (
   )
 );
 
--- Restrict the owner-only history RPC through RLS rather than SECURITY DEFINER.
-GRANT SELECT ON TABLE public.message_history TO authenticated;
-DROP POLICY IF EXISTS message_history_owner_read ON public.message_history;
-CREATE POLICY message_history_owner_read ON public.message_history
-FOR SELECT TO authenticated
-USING ((SELECT auth.uid()) = '75857bef-d022-446c-b365-2a9767fb5db0'::uuid);
-
-CREATE OR REPLACE FUNCTION public.get_owner_message_history(
-  p_limit integer DEFAULT 100,
-  p_before timestamp with time zone DEFAULT NULL
-)
-RETURNS TABLE(
-  id bigint, message_id bigint, sender uuid, body text, file_url text,
-  action text, at timestamp with time zone, snapshot jsonb, actor_id uuid
-)
-LANGUAGE plpgsql
-STABLE
-SECURITY INVOKER
-SET search_path TO ''
-AS $function$
+-- The owner-only message-history feature was removed from BobikGram.
+DROP FUNCTION IF EXISTS public.get_owner_message_history(integer, timestamp with time zone);
+DO $$
 BEGIN
-  IF auth.uid() IS DISTINCT FROM '75857bef-d022-446c-b365-2a9767fb5db0'::uuid THEN
-    RAISE EXCEPTION 'owner access only' USING errcode = '42501';
+  IF to_regclass('public.message_history') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS message_history_owner_read ON public.message_history';
+    EXECUTE 'DROP TABLE public.message_history';
   END IF;
-  RETURN QUERY
-    SELECT h.id,h.message_id,h.sender,h.body,h.file_url,h.action,h.at,h.snapshot,h.actor_id
-    FROM public.message_history h
-    WHERE p_before IS NULL OR h.at < p_before
-    ORDER BY h.at DESC, h.id DESC
-    LIMIT greatest(1, least(coalesce(p_limit,100),500));
-END;
-$function$;
-REVOKE ALL ON FUNCTION public.get_owner_message_history(integer, timestamp with time zone) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.get_owner_message_history(integer, timestamp with time zone) TO authenticated;
+END $$;
 
 -- Create a poll and all its options in one transaction.
 CREATE OR REPLACE FUNCTION public.create_community_poll(
