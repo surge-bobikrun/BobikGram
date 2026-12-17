@@ -2788,7 +2788,8 @@ $('messageInput').oninput=updateComposerControls;
 $('fileInput').onchange=async()=>{const files=[...($('fileInput').files||[])];for(const f of files)await sendDirectFile(f);$('fileInput').value=''};
 $('musicInput').onchange=async()=>{const files=[...($('musicInput').files||[])];for(const f of files)await sendDirectFile(f,'music');$('musicInput').value=''};
 $('documentInput').onchange=async()=>{const files=[...($('documentInput').files||[])];for(const f of files)await sendDirectFile(f,'document');$('documentInput').value=''};
-$('emojiBtn').onclick=null;$('emojiBtn').style.display='none';$('modalContent').onclick=null;
+if($('emojiBtn')){$('emojiBtn').onclick=null;$('emojiBtn').style.display='none'}
+$('modalContent').onclick=null;
 $('messages').onclick=async e=>{
  if(e.target.closest('#loadOlderMessages')){await loadOlderMessages();return}
  const jump=e.target.closest('[data-jump-pin]');if(jump){document.querySelector('[data-id="'+jump.dataset.jumpPin+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
