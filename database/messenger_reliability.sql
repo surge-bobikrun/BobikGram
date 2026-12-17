@@ -138,6 +138,9 @@ DECLARE
   v_old_closed boolean := false;
   v_new_closed boolean := false;
 BEGIN
+  IF NEW.id IS DISTINCT FROM OLD.id THEN
+    RAISE EXCEPTION 'message id is immutable' USING ERRCODE = '42501';
+  END IF;
   IF NEW.deleted IS DISTINCT FROM OLD.deleted THEN
     RAISE EXCEPTION 'messages must be removed with DELETE' USING ERRCODE = '42501';
   END IF;
