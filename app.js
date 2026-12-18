@@ -1523,10 +1523,10 @@ async function openComments(id,post){
   const showCommentLoadError=error=>{const list=document.querySelector('.comments-page-list');if(list){list.innerHTML='<div class="editor-empty"><b>Не удалось загрузить обсуждение</b><button class="btn" type="button" id="commentsRetry">Повторить</button></div>';const retry=$('commentsRetry');if(retry)retry.onclick=()=>void openComments(id,post)}toast(friendlyUserError(error,'загрузить комментарии'))};
  if(cached&&Date.now()-cached.at<30000){data=cached.data;profiles=cached.profiles}
  else{
-  const result=await sb.from('community_comments').select('id,community_id,post_id,sender,body,created_at').eq('community_id',id).eq('post_id',post).order('created_at').limit(250);
+   let result;try{result=await sb.from('community_comments').select('id,community_id,post_id,sender,body,created_at').eq('community_id',id).eq('post_id',post).order('created_at').limit(250)}catch(error){if(request===communityCommentsSeq&&String(activeCommunity?.id)===String(id))showCommentLoadError(error);return}
   if(request!==communityCommentsSeq||String(activeCommunity?.id)!==String(id))return;
    if(result.error){showCommentLoadError(result.error);return}data=result.data||[];const ids=[...new Set(data.map(c=>c.sender))];profiles={};
-   if(ids.length){const {data:rows,error:profileError}=await sb.from('public_profiles').select('id,name,username,avatar_url,badge').in('id',ids);if(request!==communityCommentsSeq||String(activeCommunity?.id)!==String(id))return;if(profileError){showCommentLoadError(profileError);return}for(const p of await signProfileRows(rows||[]))profiles[String(p.id)]=p}
+    if(ids.length){let profileResult;try{profileResult=await sb.from('public_profiles').select('id,name,username,avatar_url,badge').in('id',ids)}catch(error){if(request===communityCommentsSeq&&String(activeCommunity?.id)===String(id))showCommentLoadError(error);return}const {data:rows,error:profileError}=profileResult;if(request!==communityCommentsSeq||String(activeCommunity?.id)!==String(id))return;if(profileError){showCommentLoadError(profileError);return}try{for(const p of await signProfileRows(rows||[]))profiles[String(p.id)]=p}catch(error){console.warn('Comment avatar signing failed:',error?.message||error);for(const p of rows||[])profiles[String(p.id)]=p}}
   communityCommentCache.set(cacheKey,{at:Date.now(),data,profiles});
  }
  if(request!==communityCommentsSeq||String(activeCommunity?.id)!==String(id))return;
