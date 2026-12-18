@@ -295,11 +295,11 @@ async function loadMessages(){
    if(error){if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;console.error('Message load failed:',error);toast(friendlyUserError(error,'загрузить сообщения'));$('messages').innerHTML='<div class="chat-loading chat-loading-error"><b>Не удалось загрузить сообщения</b><button type="button" class="btn" data-chat-retry>Повторить</button></div>';return}if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;
  const merged=new Map((data||[]).reverse().map(row=>[String(row.id),row]));for(const [id,change] of directMessageChanges){if(change.at<requestStartedAt)continue;if(change.deleted)merged.delete(id);else merged.set(id,change.row)}for(const m of messages)if(m.pending||Date.parse(m.created_at||'')>=requestStartedAt)merged.set(String(m.id),m);for(const [id,change] of directMessageChanges)if(change.at<requestStartedAt)directMessageChanges.delete(id);messages=[...merged.values()].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||String(a.id).localeCompare(String(b.id)));if(messages.length>50)messages=messages.slice(-50);hasMoreMessages=(data||[]).length===50;
  const pinnedId=settings.pinnedMessages?.[String(chatId)];
- if(pinnedId&&!messages.some(m=>String(m.id)===String(pinnedId))){const pinned=await sb.from('messages').select('*').eq('id',pinnedId).eq('conversation_id',chatId).maybeSingle();if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;if(pinned.data)messages.unshift({...pinned.data,pinnedContext:true})}
+  if(pinnedId&&!messages.some(m=>String(m.id)===String(pinnedId))){let pinned;try{pinned=await sb.from('messages').select('*').eq('id',pinnedId).eq('conversation_id',chatId).maybeSingle()}catch(error){console.warn('Pinned message load failed:',error?.message||error)}if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;if(pinned?.data)messages.unshift({...pinned.data,pinnedContext:true})}
    cacheDirectMessages(chatId,messages);renderMessages();
- void refreshSignedMediaUrls(messages).then(()=>{if(current?.id===chatId)renderMessages()});
+  void refreshSignedMediaUrls(messages).then(()=>{if(current?.id===chatId)renderMessages()}).catch(error=>console.warn('Message media refresh failed:',error?.message||error));
  const readNow=new Date().toISOString();
- void Promise.all([sb.from('messages').update({read_at:readNow}).eq('conversation_id',chatId).neq('sender',user.id).is('read_at',null),sb.from('conversation_members').update({last_read_at:readNow}).eq('conversation_id',chatId).eq('user_id',user.id)]).then(([read,member])=>{if(read.error)console.warn('Read receipt update failed:',read.error.message);if(member.error)console.warn('Last-read update failed:',member.error.message)});
+  void Promise.all([sb.from('messages').update({read_at:readNow}).eq('conversation_id',chatId).neq('sender',user.id).is('read_at',null),sb.from('conversation_members').update({last_read_at:readNow}).eq('conversation_id',chatId).eq('user_id',user.id)]).then(([read,member])=>{if(read.error)console.warn('Read receipt update failed:',read.error.message);if(member.error)console.warn('Last-read update failed:',member.error.message)}).catch(error=>console.warn('Read receipt update failed:',error?.message||error));
 }
 async function loadOlderMessages(){if(!current||!hasMoreMessages||loadingOlderMessages||!messages.length)return;loadingOlderMessages=true;const chatId=current.id,first=messages.filter(m=>!m.pinnedContext)[0];if(!first){loadingOlderMessages=false;return}const box=$('messages'),oldHeight=box.scrollHeight,oldTop=box.scrollTop;try{const {data,error}=await sb.from('messages').select('*').eq('conversation_id',chatId).or(`created_at.lt.${first.created_at},and(created_at.eq.${first.created_at},id.lt.${first.id})`).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(50);if(error)throw error;if(current?.id!==chatId)return;const older=(data||[]).reverse();hasMoreMessages=older.length===50;if(older.length){await refreshSignedMediaUrls(older);messages=[...older,...messages];cacheDirectMessages(chatId,messages);renderMessages();box.scrollTop=box.scrollHeight-oldHeight+oldTop}}catch(e){toast('Не удалось загрузить старые сообщения: '+(e.message||e))}finally{loadingOlderMessages=false;if(current?.id===chatId&&!hasMoreMessages)$('loadOlderMessages')?.remove()}}
 async function refreshSignedMediaUrls(rows){
@@ -1370,7 +1370,7 @@ async function openCommunity(id){
   }catch(error){if(request!==communityOpenSeq)return;const message=friendlyUserError(error,'загрузить сообщество');console.error('Community open failed:',error);toast(message);showCommunityOpenError(id,message);return}
   if(request!==communityOpenSeq)return;
   if(communityResult.error){const message=friendlyUserError(communityResult.error,'загрузить сообщество');toast(message);showCommunityOpenError(id,message);return}
- const c=sameCommunity?activeCommunity:await signCommunityAssets(communityResult.data);if(request!==communityOpenSeq)return;activeCommunity=c;
+ let c=sameCommunity?activeCommunity:communityResult.data;if(!sameCommunity){try{c=await signCommunityAssets(c)}catch(error){console.warn('Community image signing failed:',error?.message||error)}}if(request!==communityOpenSeq)return;activeCommunity=c;
   if(memberResult.error){const message=friendlyUserError(memberResult.error,'загрузить участников');toast(message);showCommunityOpenError(id,message);return}
   if(postResult.error){const message=friendlyUserError(postResult.error,'загрузить сообщения');toast(message);showCommunityOpenError(id,message);return}
   if(pollResult.error){const message=friendlyUserError(pollResult.error,'загрузить опросы');toast(message);showCommunityOpenError(id,message);return}
@@ -1379,14 +1379,14 @@ async function openCommunity(id){
  communityPosts=(postResult.data||[]).reverse();const mediaRefresh=refreshSignedMediaUrls(communityPosts);communityPolls=pollResult.data||[];
  const memberIds=[...new Set(communityMembers.map(m=>m.user_id))];
  if(memberIds.length&&!sameCommunity){
-  const {data:memberProfiles}=await sb.from('public_profiles').select('id,name,username,avatar_url,badge').in('id',memberIds);
-   if(request!==communityOpenSeq)return;
-  communityProfileMap={};for(const p of await signProfileRows(memberProfiles||[]))communityProfileMap[String(p.id)]=p;
+  let memberProfiles=[];try{const {data,error}=await sb.from('public_profiles').select('id,name,username,avatar_url,badge').in('id',memberIds);if(error)throw error;memberProfiles=data||[]}catch(error){if(request!==communityOpenSeq)return;console.warn('Community member profiles failed:',error?.message||error);toast(friendlyUserError(error,'загрузить участников'))}
+  if(request!==communityOpenSeq)return;
+  communityProfileMap={};let signedProfiles=memberProfiles;try{signedProfiles=await signProfileRows(memberProfiles)}catch(error){console.warn('Community member avatar signing failed:',error?.message||error)}for(const p of signedProfiles)communityProfileMap[String(p.id)]=p;
   }else if(!memberIds.length)communityProfileMap={};
  const pollResultsPromise=loadCommunityPollResults(communityPolls);
  const canWrite=joined&&(c.kind==='group'||admin),key='community:'+String(id);
  const pinnedId=settings.pinnedMessages?.[key];
- if(joined&&pinnedId&&!communityPosts.some(m=>String(m.id)===String(pinnedId))){const pinned=await sb.from('messages').select('*').eq('id',pinnedId).eq('community_id',id).maybeSingle();if(request!==communityOpenSeq)return;if(pinned.data){communityPosts.push(pinned.data);communityPosts.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)||String(a.id).localeCompare(String(b.id)));void refreshSignedMediaUrls([pinned.data])}}
+ if(joined&&pinnedId&&!communityPosts.some(m=>String(m.id)===String(pinnedId))){let pinned;try{pinned=await sb.from('messages').select('*').eq('id',pinnedId).eq('community_id',id).maybeSingle()}catch(error){console.warn('Pinned community message load failed:',error?.message||error)}if(request!==communityOpenSeq)return;if(pinned?.data){communityPosts.push(pinned.data);communityPosts.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)||String(a.id).localeCompare(String(b.id)));void refreshSignedMediaUrls([pinned.data]).catch(error=>console.warn('Pinned media refresh failed:',error?.message||error))}}
  let pollHtml='';
  const pollResults=communityPolls.map(p=>({data:communityPollResultCache.get(String(p.id))?.data||[],error:null}));
  communityPolls.forEach((p,index)=>{pollHtml+=communityPollHtml(p,pollResults[index].data||[]) });
@@ -1413,7 +1413,7 @@ async function openCommunity(id){
   '</div>':'')+
  '</div>';
  renderPinnedMessage('communityPinned',key,communityPosts);
- void pollResultsPromise.then(results=>{if(request!==communityOpenSeq||String(activeCommunity?.id)!==String(id))return;communityPolls.forEach((p,index)=>{const card=document.querySelector('[data-community-poll="'+CSS.escape(String(p.id))+'"]');if(card)card.outerHTML=communityPollHtml(p,results[index]?.data||[])})});
+ void pollResultsPromise.then(results=>{if(request!==communityOpenSeq||String(activeCommunity?.id)!==String(id))return;communityPolls.forEach((p,index)=>{const card=document.querySelector('[data-community-poll="'+CSS.escape(String(p.id))+'"]');if(card)card.outerHTML=communityPollHtml(p,results[index]?.data||[])})}).catch(error=>{if(request===communityOpenSeq)toast(friendlyUserError(error,'загрузить результаты опроса'))});
  $('communityBack').onclick=returnFromCommunity;
  $('communityMore').onclick=()=>openCommunityMenu(c,admin,joined);
  if($('communityEdit')){$('communityEdit').classList.toggle('hidden',!admin);$('communityEdit').onclick=()=>manageCommunityDialog(c,communityMembers)}
@@ -1444,7 +1444,7 @@ async function openCommunity(id){
    if(act.dataset.communityAct==='edit'){const body=await openCustomText('Изменить сообщение','Обновлённый текст увидят участники.',m.body||'','Текст сообщения');if(body!==null){const {data,error}=await sb.from('messages').update({body}).eq('id',m.id).select('*').single();if(error)toast(error.message);else refreshCommunityPost(data,c)}return}
    if(act.dataset.communityAct==='delete'){if(await openCustomConfirm('Удалить сообщение?','Сообщение и вложение будут удалены из истории.','Удалить'))await deleteMessagePermanently(m);return}
  };
- connectCommunityPresence(id,c,communityMembers);const timeline=$('communityTimeline');if(timeline){timeline.dataset.wallpaper=settings.wallpaper||'bobik';timeline.scrollTop=timeline.scrollHeight}bindCustomMediaPlayers(timeline);void mediaRefresh.then(()=>{if(activeCommunity?.id!==id)return;for(const m of communityPosts){const media=document.querySelector('[data-community-message="'+CSS.escape(String(m.id))+'"] img,[data-community-message="'+CSS.escape(String(m.id))+'"] video,[data-community-message="'+CSS.escape(String(m.id))+'"] audio');if(media&&m.file_url&&media.src!==m.file_url)media.src=m.file_url}});
+ connectCommunityPresence(id,c,communityMembers);const timeline=$('communityTimeline');if(timeline){timeline.dataset.wallpaper=settings.wallpaper||'bobik';timeline.scrollTop=timeline.scrollHeight}bindCustomMediaPlayers(timeline);void mediaRefresh.then(()=>{if(activeCommunity?.id!==id)return;for(const m of communityPosts){const media=document.querySelector('[data-community-message="'+CSS.escape(String(m.id))+'"] img,[data-community-message="'+CSS.escape(String(m.id))+'"] video,[data-community-message="'+CSS.escape(String(m.id))+'"] audio');if(media&&m.file_url&&media.src!==m.file_url)media.src=m.file_url}}).catch(error=>console.warn('Community media refresh failed:',error?.message||error));
 }
 
 
