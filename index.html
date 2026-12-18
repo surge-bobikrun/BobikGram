@@ -3491,8 +3491,7 @@ async function openCommunity(id){
  const pinnedId=settings.pinnedMessages?.[key];
  if(joined&&pinnedId&&!communityPosts.some(m=>String(m.id)===String(pinnedId))){const pinned=await sb.from('messages').select('*').eq('id',pinnedId).eq('community_id',id).maybeSingle();if(request!==communityOpenSeq)return;if(pinned.data){communityPosts.push(pinned.data);communityPosts.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)||String(a.id).localeCompare(String(b.id)));void refreshSignedMediaUrls([pinned.data])}}
  let pollHtml='';
- const pollResults=await pollResultsPromise;
-  if(request!==communityOpenSeq)return;
+ const pollResults=communityPolls.map(p=>({data:communityPollResultCache.get(String(p.id))?.data||[],error:null}));
  communityPolls.forEach((p,index)=>{pollHtml+=communityPollHtml(p,pollResults[index].data||[]) });
  let lastPostDay='';const postsHtml=communityPosts.map(m=>{const label=messageDateLabel(m.created_at),day=label!==lastPostDay?'<div class="day glass-date">'+esc(label)+'</div>':'';lastPostDay=label;return day+communityPostHtml(m,c)}).join('');
  if(!joined){
@@ -3517,6 +3516,7 @@ async function openCommunity(id){
   '</div>':'')+
  '</div>';
  renderPinnedMessage('communityPinned',key,communityPosts);
+ void pollResultsPromise.then(results=>{if(request!==communityOpenSeq||String(activeCommunity?.id)!==String(id))return;communityPolls.forEach((p,index)=>{const card=document.querySelector('[data-community-poll="'+CSS.escape(String(p.id))+'"]');if(card)card.outerHTML=communityPollHtml(p,results[index]?.data||[])})});
  $('communityBack').onclick=returnFromCommunity;
  $('communityMore').onclick=()=>openCommunityMenu(c,admin,joined);
  if($('communityEdit')){$('communityEdit').classList.toggle('hidden',!admin);$('communityEdit').onclick=()=>manageCommunityDialog(c,communityMembers)}
