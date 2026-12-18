@@ -143,7 +143,7 @@ async function signProfileMedia(row){return (await signProfileRows([row]))[0]}
 async function loadProfile(){const ownerId=String(user?.id||'');if(!ownerId)return;let data,error;try{({data,error}=await sb.from('profiles').select('*').eq('id',ownerId).maybeSingle())}catch(caught){if(String(user?.id)===ownerId)toast(friendlyUserError(caught,'загрузить профиль'));return}if(String(user?.id)!==ownerId)return;if(error){toast(friendlyUserError(error,'загрузить профиль'));return}profile=data?{...data}:null;if(!profile){toast('Профиль ещё создаётся. Обнови страницу через секунду.');return}const a=$('topAvatar');if(a)a.innerHTML=avatar(profile.avatar_url,profile.name);const id=profile.id,original={avatar_url:data.avatar_url,banner_url:data.banner_url,bio_image_url:data.bio_image_url};void signProfileMedia(data).then(signed=>{if(!signed||String(profile?.id)!==String(id))return;let changed=false;for(const key of Object.keys(original))if(profile[key]===original[key]){changed=changed||profile[key]!==signed[key];profile[key]=signed[key]}if(changed){const top=$('topAvatar');if(top)top.innerHTML=avatar(profile.avatar_url,profile.name);if(activeTab==='profile'&&!$('screen').classList.contains('direct-info-screen'))renderProfile()}}).catch(e=>console.warn('Profile image signing failed:',e.message))}
 async function loadSettings(){const ownerId=String(user?.id||'');if(!ownerId)return;try{const {data,error}=await sb.from('user_settings').select('preferences').eq('user_id',ownerId).maybeSingle();if(error)throw error;if(String(user?.id)!==ownerId)return;if(data?.preferences)settings={...settings,...data.preferences}}catch(error){if(String(user?.id)===ownerId){console.warn('Settings load failed:',error?.message||error);toast(friendlyUserError(error,'загрузить настройки'))}}if(String(user?.id)===ownerId)applySettings()}
 function applySettings(){
- const themes=['light','dark','ocean','rose','graphite','violet','mint'],wallpapers=['bobik','plain','ocean','sunset','lavender','mint','paper','graphite'];
+ const themes=['light','dark'],wallpapers=['bobik','plain'];
  settings.theme=themes.includes(settings.theme)?settings.theme:'dark';settings.font='onest';settings.wallpaper=wallpapers.includes(settings.wallpaper)?settings.wallpaper:'bobik';
  document.body.classList.toggle('light',settings.theme==='light');
   document.documentElement.style.colorScheme=settings.theme==='light'?'light':'dark';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',settings.theme==='light'?'#eef3f7':'#101923');
@@ -632,8 +632,8 @@ function showSetting(tab){
     '<button class="settings-row" type="button" data-settings-action="open-profile"><span class="settings-row-icon">'+icon('group')+'</span><span class="settings-row-copy"><b>Мои каналы и группы</b><small>Юзернеймы и сообщества в профиле</small></span><span class="settings-row-arrow">'+icon('next')+'</span></button></div>';
  }else if(tab==='view'){
   content='<div class="settings-group"><div class="settings-group-title">Оформление</div>'+
-     settingsRow('Цветовая тема','Выбери оформление приложения','theme','view',({dark:'Тёмная',light:'Светлая',ocean:'Океан',violet:'Лаванда',mint:'Мята',rose:'Розовая',graphite:'Графит'})[settings.theme]||'Тёмная')+
-     settingsRow('Обои чатов','Приглушённый статичный фон','wallpaper','view',({bobik:'Лапки и Бобик',plain:'Спокойные',ocean:'Океан',sunset:'Закат',lavender:'Лаванда',mint:'Мята',paper:'Облака',graphite:'Графит'})[settings.wallpaper]||'Лапки и Бобик')+
+     settingsRow('Цветовая тема','Светлая или тёмная палитра','theme','view',({dark:'Тёмная',light:'Светлая'})[settings.theme]||'Тёмная')+
+     settingsRow('Обои чатов','Бесконечные лапки и Бобик или однотонный фон','wallpaper','view',({bobik:'Лапки и Бобик',plain:'Спокойные'})[settings.wallpaper]||'Лапки и Бобик')+
    settingsRow('Размер сообщений','Компактный, обычный или крупный','messageSize','view',({compact:'Компактный',normal:'Обычный',large:'Крупный'})[settings.messageSize]||'Обычный')+
    '</div>';
  }else if(tab==='privacy'){
@@ -660,10 +660,10 @@ function showSettingDetail(parent,key){
  let title='',description='',options=[];
  if(parent==='view'&&key==='theme'){
   title='Цветовая тема';description='Предпросмотр меняется сразу после выбора.';
-  options=[['dark','Ночная','Фирменная палитра BobikGram','theme-dark'],['light','Светлая','Светлая палитра BobikGram','theme-light'],['ocean','Океан','Глубокие синие оттенки','theme-ocean'],['violet','Лаванда','Мягкие фиолетовые оттенки','theme-violet'],['mint','Мята','Спокойная зелёная палитра','theme-mint'],['rose','Розовая','Тёплые розовые оттенки','theme-rose'],['graphite','Графит','Сдержанные серо-голубые оттенки','theme-graphite']];
+  options=[['dark','Тёмная','Умеренно светлая фирменная палитра BobikGram','theme-dark'],['light','Светлая','Чистая светлая палитра BobikGram','theme-light']];
  }else if(parent==='view'&&key==='wallpaper'){
-  title='Обои чатов';description='Узор с затемнёнными эмодзи собак сохраняется на любом фоне.';
-  options=[['bobik','Бобики','Затемнённые эмодзи собак'],['plain','Спокойные','Мягкий однотонный фон'],['ocean','Океан','Прохладный синий фон'],['sunset','Закат','Тёплый приглушённый фон'],['lavender','Лаванда','Фиолетовый градиент'],['mint','Мята','Зелёный градиент'],['paper','Облака','Светлый бумажный фон'],['graphite','Графит','Тёмный нейтральный фон']];
+  title='Обои чатов';description='Повторяющийся лёгкий узор из лапок и Бобика или однотонный фон.';
+  options=[['bobik','Бобики и лапки','Статичный повторяющийся узор без тяжёлой анимации'],['plain','Спокойный фон','Однотонная заливка без узора']];
  }else if(parent==='view'&&key==='messageSize'){
   title='Размер сообщений';description='Проверь, как будут выглядеть сообщения.';
   options=[['compact','Компактный','Больше сообщений на экране'],['normal','Обычный','Сбалансированный размер'],['large','Крупный','Крупнее текст и отступы']];
