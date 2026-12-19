@@ -295,6 +295,7 @@ function isConversationUnread(c){return !!(c?.last&&String(c.last.sender)!==Stri
 function isCommunityUnread(c){ensureCommunityReadState();const last=communityLastMessages.get(String(c?.id)),readAt=communityReadAt.get(String(c?.id));return !!(last&&String(last.sender)!==String(user?.id)&&Date.parse(last.created_at||'')>Date.parse(readAt||0))}
 function chatFilterAllows(type,row){if(chatListFilter==='all')return true;if(chatListFilter==='unread')return type==='personal'?isConversationUnread(row):type==='community'&&isCommunityUnread(row);if(chatListFilter==='personal')return type==='personal';if(chatListFilter==='groups')return type==='community'&&row.kind==='group';if(chatListFilter==='channels')return type==='community'&&row.kind==='channel';return true}
 function renderLists(){
+ if(activeTab!=='chats'||$('app')?.classList.contains('conversation-mode')||$('layout')?.classList.contains('hidden'))return;
  const q=($('chatSearch').value||'').trim().toLowerCase();
  const searching=$('appTop')?.classList.contains('searching'),showPeople=!searching&&(!!q||conversations.length===0);$('peopleSection').classList.toggle('hidden',!showPeople);$('suggestions').classList.toggle('hidden',!showPeople);
  document.querySelectorAll('[data-chat-filter]').forEach(button=>{const active=button.dataset.chatFilter===chatListFilter;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active))});
@@ -1743,7 +1744,7 @@ const openChatBaseForMode=openChat;
 let chatBackPending=false;
 openChat=async function(c){chatBackPending=false;$('chatScreen').classList.remove('is-leaving');$('app').classList.add('conversation-mode');const pending=openChatBaseForMode(c);applyWallpaperSettings();await pending;applyWallpaperSettings()};
 const directBackBase=$('back').onclick;
- $('back').onclick=async function(e){if(chatBackPending)return;chatBackPending=true;const view=$('chatScreen'),animation=view&&!view.classList.contains('hidden')?view.animate?.([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(22px)'}],{duration:145,easing:'cubic-bezier(.2,.8,.25,1)'}):null;if(animation)await animation.finished.catch(()=>{});if(directBackBase)await directBackBase.call(this,e);$('app').classList.remove('conversation-mode');applyWallpaperSettings();chatBackPending=false};
+  $('back').onclick=async function(e){if(chatBackPending)return;chatBackPending=true;const view=$('chatScreen'),animation=view&&!view.classList.contains('hidden')?view.animate?.([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(22px)'}],{duration:145,easing:'cubic-bezier(.2,.8,.25,1)'}):null;if(animation)await animation.finished.catch(()=>{});if(directBackBase)await directBackBase.call(this,e);$('app').classList.remove('conversation-mode');renderLists();applyWallpaperSettings();chatBackPending=false};
 
 const openCommunityBaseForMode=openCommunity;
  openCommunity=async function(id){if(String(activeCommunity?.id)!==String(id))communityReturnTab=activeTab==='chats'?'chats':activeTab==='profile'?'profile':'communities';$('app').classList.add('conversation-mode');await openCommunityBaseForMode(id);applyWallpaperSettings()};
@@ -1756,7 +1757,7 @@ function moveNavBubble(tab,instant=false){
  nav.style.setProperty('--nav-x',Math.max(0,x)+'px');
  if(instant)nav.classList.add('nav-ready');else requestAnimationFrame(()=>nav.classList.add('nav-ready'));
 }
-showTab=function(tab){communityOpenSeq++;communityCommentsSeq++;communityCommentReturnState=null;if(tab!=='communities')stopCommunityPresence();if(tab==='chats'){$('layout').classList.remove('inchat');$('chatScreen').classList.add('hidden');$('welcome').classList.remove('hidden')}$('app').classList.remove('conversation-mode');originalShowTab(tab);moveNavBubble(tab)};
+ showTab=function(tab){communityOpenSeq++;communityCommentsSeq++;communityCommentReturnState=null;if(tab!=='communities')stopCommunityPresence();if(tab==='chats'){$('layout').classList.remove('inchat');$('chatScreen').classList.add('hidden');$('welcome').classList.remove('hidden')}$('app').classList.remove('conversation-mode');originalShowTab(tab);if(tab==='chats')renderLists();moveNavBubble(tab)};
 moveNavBubble(activeTab,true);
 window.addEventListener('resize',()=>moveNavBubble(activeTab,true));
 

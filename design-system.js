@@ -4,8 +4,8 @@
  if(root)root.BobikDesign=api;
 })(typeof window!=='undefined'?window:globalThis,function(){
  const MODES=Object.freeze({
-  dark:Object.freeze({bg:'#0A0D14',surface:'#121722',elevated:'#1A2030',text:'#F4F6FA',text2:'#A4AFBF',text3:'#B3BECC',accent:'#5B94FF',glass:'rgba(255,255,255,.07)'}),
-  light:Object.freeze({bg:'#F3F5F9',surface:'#FFFFFF',elevated:'#E9EDF5',text:'#0E1320',text2:'#4E5B70',text3:'#555F70',accent:'#2F6BFF',glass:'rgba(255,255,255,.6)'})
+  dark:Object.freeze({bg:'#263744',surface:'#2C3D4B',elevated:'#344958',text:'#F0F5F8',text2:'#AFC0CB',text3:'#B4C2CC',accent:'#5B94FF',glass:'rgba(166,207,229,.18)'}),
+  light:Object.freeze({bg:'#F2F7FA',surface:'#FBFDFF',elevated:'#EDF4F8',text:'#1B303E',text2:'#496173',text3:'#495F70',accent:'#2F6BFF',glass:'rgba(255,255,255,.62)'})
  });
  const COLOR_THEMES=Object.freeze({
   classic:Object.freeze({name:'Классика',accent:'#5B94FF',outgoing:['#2E6AFF','#6A4CF0'],tint:'#5B94FF'}),
@@ -18,7 +18,7 @@
   midnight:Object.freeze({name:'Полночь',accent:'#7C8CFF',outgoing:['#4F5BD5','#7B3FE4'],tint:null,oled:true})
  });
  const WALLPAPERS=Object.freeze({
-  bobik:Object.freeze({name:'Бобик',emoji:['🐶','🐾'],dark:['#101a2b','#182847'],light:['#edf3fc','#dce8f9'],intensity:.12}),
+  bobik:Object.freeze({name:'Бобик',emoji:['🐶','🐾'],dark:['#263744','#304958'],light:['#f2f7fa','#e2edf3'],intensity:.12}),
   gorilla:Object.freeze({name:'Горилла и банан',emoji:['🦍','🍌'],dark:['#17251d','#2a3d2d'],light:['#eef4e8','#dce9d3'],intensity:.1}),
   hedgehog:Object.freeze({name:'Ёжики и яблоки',emoji:['🦔','🍎'],dark:['#2c211d','#4a3427'],light:['#f8efe3','#eadac7'],intensity:.1}),
   raccoon:Object.freeze({name:'Еноты и мусор',emoji:['🦝','🗑️'],dark:['#151d29','#263242'],light:['#edf1f6','#dce3eb'],intensity:.1}),

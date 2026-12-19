@@ -71,3 +71,34 @@ body .nav{isolation:isolate}
 @media(prefers-reduced-transparency:reduce){body .top-search,body .glass-popover,body .chat-head-main,body .community-chat-main,body .chathead .mobileBack,body .chathead .chat-more,body .community-chat-header .mobileBack,body .community-chat-header .community-more,body .pinned-message,body .day.glass-date,body .composebox,body .nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:color-mix(in srgb,var(--surface) 90%,transparent)!important}}
 @media(max-width:900px){body .app>.top{height:calc(66px + env(safe-area-inset-top));min-height:calc(66px + env(safe-area-inset-top))}body .layout:not(.inchat){inset:0!important;width:100%;height:100%}body .layout:not(.inchat) .sidebar{height:100%;padding-top:calc(66px + env(safe-area-inset-top))!important}body .screen:not(.community-screen){padding:calc(82px + env(safe-area-inset-top)) 13px calc(96px + env(safe-area-inset-bottom))!important}}
 @media(prefers-reduced-motion:reduce){body *,body *::before,body *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Resolve legacy high-specificity colors in one place so mode, palette, and wallpaper settings stay in sync. */
+html body[data-color-theme]{background-color:var(--bg)!important;color:var(--text)}
+html body[data-color-theme] .sidebar{
+ background-color:var(--surface)!important;background-image:var(--wallpaper-image-list),var(--wallpaper-gradient)!important;
+ background-repeat:repeat,no-repeat!important;background-size:var(--wallpaper-tile-size) var(--wallpaper-tile-size),100% 100%!important;background-attachment:scroll,scroll!important
+}
+html body[data-color-theme] #messages,html body[data-color-theme] .community-timeline{
+ background-color:var(--bg)!important;background-image:var(--wallpaper-image),var(--wallpaper-gradient)!important;
+ background-repeat:repeat,no-repeat!important;background-size:var(--wallpaper-tile-size) var(--wallpaper-tile-size),100% 100%!important;background-attachment:scroll,scroll!important
+}
+html body[data-color-theme] .chatview,html body[data-color-theme] #screen,html body[data-color-theme] .community-screen{background-color:var(--bg)!important;color:var(--text)!important}
+html body[data-color-theme] .bubble:not(.mine),html body[data-color-theme] .community-message:not(.mine) .community-message-main{
+ background:color-mix(in srgb,var(--surface) 88%,transparent)!important;border-color:var(--glass-stroke)!important;color:var(--text)!important
+}
+html body[data-color-theme] .bubble.mine,html body[data-color-theme] .community-message.mine .community-message-main{
+ background:linear-gradient(145deg,var(--bubble-outgoing-start),var(--bubble-outgoing-end))!important;color:var(--bubble-outgoing-text)!important
+}
+html body[data-color-theme] .top-search,html body[data-color-theme] .glass-popover,html body[data-color-theme] .chat-head-main,html body[data-color-theme] .community-chat-main,
+html body[data-color-theme] .chathead .mobileBack,html body[data-color-theme] .chathead .chat-more,html body[data-color-theme] .community-chat-header .mobileBack,html body[data-color-theme] .community-chat-header .community-more,
+html body[data-color-theme] .pinned-message,html body[data-color-theme] .day.glass-date,html body[data-color-theme] .composebox,html body[data-color-theme] .nav{
+ color:var(--text)!important;background-color:var(--glass-fill)!important;border-color:var(--glass-stroke)!important;
+ box-shadow:var(--shadow-float),inset 0 1px rgba(255,255,255,.22)!important;backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate))!important;-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturate))!important
+}
+html body[data-color-theme] .composebox textarea{color:var(--text)!important}
+html body[data-color-theme] button,html body[data-color-theme] a{-webkit-tap-highlight-color:transparent}
+html body[data-color-theme] button:focus-visible,html body[data-color-theme] a:focus-visible,html body[data-color-theme] input:focus-visible,html body[data-color-theme] textarea:focus-visible{
+ outline:2px solid var(--accent-brand);outline-offset:2px
+}
+html body[data-color-theme],html body[data-color-theme] *{font-family:var(--font-family)}
+@media(prefers-reduced-transparency:reduce){html body[data-color-theme] .top-search,html body[data-color-theme] .glass-popover,html body[data-color-theme] .chat-head-main,html body[data-color-theme] .community-chat-main,html body[data-color-theme] .chathead .mobileBack,html body[data-color-theme] .chathead .chat-more,html body[data-color-theme] .community-chat-header .mobileBack,html body[data-color-theme] .community-chat-header .community-more,html body[data-color-theme] .pinned-message,html body[data-color-theme] .day.glass-date,html body[data-color-theme] .composebox,html body[data-color-theme] .nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
