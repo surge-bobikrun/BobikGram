@@ -102,3 +102,7 @@ html body[data-color-theme] button:focus-visible,html body[data-color-theme] a:f
 }
 html body[data-color-theme],html body[data-color-theme] *{font-family:var(--font-family)}
 @media(prefers-reduced-transparency:reduce){html body[data-color-theme] .top-search,html body[data-color-theme] .glass-popover,html body[data-color-theme] .chat-head-main,html body[data-color-theme] .community-chat-main,html body[data-color-theme] .chathead .mobileBack,html body[data-color-theme] .chathead .chat-more,html body[data-color-theme] .community-chat-header .mobileBack,html body[data-color-theme] .community-chat-header .community-more,html body[data-color-theme] .pinned-message,html body[data-color-theme] .day.glass-date,html body[data-color-theme] .composebox,html body[data-color-theme] .nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+@media(max-width:900px){
+ html body .app:not(.conversation-mode)>.layout{position:absolute!important;inset:0!important;height:100%!important}
+ html body .app:not(.conversation-mode) .layout:not(.inchat) .sidebar{padding-top:calc(66px + env(safe-area-inset-top))!important}
+}

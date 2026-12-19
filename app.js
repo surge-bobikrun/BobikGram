@@ -1067,6 +1067,7 @@ function renderBody(m){
 }
 function renderMessages(){
  const box=$('messages');if(!box)return;
+ const wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<120;
  const selectionBar=$('messageSelectionBar');
  box.dataset.wallpaper=settings.wallpaper||'bobik-night';
  const key=current?.id;
@@ -1083,7 +1084,7 @@ function renderMessages(){
  box.innerHTML=(hasMoreMessages?'<button class="load-older" id="loadOlderMessages" type="button">Загрузить предыдущие сообщения</button>':'')+(unreadBoundaryId?'<button class="unread-jump" type="button" data-jump-unread="'+esc(unreadBoundaryId)+'">↓ К непрочитанным · '+unreadCount+'</button>':'')+rows;
  if(current?.id!==undefined){const visible=messages.slice(-250),pinnedContext=messages.find(m=>m.pinnedContext);messageCache.set(String(current.id),pinnedContext&&!visible.some(m=>String(m.id)===String(pinnedContext.id))?[pinnedContext,...visible]:visible)}
  if(selectionBar){const selected=[...selectedMessageIds].map(id=>messages.find(m=>String(m.id)===id)).filter(Boolean),canDelete=selected.length>0&&selected.every(m=>String(m.sender)===String(user.id));selectionBar.classList.toggle('hidden',!selected.length);selectionBar.innerHTML=selected.length?'<span>'+selected.length+' выбрано</span><button type="button" data-selection-forward>'+icon('send',16)+' Переслать</button><button type="button" data-selection-delete '+(canDelete?'':'disabled')+'>'+icon('close',16)+' Удалить</button><button type="button" data-selection-clear aria-label="Снять выделение">Готово</button>':''}
- const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<120;if(nearBottom)box.scrollTop=box.scrollHeight;
+ if(wasNearBottom)box.scrollTop=box.scrollHeight;
  bindCustomMediaPlayers(box);
  messages.filter(m=>m.animateIn).forEach(m=>setTimeout(()=>{m.animateIn=false;box.querySelector('.bubble[data-id="'+CSS.escape(String(m.id))+'"]')?.classList.remove('is-entering')},480));
  updateComposerControls();
@@ -1360,12 +1361,15 @@ function refreshCommunityPost(m,c){const i=communityPosts.findIndex(x=>String(x.
 function upsertCommunityPost(m,c,replaceId=null){
  if(String(activeCommunity?.id)!==String(c.id))return;
  communityPosts=communityPosts.filter(x=>String(x.id)!==String(replaceId??m.id));communityPosts.push(m);
- const communityKey=String(c.id),previousLast=communityLastMessages.get(communityKey);if(!previousLast||Date.parse(m.created_at||0)>=Date.parse(previousLast.created_at||0))communityLastMessages.set(communityKey,m);if(activeTab==='chats')renderLists();
+ const communityKey=String(c.id),previousLast=communityLastMessages.get(communityKey),isLatest=!previousLast||Date.parse(m.created_at||0)>=Date.parse(previousLast.created_at||0);if(isLatest)communityLastMessages.set(communityKey,m);if(activeTab==='chats')renderLists();
  const timeline=$('communityTimeline');if(!timeline)return;
+ const oldHeight=timeline.scrollHeight,wasNearBottom=oldHeight-timeline.scrollTop-timeline.clientHeight<120,viewportTop=timeline.getBoundingClientRect().top;
+ const anchor=[...timeline.querySelectorAll('[data-community-message]')].find(node=>node.getBoundingClientRect().bottom>viewportTop+1),anchorId=anchor?.dataset.communityMessage,anchorTop=anchor?.getBoundingClientRect().top;
  const old=replaceId!==null?timeline.querySelector('[data-community-message="'+CSS.escape(String(replaceId))+'"]'):timeline.querySelector('[data-community-message="'+CSS.escape(String(m.id))+'"]');
  timeline.querySelector('.community-empty-chat')?.remove();
  if(old)old.outerHTML=communityPostHtml(m,c);else timeline.insertAdjacentHTML('beforeend',communityPostHtml(m,c));
- timeline.scrollTop=timeline.scrollHeight;
+ if(wasNearBottom&&isLatest&&!old)timeline.scrollTop=timeline.scrollHeight;
+ else if(anchorId&&anchorTop!==undefined){const nextAnchor=timeline.querySelector('[data-community-message="'+CSS.escape(String(anchorId))+'"]');if(nextAnchor)timeline.scrollTop+=nextAnchor.getBoundingClientRect().top-anchorTop}
 }
 function removeCommunityPost(id){const removed=communityPosts.find(x=>String(x.id)===String(id));communityPosts=communityPosts.filter(x=>String(x.id)!==String(id));document.querySelector('[data-community-message="'+CSS.escape(String(id))+'"]')?.remove();const key=String(removed?.community_id||activeCommunity?.id||'');if(key&&String(communityLastMessages.get(key)?.id)===String(id)){const latest=communityPosts.filter(x=>String(x.community_id)===key).slice().sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)).at(-1);if(latest)communityLastMessages.set(key,latest);else communityLastMessages.delete(key);if(activeTab==='chats')renderLists()}}
 function renderCommunities(){

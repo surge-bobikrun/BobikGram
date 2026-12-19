@@ -10,10 +10,10 @@ const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
-    html.indexOf('styles.css?v=20261218-design2'),
-    html.indexOf('design-tokens.css?v=20261218-design2'),
-    html.indexOf('design-system.js?v=20261218-design2'),
-    html.indexOf('app.js?v=20261218-design2')
+    html.indexOf('styles.css?v=20261218-design3'),
+    html.indexOf('design-tokens.css?v=20261218-design3'),
+    html.indexOf('design-system.js?v=20261218-design3'),
+    html.indexOf('app.js?v=20261218-design3')
   ];
   assert.ok(positions.every(position => position >= 0));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
@@ -25,10 +25,22 @@ test('theme styles override the legacy fixed light colors and keep wallpaper lay
   assert.ok(tokens.includes('html body[data-color-theme] .sidebar'));
   assert.ok(tokens.includes('background-image:var(--wallpaper-image),var(--wallpaper-gradient)!important'));
   assert.ok(tokens.includes('-webkit-tap-highlight-color:transparent'));
+  assert.ok(tokens.includes('--wallpaper-image'), 'appearance token registry feeds wallpaper layers');
+  assert.ok(tokens.includes('html body .app:not(.conversation-mode)>.layout{position:absolute!important;inset:0!important'), 'mobile chat list extends behind the floating header');
 });
 
 test('hidden chat list does not get rebuilt for every message event', () => {
   const listRenderer = app.slice(app.indexOf('function renderLists(){'), app.indexOf('\n}', app.indexOf('function renderLists(){')));
   assert.match(listRenderer, /classList\.contains\('conversation-mode'\)/);
   assert.match(app, /classList\.remove\('conversation-mode'\);renderLists\(\);applyWallpaperSettings\(\)/);
+});
+
+test('live updates preserve the reader position in direct chats and communities', () => {
+  const renderer = app.slice(app.indexOf('function renderMessages(){'), app.indexOf('\n}', app.indexOf('function renderMessages(){')));
+  assert.ok(renderer.indexOf('const wasNearBottom=') < renderer.indexOf('box.innerHTML='));
+  assert.match(renderer, /if\(wasNearBottom\)box\.scrollTop=box\.scrollHeight/);
+  const community = app.slice(app.indexOf('function upsertCommunityPost('), app.indexOf('\n}', app.indexOf('function upsertCommunityPost(')));
+  assert.match(community, /if\(wasNearBottom&&isLatest&&!old\)timeline\.scrollTop=timeline\.scrollHeight/);
+  assert.match(community, /timeline\.scrollTop\+=nextAnchor\.getBoundingClientRect\(\)\.top-anchorTop/);
+  assert.equal(community.split('timeline.scrollTop=timeline.scrollHeight').length - 1, 1);
 });

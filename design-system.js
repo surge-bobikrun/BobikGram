@@ -4,7 +4,7 @@
  if(root)root.BobikDesign=api;
 })(typeof window!=='undefined'?window:globalThis,function(){
  const MODES=Object.freeze({
-  dark:Object.freeze({bg:'#263744',surface:'#2C3D4B',elevated:'#344958',text:'#F0F5F8',text2:'#AFC0CB',text3:'#B4C2CC',accent:'#5B94FF',glass:'rgba(166,207,229,.18)'}),
+  dark:Object.freeze({bg:'#263744',surface:'#2C3D4B',elevated:'#344958',text:'#F0F5F8',text2:'#AFC0CB',text3:'#B4C2CC',accent:'#5B94FF',glass:'rgba(255,255,255,.07)'}),
   light:Object.freeze({bg:'#F2F7FA',surface:'#FBFDFF',elevated:'#EDF4F8',text:'#1B303E',text2:'#496173',text3:'#495F70',accent:'#2F6BFF',glass:'rgba(255,255,255,.62)'})
  });
  const COLOR_THEMES=Object.freeze({

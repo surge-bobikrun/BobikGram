@@ -5,6 +5,7 @@ const design = require('../design-system.js');
 test('design registries cover all requested color themes and wallpaper presets', () => {
   assert.equal(design.MODES.dark.bg, '#263744');
   assert.equal(design.MODES.light.bg, '#F2F7FA');
+  assert.equal(design.MODES.dark.glass, 'rgba(255,255,255,.07)');
   assert.deepEqual(Object.keys(design.COLOR_THEMES), ['classic', 'ocean', 'graphite', 'amber', 'sakura', 'emerald', 'sunset', 'midnight']);
   assert.deepEqual(Object.keys(design.WALLPAPERS), ['bobik', 'gorilla', 'hedgehog', 'raccoon', 'snake', 'dawn', 'depth', 'mist', 'ink', 'custom']);
   for (const wallpaper of Object.values(design.WALLPAPERS)) {
