@@ -38,6 +38,8 @@ test('wallpaper tiles are deterministic, repeated SVGs with bounded DPR and patt
     assert.equal(uri, design.wallpaperTile(id, 'dark', 4, wallpaper.intensity));
     assert.match(uri, /^url\("data:image\/svg\+xml,/);
     assert.ok(uri.length < 12000, `${id} tile should remain small`);
+    const svg = decodeURIComponent(uri.slice('url("data:image/svg+xml,'.length, -2));
+    assert.ok((svg.match(/<text /g) || []).length > 11, `${id} tile should wrap edge motifs seamlessly`);
   }
   assert.equal(design.wallpaperTile('dawn', 'dark'), '');
 });

@@ -51,14 +51,18 @@
  }
  function wallpaperGradient(id,mode){const wp=WALLPAPERS[id]||WALLPAPERS.bobik,colors=wp[mode==='light'?'light':'dark'];return 'linear-gradient(145deg,'+colors[0]+','+colors[1]+')'}
  const positions=Object.freeze([
-  [38,48,30,-14],[128,63,23,11],[238,57,19,-7],[78,153,21,18],[190,167,30,-12],[280,153,23,13],[39,263,22,8],[139,264,28,-18],[241,270,20,16]
+  [10,10,22,-14],[108,48,30,-14],[211,53,23,11],[307,71,21,-7],[54,139,19,-7],
+  [154,149,21,18],[258,158,30,-12],[24,234,23,13],[116,254,22,8],[211,257,28,-18],[310,310,20,16]
  ]);
  function wallpaperTile(id,mode='dark',dpr=1,intensity){
   const wp=WALLPAPERS[id]||WALLPAPERS.bobik;if(!wp.emoji.length)return '';
   const ratio=Math.min(2,Math.max(1,Number(dpr)||1)),alpha=clamp(Number.isFinite(Number(intensity))?Number(intensity):wp.intensity,0,.22),key=[id,mode,ratio,alpha.toFixed(3)].join(':');
   if(tileCache.has(key))return tileCache.get(key);
   if(Math.abs(alpha-wp.intensity)<.001){const stored=readWallpaperTileCache(id,mode,ratio);if(stored){tileCache.set(key,stored);return stored}}
-  const glyphs=positions.map((pos,i)=>{const emoji=wp.emoji[i%wp.emoji.length],[,y,size,rot]=pos,x=pos[0];return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" transform="rotate('+rot+' '+x+' '+y+')">'+emoji+'</text>'}).join('');
+  const glyphs=positions.flatMap((pos,i)=>{
+   const emoji=wp.emoji[i%wp.emoji.length],[x,y,size,rot]=pos,glyph=offsetX=>offsetY=>'<text text-anchor="middle" dominant-baseline="central" x="'+(x+offsetX)+'" y="'+(y+offsetY)+'" font-size="'+size+'" transform="rotate('+rot+' '+(x+offsetX)+' '+(y+offsetY)+')">'+emoji+'</text>';
+   const xs=x<size?[-320,0]:x>320-size?[0,320]:[0],ys=y<size?[-320,0]:y>320-size?[0,320]:[0];return xs.flatMap(offsetX=>ys.map(glyph(offsetX)));
+  }).join('');
   const px=320*ratio,svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+px+'" height="'+px+'" viewBox="0 0 320 320"><g font-family="Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji, sans-serif" opacity="'+alpha.toFixed(3)+'">'+glyphs+'</g></svg>';
   const uri='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';tileCache.set(key,uri);
   if(tileCache.size>24)tileCache.delete(tileCache.keys().next().value);
