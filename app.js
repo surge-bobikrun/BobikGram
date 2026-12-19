@@ -1690,6 +1690,7 @@ function openNewChatPicker(){
  $('newChatClose').onclick=closeModal;$('newChatSearch').oninput=e=>render(e.target.value);$('newChatResults').onclick=async e=>{const b=e.target.closest('[data-new-person]');if(!b)return;closeModal();await startChat(b.dataset.newPerson)};
  render();
 }
+$('newChat').onclick=openNewChatPicker;
 
 
 /* BobikGram dropdowns: keep form choices inside the app's visual language. */
@@ -1761,7 +1762,7 @@ function moveNavBubble(tab,instant=false){
  nav.style.setProperty('--nav-x',Math.max(0,x)+'px');
  if(instant)nav.classList.add('nav-ready');else requestAnimationFrame(()=>nav.classList.add('nav-ready'));
 }
- showTab=function(tab){communityOpenSeq++;communityCommentsSeq++;communityCommentReturnState=null;if(tab!=='communities')stopCommunityPresence();if(tab==='chats'){$('layout').classList.remove('inchat');$('chatScreen').classList.add('hidden');$('welcome').classList.remove('hidden')}$('app').classList.remove('conversation-mode');originalShowTab(tab);if(tab==='chats')renderLists();moveNavBubble(tab)};
+ showTab=function(tab){communityOpenSeq++;communityCommentsSeq++;communityCommentReturnState=null;if(tab!=='communities')stopCommunityPresence();if(tab==='chats'){$('layout').classList.remove('inchat');$('chatScreen').classList.add('hidden');$('welcome').classList.remove('hidden')}$('app').classList.remove('conversation-mode');$('app').classList.toggle('tab-chats',tab==='chats');originalShowTab(tab);if(tab==='chats')renderLists();moveNavBubble(tab)};
 moveNavBubble(activeTab,true);
 window.addEventListener('resize',()=>moveNavBubble(activeTab,true));
 
