@@ -2,7 +2,8 @@
 const SUPABASE_URL='https://kjcmgughjqpurumljpbu.supabase.co';
 const SUPABASE_KEY='sb_publishable_mAg6up1SHNJuOE4T9m6N5w_OAKHVOf5';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
-let user=null,profile=null,current=null,conversations=[],people=[],messages=[],messageCache=new Map(),messageCacheAt=new Map(),directMessageChanges=new Map(),channel=null,activeTab='chats',presenceTimer=null,directTypingTimer=null,directTypingAt=0,hasMoreMessages=false,loadingOlderMessages=false,directMessageLoadSeq=0,conversationLoadError=null,settings={theme:'dark',font:'onest',messageSize:'normal',wallpaper:'bobik',sound:true,chatPreview:'on',compactChats:'on',animations:'on'};
+let user=null,profile=null,current=null,conversations=[],people=[],messages=[],messageCache=new Map(),messageCacheAt=new Map(),directMessageChanges=new Map(),channel=null,activeTab='chats',presenceTimer=null,directTypingTimer=null,directTypingAt=0,hasMoreMessages=false,loadingOlderMessages=false,directMessageLoadSeq=0,conversationLoadError=null,settings={theme:'dark',mode:'dark',colorTheme:'classic',font:'onest',messageSize:'normal',wallpaper:'bobik',wallpaperIntensity:.12,wallpaperPatternOff:false,wallpaperOverrides:{},customWallpaperData:'',sound:true,chatPreview:'on',compactChats:'on',animations:'on'};
+let wallpaperEditScope='global',localAppearanceTimestamp=0;
 let chatListFilter='all',unreadBoundaryId=null,selectedMessageIds=new Set(),globalSearchScope='all',globalSearchTimer=null,globalSearchSeq=0;
 function cacheDirectMessages(chatId,rows=messages,markFresh=String(current?.id)===String(chatId)){const key=String(chatId);messageCache.set(key,rows.slice());messageCacheAt.set(key,markFresh?Date.now():0)}
 function recordDirectMessageChange(row,deleted=false){if(!row?.id)return;const key=String(row.id);directMessageChanges.delete(key);directMessageChanges.set(key,{at:Date.now(),deleted,row:deleted?null:{...row}});if(directMessageChanges.size>500)directMessageChanges.delete(directMessageChanges.keys().next().value)}
@@ -106,7 +107,7 @@ function clearSignedInState(){
  user=null;profile=null;current=null;activeCommunity=null;activeTab='chats';conversationLoadError=null;conversations=[];people=[];messages=[];myCommunities=[];communityPosts=[];communityMembers=[];communityPolls=[];
  messageCache.clear();messageCacheAt.clear();directMessageChanges.clear();conversationLocalLast.clear();communityLastMessages.clear();communityPollResultCache.clear();communityCommentCache.clear();communityListLoadedAt=0;
  communityComposerDraft='';communityDraftCommunityId=null;hasMoreMessages=false;loadingOlderMessages=false;
- settings={theme:'dark',font:'onest',messageSize:'normal',wallpaper:'bobik',sound:true,chatPreview:'on',compactChats:'on',animations:'on'};applySettings();clearTimeout(toastTimer);toastTimer=0;$('toast').classList.add('hidden');
+  settings={theme:'dark',mode:'dark',colorTheme:'classic',font:'onest',messageSize:'normal',wallpaper:'bobik',wallpaperIntensity:.12,wallpaperPatternOff:false,wallpaperOverrides:{},customWallpaperData:'',sound:true,chatPreview:'on',compactChats:'on',animations:'on'};applySettings();clearTimeout(toastTimer);toastTimer=0;$('toast').classList.add('hidden');
  $('messages').innerHTML='';$('chatList').innerHTML='';$('suggestions').innerHTML='';$('messageInput').value='';$('topAvatar').innerHTML=avatar('builtin:dog','');$('screen').innerHTML='';$('screen').classList.add('hidden');$('screen').classList.remove('community-screen','direct-info-screen');$('layout').classList.remove('hidden','inchat');$('chatScreen').classList.add('hidden');$('welcome').classList.remove('hidden');$('app').classList.remove('conversation-mode');$('globalSearchResults').innerHTML='';$('globalSearchResults').classList.remove('open');$('modal').classList.add('hidden');
 }
 $('logout').onclick=async()=>{const {error}=await sb.auth.signOut();if(error)toast(friendlyUserError(error,'выйти из аккаунта'))};
@@ -141,18 +142,39 @@ async function signProfileRows(rows){
 }
 async function signProfileMedia(row){return (await signProfileRows([row]))[0]}
 async function loadProfile(){const ownerId=String(user?.id||'');if(!ownerId)return;let data,error;try{({data,error}=await sb.from('profiles').select('*').eq('id',ownerId).maybeSingle())}catch(caught){if(String(user?.id)===ownerId)toast(friendlyUserError(caught,'загрузить профиль'));return}if(String(user?.id)!==ownerId)return;if(error){toast(friendlyUserError(error,'загрузить профиль'));return}profile=data?{...data}:null;if(!profile){toast('Профиль ещё создаётся. Обнови страницу через секунду.');return}const a=$('topAvatar');if(a)a.innerHTML=avatar(profile.avatar_url,profile.name);const id=profile.id,original={avatar_url:data.avatar_url,banner_url:data.banner_url,bio_image_url:data.bio_image_url};void signProfileMedia(data).then(signed=>{if(!signed||String(profile?.id)!==String(id))return;let changed=false;for(const key of Object.keys(original))if(profile[key]===original[key]){changed=changed||profile[key]!==signed[key];profile[key]=signed[key]}if(changed){const top=$('topAvatar');if(top)top.innerHTML=avatar(profile.avatar_url,profile.name);if(activeTab==='profile'&&!$('screen').classList.contains('direct-info-screen'))renderProfile()}}).catch(e=>console.warn('Profile image signing failed:',e.message))}
-async function loadSettings(){const ownerId=String(user?.id||'');if(!ownerId)return;try{const {data,error}=await sb.from('user_settings').select('preferences').eq('user_id',ownerId).maybeSingle();if(error)throw error;if(String(user?.id)!==ownerId)return;if(data?.preferences)settings={...settings,...data.preferences}}catch(error){if(String(user?.id)===ownerId){console.warn('Settings load failed:',error?.message||error);toast(friendlyUserError(error,'загрузить настройки'))}}if(String(user?.id)===ownerId)applySettings()}
-function applySettings(){
-  const themes=['light','dark'],wallpapers=['bobik'];
- settings.theme=themes.includes(settings.theme)?settings.theme:'dark';settings.font='onest';settings.wallpaper=wallpapers.includes(settings.wallpaper)?settings.wallpaper:'bobik';
- document.body.classList.toggle('light',settings.theme==='light');
-  document.documentElement.style.colorScheme=settings.theme==='light'?'light':'dark';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',settings.theme==='light'?'#eaf1f4':'#354c59');
- ['theme-ocean','theme-rose','theme-graphite','theme-violet','theme-mint'].forEach(c=>document.body.classList.remove(c));if(settings.theme!=='light'&&settings.theme!=='dark')document.body.classList.add('theme-'+settings.theme);
- settings.compactChats=settings.compactChats==='off'?'off':'on';document.body.dataset.messageSize=settings.messageSize||'normal';document.body.dataset.chatPreview=settings.chatPreview||'on';document.body.dataset.compactChats=settings.compactChats;document.body.classList.toggle('reduce-motion',settings.animations==='off');document.documentElement.style.setProperty('--radius',settings.messageSize==='compact'?'12px':settings.messageSize==='large'?'22px':'18px');
- document.body.style.fontFamily='Onest,system-ui,sans-serif';
- const messageArea=$('messages');if(messageArea){messageArea.dataset.wallpaper=settings.wallpaper;messageArea.classList.add('wallpaper');}
+function normalizeSettings(){
+ const design=window.BobikDesign,mode=settings.mode||settings.theme||'dark';settings.mode=['dark','light'].includes(mode)?mode:'dark';settings.theme=settings.mode;settings.font='onest';
+ if(!design?.COLOR_THEMES?.[settings.colorTheme])settings.colorTheme='classic';if(!design?.WALLPAPERS?.[settings.wallpaper])settings.wallpaper='bobik';
+ const intensity=Number(settings.wallpaperIntensity??design?.WALLPAPERS?.[settings.wallpaper]?.intensity??.12);settings.wallpaperIntensity=Number.isFinite(intensity)?Math.max(0,Math.min(.22,intensity)):(design?.WALLPAPERS?.[settings.wallpaper]?.intensity??.12);
+ settings.wallpaperPatternOff=settings.wallpaperPatternOff===true;settings.wallpaperOverrides=settings.wallpaperOverrides&&typeof settings.wallpaperOverrides==='object'?settings.wallpaperOverrides:{};
+ settings.compactChats=settings.compactChats==='off'?'off':'on';return settings;
 }
-async function saveSettings(){let {error}=await sb.from('user_settings').upsert({user_id:user.id,preferences:settings,updated_at:new Date().toISOString()});if(error){toast(friendlyUserError(error,'сохранить настройки'));return false}applySettings();return true}
+function appearanceSettingsSnapshot(){return {mode:settings.mode||settings.theme||'dark',theme:settings.mode||settings.theme||'dark',colorTheme:settings.colorTheme||'classic',wallpaper:settings.wallpaper||'bobik',wallpaperIntensity:settings.wallpaperIntensity??.12,wallpaperPatternOff:!!settings.wallpaperPatternOff,wallpaperOverrides:settings.wallpaperOverrides||{},customWallpaperData:settings.customWallpaperData||''}}
+function persistAppearanceSettings(savedAt=Date.now()){if(!user?.id)return;localAppearanceTimestamp=savedAt;try{localStorage.setItem('bg-appearance-v2:'+String(user.id),JSON.stringify({appearance:appearanceSettingsSnapshot(),savedAt}))}catch(error){console.warn('Local appearance cache unavailable:',error?.message||error)}}
+function loadAppearanceCache(ownerId){localAppearanceTimestamp=0;try{const cached=localStorage.getItem('bg-appearance-v2:'+ownerId);if(cached){const parsed=JSON.parse(cached),appearance=parsed?.appearance&&typeof parsed.appearance==='object'?parsed.appearance:parsed;settings={...settings,...appearance};localAppearanceTimestamp=Number(parsed?.savedAt)||0}}catch(error){console.warn('Local appearance cache invalid:',error?.message||error)}normalizeSettings();applySettings();return localAppearanceTimestamp}
+async function loadSettings(){const ownerId=String(user?.id||'');if(!ownerId)return;const cachedAt=loadAppearanceCache(ownerId);try{const {data,error}=await sb.from('user_settings').select('preferences,updated_at').eq('user_id',ownerId).maybeSingle();if(error)throw error;if(String(user?.id)!==ownerId)return;const remoteAt=Date.parse(data?.updated_at||'')||0;if(data?.preferences&&(remoteAt>cachedAt||(!cachedAt&&!remoteAt))){settings={...settings,...data.preferences};if(!Object.prototype.hasOwnProperty.call(data.preferences,'mode')&&['light','dark'].includes(data.preferences.theme))settings.mode=data.preferences.theme;localAppearanceTimestamp=remoteAt}}catch(error){if(String(user?.id)===ownerId)console.warn('Settings load failed:',error?.message||error)}if(String(user?.id)===ownerId){normalizeSettings();persistAppearanceSettings(localAppearanceTimestamp||Date.now());applySettings()}}
+function applyWallpaperLayer(element,wallpaperId,mode,intensity,patternOff,customPhoto=''){
+ if(!element)return;const design=window.BobikDesign,dpr=Math.min(2,window.devicePixelRatio||1),wallpaper=design?.WALLPAPERS?.[wallpaperId]||design?.WALLPAPERS?.bobik;
+ let gradient=design?.wallpaperGradient(wallpaperId,mode)||'linear-gradient(145deg,#101a2b,#182847)',tile='none';
+ if(wallpaperId==='custom'&&/^data:image\/(?:jpeg|webp|png);base64,/i.test(customPhoto)){gradient='linear-gradient(rgba(8,13,22,.28),rgba(8,13,22,.28)),url("'+customPhoto+'")';if(mode==='light')gradient='linear-gradient(rgba(241,245,249,.18),rgba(241,245,249,.18)),url("'+customPhoto+'")'}
+ else if(!patternOff&&wallpaper?.emoji?.length){tile=design.wallpaperTile(wallpaperId,mode,dpr,intensity)||'none'}
+ element.dataset.wallpaper=wallpaperId;element.style.setProperty('--wallpaper-gradient',gradient);element.style.setProperty('--wallpaper-image',tile);element.style.setProperty('--wallpaper-image-list',tile==='none'?'none':design.wallpaperTile(wallpaperId,mode,dpr,intensity*.6)||'none');element.style.setProperty('--wallpaper-tile-size','320px');
+}
+function applyWallpaperSettings(){
+ const mode=settings.mode||settings.theme||'dark',globalId=settings.wallpaper||'bobik',intensity=Number(settings.wallpaperIntensity??.12),off=!!settings.wallpaperPatternOff,body=document.body;
+ body.dataset.wallpaper=globalId;applyWallpaperLayer(body,globalId,mode,intensity,off,settings.customWallpaperData);applyWallpaperLayer(document.querySelector('.sidebar'),globalId,mode,intensity*.6,off,settings.customWallpaperData);
+ const scope=current?'direct:'+String(current.id):activeCommunity?'community:'+String(activeCommunity.id):'',override=scope?settings.wallpaperOverrides?.[scope]:null,chatId=typeof override==='string'?override:override?.wallpaper||globalId;
+ applyWallpaperLayer($('messages'),chatId,mode,intensity,off,settings.customWallpaperData);applyWallpaperLayer(document.querySelector('.community-timeline'),chatId,mode,intensity,off,settings.customWallpaperData);
+}
+function applySettings(){
+ normalizeSettings();const body=document.body,root=document.documentElement,design=window.BobikDesign,tokens=design?.resolveTheme(settings.mode,settings.colorTheme);
+ body.classList.toggle('light',settings.mode==='light');body.dataset.mode=settings.mode;body.dataset.colorTheme=settings.colorTheme;
+ if(tokens){for(const [name,value] of Object.entries({'--bg':tokens.bg,'--surface':tokens.surface,'--surface-2':tokens.elevated,'--surface-3':tokens.elevated,'--text':tokens.text,'--text-2':tokens.text2,'--text-3':tokens.text3,'--muted':tokens.text2,'--subtle':tokens.text3,'--accent':tokens.accentText,'--accent-brand':tokens.accent,'--accent-strong':tokens.accentText,'--incoming-text':tokens.incomingText,'--bubble-outgoing-start':tokens.outgoingStart,'--bubble-outgoing-end':tokens.outgoingEnd,'--bubble-outgoing-text':tokens.outgoingText,'--success':tokens.status.success,'--warning':tokens.status.warning,'--danger':tokens.status.danger,'--glass-fill':tokens.glass,'--theme-tint':design.COLOR_THEMES[settings.colorTheme].tint||'transparent'}))body.style.setProperty(name,value)}
+ root.style.colorScheme=settings.mode==='light'?'light':'dark';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',tokens?.bg||'#0A0D14');
+ settings.compactChats=settings.compactChats==='off'?'off':'on';body.dataset.messageSize=settings.messageSize||'normal';body.dataset.chatPreview=settings.chatPreview||'on';body.dataset.compactChats=settings.compactChats;body.classList.toggle('reduce-motion',settings.animations==='off');root.style.setProperty('--radius',settings.messageSize==='compact'?'12px':settings.messageSize==='large'?'22px':'18px');body.style.fontFamily='var(--font-family)';
+ applyWallpaperSettings();
+}
+async function saveSettings(){if(!user?.id)return false;normalizeSettings();applySettings();const updatedAt=new Date().toISOString();persistAppearanceSettings(Date.parse(updatedAt));const {error}=await sb.from('user_settings').upsert({user_id:user.id,preferences:settings,updated_at:updatedAt});if(error){toast(friendlyUserError(error,'сохранить настройки'));return false}return true}
 function openProfileSetup(){
  openModal('<div class="setup-head"><span class="eyebrow">ПОСЛЕДНИЙ ШАГ</span><h2>Твой профиль BobikGram</h2><p>Добавь фото и баннер, придумай имя и юзернейм. Значок можно выбрать прямо сейчас.</p></div>'+
   '<div class="setup-avatar-line"><div class="setup-avatar-preview" id="pAvatarPreview">🐶</div><div><b>Аватар</b><div class="small muted">Квадратное фото, которое видно в чатах.</div><label class="file-pick">'+icon('plus',15)+' Загрузить и обрезать<input id="pAvatar" type="file" accept="image/*"></label></div></div>'+
@@ -288,6 +310,8 @@ function renderLists(){
  const peopleFiltered=people.filter(p=>(p.name+' '+p.username).toLowerCase().includes(q)).slice(0,q?30:8);
   $('suggestions').innerHTML=peopleFiltered.map(p=>'<button class="chatrow" data-person="'+esc(p.id)+'"><div class="avatar">'+avatar(p.avatar_url,p.name)+'</div><div class="chatmeta"><div class="chatname">'+esc(p.name)+' '+esc(p.badge||'')+'</div><div class="preview">🐶 @'+esc(p.username)+'</div></div><span class="iconbtn" style="width:30px;height:30px">'+icon('plus',17)+'</span></button>').join('')||(q?'<p class="small muted" style="padding:10px">Люди не найдены.</p>':'<p class="small muted" style="padding:10px">Пока нет предложений.</p>');
 }
+let previousChatListScroll=0;
+$('chatList').addEventListener('scroll',()=>{const app=$('app'),top=$('chatList').scrollTop;if(activeTab!=='chats'||app.classList.contains('conversation-mode')||document.activeElement===$('chatSearch')){app.classList.remove('list-header-hidden');previousChatListScroll=top;return}if(top<=4||top<previousChatListScroll-8)app.classList.remove('list-header-hidden');else if(top>previousChatListScroll+8&&top>28)app.classList.add('list-header-hidden');previousChatListScroll=top},{passive:true});
 function setConversationLast(chatId,row){const key=String(chatId),c=conversations.find(x=>String(x.id)===key);conversationLocalLast.set(key,{at:Date.now(),row:row||null});if(!c)return;c.last=row||null;c.last_message_at=row?.created_at||null;conversations.sort((a,b)=>Date.parse(b.last_message_at||b.last?.created_at||0)-Date.parse(a.last_message_at||a.last?.created_at||0));renderLists()}
 function time(d){return new Date(d).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}function messageDateLabel(d){const x=new Date(d),now=new Date();if(x.toDateString()===now.toDateString())return 'Сегодня, '+x.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});const y=new Date(now);y.setDate(y.getDate()-1);if(x.toDateString()===y.toDateString())return 'Вчера';return x.toLocaleDateString('ru-RU',{day:'numeric',month:'long',...(x.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})})}function chatListTime(d){const x=new Date(d),n=new Date(),same=x.toDateString()===n.toDateString();if(same)return time(d);const y=new Date(n);y.setDate(y.getDate()-1);if(x.toDateString()===y.toDateString())return 'вчера';if((n-x)<6*86400000)return x.toLocaleDateString('ru-RU',{weekday:'short'});return x.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}function kindLabel(k){return ({image:'Фото',video:'Видео',audio:'Музыка',voice:'Голосовое сообщение',document:'Файл',sticker:'Стикер',gif:'GIF',circle:'Видеокружок'})[k]||'Вложение'}
   $('chatList').addEventListener('click',e=>{if(e.target.closest('[data-retry-conversations]')){e.stopPropagation();void loadConversations()}},true);$('chatList').addEventListener('keydown',e=>{if(e.target.closest('[data-pin-chat]'))e.stopPropagation()},true);$('chatList').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-chat-community]')){e.preventDefault();openCommunity(e.target.closest('[data-chat-community]').dataset.chatCommunity)}};$('chatList').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-chat]')){e.preventDefault();const c=conversations.find(x=>String(x.id)===String(e.target.closest('[data-chat]').dataset.chat));if(c)openChat(c)}});$('chatList').onclick=async e=>{const pin=e.target.closest('[data-pin-chat]');if(pin){e.stopPropagation();const previous=[...(settings.pinnedChats||[])],key=pin.dataset.pinChat,list=new Set(previous);if(list.has(key))list.delete(key);else list.add(key);settings.pinnedChats=[...list];renderLists();if(!await saveSettings()){settings.pinnedChats=previous;renderLists()}return}let community=e.target.closest('[data-chat-community]');if(community){await openCommunity(community.dataset.chatCommunity);return}let b=e.target.closest('[data-chat]');if(b){let c=conversations.find(x=>String(x.id)===String(b.dataset.chat));if(c)openChat(c)}};$('suggestions').onclick=async e=>{let b=e.target.closest('[data-person]');if(b)await startChat(b.dataset.person)};$('discover').onclick=$('discoverPeople').onclick=()=>showDiscover();
@@ -595,6 +619,7 @@ function renderSettings(){
  $('screen').innerHTML='<div class="settings-page"><div class="settings-page-heading"><div><span class="eyebrow">BOBIKGRAM</span><h2>Настройки</h2><p>Управляй профилем и оформлением приложения.</p></div><div class="settings-user-chip"><span class="settings-user-avatar">'+avatar(profile?.avatar_url,profile?.name)+'</span><span><b>'+esc(profile?.name||'Профиль')+'</b><small>@'+esc(profile?.username||'')+'</small></span></div></div><div id="settingsBody" class="settings-body"></div></div>';
  const body=$('settingsBody');
  body.onclick=async e=>{
+  const customWallpaper=e.target.closest('[data-wallpaper-custom]');if(customWallpaper){body.querySelector('[data-wallpaper-file]')?.click();return}
   const category=e.target.closest('[data-settings-category]');if(category){showSetting(category.dataset.settingsCategory);return}
   const back=e.target.closest('[data-settings-back]');if(back){showSetting(back.dataset.settingsBack);return}
   const open=e.target.closest('[data-settings-open]');if(open){showSettingDetail(open.dataset.settingsParent,open.dataset.settingsOpen);return}
@@ -609,12 +634,31 @@ function renderSettings(){
     if(error){toast(error.message);return}
     profile={...profile,...patch};showSettingDetail(parent,key);toast('Настройки сохранены');return;
    }
-   settings[key]=value;const saved=await saveSettings();if(saved){showSettingDetail(parent,key);toast('Настройки сохранены')}
+   if(key==='wallpaper'&&value==='custom'&&!settings.customWallpaperData){body.querySelector('[data-wallpaper-file]')?.click();return}
+   if(key==='wallpaper'){const scope=currentWallpaperScopeKey();if(scope&&wallpaperEditScope==='chat')settings.wallpaperOverrides={...(settings.wallpaperOverrides||{}),[scope]:value};else settings.wallpaper=value}
+   else if(key==='mode'){settings.mode=value;settings.theme=value}else settings[key]=value;
+   const saving=saveSettings();showSettingDetail(parent,key);if(await saving)toast('Настройки сохранены');return;
   }
+ };
+ body.oninput=e=>{const slider=e.target.closest('[data-wallpaper-intensity]');if(!slider)return;settings.wallpaperIntensity=Number(slider.value)/100;const out=body.querySelector('[data-wallpaper-intensity-value]');if(out)out.value=slider.value+'%';applySettings()};
+ body.onchange=async e=>{
+  if(e.target.matches('[data-wallpaper-chat-scope]')){wallpaperEditScope=e.target.checked?'chat':'global';showSettingDetail('view','wallpaper');return}
+  if(e.target.matches('[data-wallpaper-pattern-off]')){settings.wallpaperPatternOff=e.target.checked;applySettings();if(await saveSettings())toast('Обои обновлены');return}
+  if(e.target.matches('[data-wallpaper-intensity]')){if(await saveSettings())toast('Интенсивность сохранена');return}
+  const fileInput=e.target.closest('[data-wallpaper-file]');if(fileInput?.files?.[0]){try{settings.customWallpaperData=await compressWallpaperImage(fileInput.files[0]);const scope=currentWallpaperScopeKey();if(scope&&wallpaperEditScope==='chat')settings.wallpaperOverrides={...(settings.wallpaperOverrides||{}),[scope]:'custom'};else settings.wallpaper='custom';const saving=saveSettings();showSettingDetail('view','wallpaper');if(await saving)toast('Собственное фото применено')}catch(error){toast(error.message||'Не удалось установить фото')}finally{fileInput.value=''}}
  };
  showSetting('home');
 }
  function settingsRow(title,description,key,parent,value){return '<button class="settings-row" type="button" data-settings-parent="'+parent+'" data-settings-open="'+key+'"><span class="settings-row-icon">'+icon(key==='wallpaper'?'image':key==='theme'?'settings':key==='avatar_vis'||key==='channel_vis'||key==='show_online'?'privacy':key==='animations'?'motion':key==='chatPreview'?'chat':key==='font'?'text':'settings')+'</span><span class="settings-row-copy"><b>'+title+'</b><small>'+description+'</small></span><span class="settings-row-value">'+value+'</span><span class="settings-row-arrow">'+icon('next')+'</span></button>'}
+function currentWallpaperScopeKey(){return current?'direct:'+String(current.id):activeCommunity&&document.body.classList.contains('conversation-mode')?'community:'+String(activeCommunity.id):''}
+async function compressWallpaperImage(file){
+ if(!file?.type?.startsWith('image/'))throw new Error('Выбери изображение.');if(file.size>16*1024*1024)throw new Error('Файл слишком большой. Выбери изображение до 16 МБ.');
+ let bitmap;if(typeof createImageBitmap==='function')bitmap=await createImageBitmap(file);else bitmap=await new Promise((resolve,reject)=>{const image=new Image(),url=URL.createObjectURL(file);image.onload=()=>{URL.revokeObjectURL(url);resolve(image)};image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Не удалось открыть изображение.'))};image.src=url});
+ const width=bitmap.width||bitmap.naturalWidth,height=bitmap.height||bitmap.naturalHeight,scale=Math.min(1,1024/Math.max(width,height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+ const context=canvas.getContext('2d',{alpha:false});if(!context){bitmap.close?.();throw new Error('Не удалось обработать это изображение.')}context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.7));if(!blob)throw new Error('Не удалось сжать изображение.');if(blob.size>450*1024)throw new Error('Фото после сжатия всё ещё слишком большое. Выбери другое изображение.');
+ return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Не удалось прочитать изображение.'));reader.readAsDataURL(blob)})
+}
 function showSetting(tab){
  const body=$('settingsBody');if(!body)return;
  if(tab==='home'){
@@ -633,8 +677,9 @@ function showSetting(tab){
     '<button class="settings-row" type="button" data-settings-action="open-profile"><span class="settings-row-icon">'+icon('group')+'</span><span class="settings-row-copy"><b>Мои каналы и группы</b><small>Юзернеймы и сообщества в профиле</small></span><span class="settings-row-arrow">'+icon('next')+'</span></button></div>';
  }else if(tab==='view'){
   content='<div class="settings-group"><div class="settings-group-title">Оформление</div>'+
-     settingsRow('Цветовая тема','Светлая или тёмная палитра','theme','view',({dark:'Тёмная',light:'Светлая'})[settings.theme]||'Тёмная')+
-     settingsRow('Обои чатов','Бесконечные лапки и Бобик или однотонный фон','wallpaper','view',({bobik:'Лапки и Бобик',plain:'Спокойные'})[settings.wallpaper]||'Лапки и Бобик')+
+     settingsRow('Режим','Переключение светлой и тёмной палитры','mode','view',settings.mode==='light'?'Светлый':'Тёмный')+
+     settingsRow('Цветовая тема','Акцент и цвет исходящих сообщений','colorTheme','view',window.BobikDesign.COLOR_THEMES[settings.colorTheme]?.name||'Классика')+
+     settingsRow('Обои','Узор, градиент или собственное фото','wallpaper','view',window.BobikDesign.WALLPAPERS[settings.wallpaper]?.name||'Бобик')+
    settingsRow('Размер сообщений','Компактный, обычный или крупный','messageSize','view',({compact:'Компактный',normal:'Обычный',large:'Крупный'})[settings.messageSize]||'Обычный')+
    '</div>';
  }else if(tab==='privacy'){
@@ -659,12 +704,15 @@ function showSettingDetail(parent,key){
  const body=$('settingsBody');if(!body)return;
   const back='<div class="settings-subheading"><button class="settings-back" type="button" data-settings-back="'+parent+'" aria-label="Назад">'+icon('back')+'</button><div><h3>';
  let title='',description='',options=[];
- if(parent==='view'&&key==='theme'){
-  title='Цветовая тема';description='Предпросмотр меняется сразу после выбора.';
-  options=[['dark','Тёмная','Умеренно светлая фирменная палитра BobikGram','theme-dark'],['light','Светлая','Чистая светлая палитра BobikGram','theme-light']];
+ if(parent==='view'&&key==='mode'){
+  title='Режим';description='Светлый и тёмный режим можно сочетать с любой цветовой темой.';
+  options=[['dark','Тёмный','Тёмный фон с читаемыми поверхностями','mode-dark'],['light','Светлый','Светлая палитра с мягким голубым фоном','mode-light']];
+ }else if(parent==='view'&&key==='colorTheme'){
+  title='Цветовая тема';description='Выбери акцент и градиент своих сообщений.';
+  options=Object.entries(window.BobikDesign.COLOR_THEMES).map(([id,theme])=>[id,theme.name,'Цвета применяются и к плавающим элементам.',id]);
  }else if(parent==='view'&&key==='wallpaper'){
-  title='Обои чатов';description='Повторяющийся лёгкий узор из лапок и Бобика или однотонный фон.';
-  options=[['bobik','Бобики и лапки','Статичный повторяющийся узор без тяжёлой анимации'],['plain','Спокойный фон','Однотонная заливка без узора']];
+  title='Обои';description='Повторяющийся узор рисуется одной лёгкой SVG-плиткой.';
+  options=Object.entries(window.BobikDesign.WALLPAPERS).map(([id,wallpaper])=>[id,wallpaper.name,wallpaper.emoji.length?wallpaper.emoji.join(' ')+' · повторяющийся узор':'Мягкий градиент без рисунка']);
  }else if(parent==='view'&&key==='messageSize'){
   title='Размер сообщений';description='Проверь, как будут выглядеть сообщения.';
   options=[['compact','Компактный','Больше сообщений на экране'],['normal','Обычный','Сбалансированный размер'],['large','Крупный','Крупнее текст и отступы']];
@@ -688,17 +736,20 @@ function showSettingDetail(parent,key){
   title='Анимации';description='Плавные переходы или более спокойный интерфейс.';
   options=[['on','Включены','Небольшие переходы между экранами'],['off','Выключены','Без лишних движений']];
  }
- const currentValue=parent==='privacy'?(key==='show_online'?String(profile.show_online!==false):(profile[key]||'all')):(settings[key]||'');
+ if(key==='wallpaper')wallpaperEditScope=currentWallpaperScopeKey()&&settings.wallpaperOverrides?.[currentWallpaperScopeKey()]?'chat':'global';
+ const activeScope=currentWallpaperScopeKey(),overrideWallpaper=activeScope?settings.wallpaperOverrides?.[activeScope]:null,currentWallpaper=typeof overrideWallpaper==='string'?overrideWallpaper:overrideWallpaper?.wallpaper||settings.wallpaper;
+ const currentValue=parent==='privacy'?(key==='show_online'?String(profile.show_online!==false):(profile[key]||'all')):key==='mode'?settings.mode:key==='theme'?settings.theme:key==='wallpaper'&&wallpaperEditScope==='chat'?currentWallpaper:(settings[key]||'');
  const cards=options.map(o=>{
   const selected=currentValue===o[0];let art='';
-  if(key==='theme')art='<span class="theme-art '+o[3]+'"><i></i><i></i><i></i></span>';
-  else if(key==='wallpaper')art='<span class="wallpaper-art wallpaper-'+o[0]+'"><i></i><i></i><i></i></span>';
+  if(key==='mode'||key==='colorTheme'){const colorTheme=key==='colorTheme'?window.BobikDesign.COLOR_THEMES[o[0]]:null;art='<span class="theme-art '+(key==='mode'?o[3]:'theme-'+o[0])+'"'+(colorTheme?' style="--swatch-a:'+colorTheme.accent+';--swatch-b:'+colorTheme.outgoing[1]+';--bubble-outgoing-start:'+colorTheme.outgoing[0]+';--bubble-outgoing-end:'+colorTheme.outgoing[1]+'"':'')+'><i></i><i></i><i></i></span>'}
+  else if(key==='wallpaper'){const wallpaper=window.BobikDesign.WALLPAPERS[o[0]],gradient='linear-gradient(145deg,'+wallpaper.light[0]+','+wallpaper.light[1]+')';art='<span class="wallpaper-art wallpaper-'+o[0]+'" style="--wallpaper-gradient:'+gradient+';--wallpaper-image:none"><i>'+esc(wallpaper.emoji.slice(0,2).join(''))+'</i></span>'}
   else if(key==='messageSize')art='<span class="message-size-art size-'+o[0]+'"><i></i><i></i><i></i></span>';
   else if(key==='font')art='<span class="font-art font-'+o[0]+'">Aa Бб 123</span>';
   else art='<span class="privacy-art">'+icon(key==='show_online'?(o[0]==='true'?'profile':'privacy'):key==='chatPreview'?'chat':key==='compactChats'?'text':key==='animations'?'motion':o[0]==='all'?'profile':o[0]==='contacts'?'group':'privacy')+'</span>';
   return '<button class="settings-choice '+(selected?'selected':'')+'" type="button" data-settings-choice="'+key+'" data-choice-parent="'+parent+'" data-choice-value="'+o[0]+'">'+art+'<b>'+o[1]+'</b><small>'+o[2]+'</small><span class="settings-choice-check">'+(selected?icon('check',16):'')+'</span></button>';
  }).join('');
- body.innerHTML=back+title+'</h3><p>'+description+'</p></div></div><div class="settings-choice-grid '+(key==='wallpaper'?'wallpaper-choice-grid':'')+'">'+cards+'</div>';
+ const wallpaperControls=key==='wallpaper'?'<section class="wallpaper-controls"><label class="wallpaper-intensity"><span><b>Яркость рисунка</b><small><output data-wallpaper-intensity-value>'+Math.round(settings.wallpaperIntensity*100)+'%</output></small></span><input type="range" min="0" max="22" step="1" value="'+Math.round(settings.wallpaperIntensity*100)+'" data-wallpaper-intensity></label><label class="wallpaper-toggle"><input type="checkbox" data-wallpaper-pattern-off '+(settings.wallpaperPatternOff?'checked':'')+'><span><b>Без рисунка</b><small>Оставить только градиент</small></span></label>'+(activeScope?'<label class="wallpaper-toggle"><input type="checkbox" data-wallpaper-chat-scope '+(wallpaperEditScope==='chat'?'checked':'')+'><span><b>Только для этого чата</b><small>Не менять общие обои</small></span></label>':'')+'<button type="button" class="btn wallpaper-photo-button" data-wallpaper-custom>Выбрать фото</button><input type="file" accept="image/*" class="hidden" data-wallpaper-file></section>':'';
+ body.innerHTML=back+title+'</h3><p>'+description+'</p></div></div><div class="settings-choice-grid '+(key==='wallpaper'?'wallpaper-choice-grid':'')+'">'+cards+'</div>'+wallpaperControls;
 }
 function openModal(html){$('modalContent').innerHTML=html;$('modalContent').querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='×')b.innerHTML=icon('close')});$('modalContent').querySelectorAll('.btn,.file-pick').forEach(el=>{const n=Array.from(el.childNodes).find(x=>x.nodeType===3&&x.textContent.trimStart().startsWith('＋'));if(n){n.textContent=n.textContent.replace('＋','');el.insertAdjacentHTML('afterbegin',icon('plus',16))}});$('modal').classList.remove('hidden')}function closeModal(){$('modal').classList.add('hidden');$('modal').classList.remove('profile-setup-modal','crop-modal')}$('modal').onclick=e=>{if(e.target===$('modal')&&!$('modal').classList.contains('profile-setup-modal')&&!$('modal').classList.contains('crop-modal'))closeModal()};
 function stopPresence(){if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}}
@@ -1690,12 +1741,12 @@ openModal=function(html){openModalBaseWithSelects(html);enhanceSelectInputs($('m
 /* Full-screen conversation mode on mobile. */
 const openChatBaseForMode=openChat;
 let chatBackPending=false;
-openChat=async function(c){chatBackPending=false;$('chatScreen').classList.remove('is-leaving');$('app').classList.add('conversation-mode');await openChatBaseForMode(c)};
+openChat=async function(c){chatBackPending=false;$('chatScreen').classList.remove('is-leaving');$('app').classList.add('conversation-mode');const pending=openChatBaseForMode(c);applyWallpaperSettings();await pending;applyWallpaperSettings()};
 const directBackBase=$('back').onclick;
-$('back').onclick=async function(e){if(chatBackPending)return;chatBackPending=true;const view=$('chatScreen'),animation=view&&!view.classList.contains('hidden')?view.animate?.([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(22px)'}],{duration:145,easing:'cubic-bezier(.2,.8,.25,1)'}):null;if(animation)await animation.finished.catch(()=>{});if(directBackBase)await directBackBase.call(this,e);$('app').classList.remove('conversation-mode');chatBackPending=false};
+ $('back').onclick=async function(e){if(chatBackPending)return;chatBackPending=true;const view=$('chatScreen'),animation=view&&!view.classList.contains('hidden')?view.animate?.([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(22px)'}],{duration:145,easing:'cubic-bezier(.2,.8,.25,1)'}):null;if(animation)await animation.finished.catch(()=>{});if(directBackBase)await directBackBase.call(this,e);$('app').classList.remove('conversation-mode');applyWallpaperSettings();chatBackPending=false};
 
 const openCommunityBaseForMode=openCommunity;
- openCommunity=async function(id){if(String(activeCommunity?.id)!==String(id))communityReturnTab=activeTab==='chats'?'chats':activeTab==='profile'?'profile':'communities';$('app').classList.add('conversation-mode');await openCommunityBaseForMode(id)};
+ openCommunity=async function(id){if(String(activeCommunity?.id)!==String(id))communityReturnTab=activeTab==='chats'?'chats':activeTab==='profile'?'profile':'communities';$('app').classList.add('conversation-mode');await openCommunityBaseForMode(id);applyWallpaperSettings()};
 const originalShowTab=showTab;
 function moveNavBubble(tab,instant=false){
  const nav=document.querySelector('.nav');if(!nav)return;
