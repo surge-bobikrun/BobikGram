@@ -2487,3 +2487,68 @@ body #screen:not(.community-screen)>.community-page{
  body #screen .settings-choice-grid{gap:11px;padding:2px}
  body #screen .settings-choice{padding:11px}
 }
+
+
+/* Stage 10: profile and community frames grow with their content on phones. */
+@media(max-width:650px),(hover:none),(pointer:coarse){
+ body .full-page-content{min-width:0;overflow-x:hidden}
+ body .full-page-content>.profile-editor-shell{
+  width:100%;
+  height:auto;
+  min-height:0;
+  overflow:visible;
+  display:flex;
+  flex-direction:column;
+ }
+ body .full-page-content .profile-editor-main{
+  flex:none;
+  min-width:0;
+  overflow:visible;
+  padding:0 12px 14px;
+ }
+ body .full-page-content .profile-editor-footer{position:sticky;bottom:0;z-index:3}
+ body .full-page-content .editor-media-card,
+ body .full-page-content .community-create-media,
+ body .full-page-content .community-manage-media{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  grid-template-columns:minmax(0,1fr);
+  align-items:stretch;
+  overflow:visible;
+ }
+ body .full-page-content .editor-media-card>*,
+ body .full-page-content .community-create-media>*,
+ body .full-page-content .community-manage-media>*{min-width:0;max-width:100%}
+ body .full-page-content .community-create-media-row{flex-wrap:wrap;min-width:0}
+ body .full-page-content .community-manage-media .community-manage-avatar,
+ body .full-page-content .community-manage-media .file-pick{justify-self:start}
+ body .full-page-content .edit-banner-preview,
+ body .full-page-content .community-manage-banner,
+ body .full-page-content .community-create-banner{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+ }
+ body .community-preview-page,
+ body .community-preview-card,
+ body .community-details-page,
+ body .community-details-card,
+ body .community-profile-top,
+ body .community-profile-copy{
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+ }
+ body .community-profile-top{grid-template-columns:56px minmax(0,1fr)!important;align-items:start}
+ body .community-profile-copy,
+ body .community-profile-copy>*,
+ body .community-preview-info>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ body .community-profile-cover{width:100%;max-width:100%;overflow:hidden}
+ body .community-profile-cover img,
+ body .community-preview-cover img{display:block;width:100%;max-width:100%;object-fit:cover}
+ body .profile-username-card{min-width:0;max-width:100%;overflow-wrap:anywhere}
+}
