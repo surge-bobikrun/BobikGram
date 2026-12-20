@@ -29,6 +29,14 @@ test('светлая тема включается до первой отрис�
   assert.match(app, /setAttribute\('content',tokens\?\.bg\|\|'#263744'\)/);
 });
 
+test('после OAuth настройки применяются до показа приложения', () => {
+  assert.match(html, /id="bootSplash" class="boot-splash hidden"/);
+  const boot = app.slice(app.indexOf('async function bootProfile('), app.indexOf('\n}', app.indexOf('async function bootProfile(')));
+  assert.ok(boot.indexOf('Promise.allSettled([loadProfile(),loadSettings()])') < boot.indexOf('showApp()'));
+  assert.match(app, /function showBootSplash\(\)/);
+  assert.match(tokens, /body \.boot-splash\{position:fixed;inset:0/);
+});
+
 test('градиент обоев применяется независимо от наличия эмодзи', () => {
   assert.match(app, /let gradient=design\?\.wallpaperGradient\(wallpaperId,mode\)/);
   assert.match(app, /element\.style\.setProperty\('--wallpaper-gradient',gradient\)/);

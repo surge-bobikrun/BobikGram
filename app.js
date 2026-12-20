@@ -75,8 +75,9 @@ function openImagePreview(source,title='Просмотр изображения'
  document.body.appendChild(overlay);document.body.style.overflow='hidden';document.addEventListener('keydown',onKey);zoom();
 }
 
-function showAuth(){ $('auth').classList.remove('hidden');$('app').classList.add('hidden') }
-function showApp(){ $('auth').classList.add('hidden');$('app').classList.remove('hidden') }
+function showAuth(){ $('bootSplash').classList.add('hidden');$('auth').classList.remove('hidden');$('app').classList.add('hidden') }
+function showBootSplash(){ $('auth').classList.add('hidden');$('app').classList.add('hidden');$('bootSplash').classList.remove('hidden') }
+function showApp(){ $('bootSplash').classList.add('hidden');$('auth').classList.add('hidden');$('app').classList.remove('hidden') }
 let googleRedirectPending=false;
 async function startGoogleSignIn(){
  const b=$('googleSignIn');if(googleRedirectPending)return;
@@ -125,7 +126,7 @@ function clearSignedInState(){
 }
 $('logout').onclick=async()=>{const {error}=await sb.auth.signOut();if(error)toast(friendlyUserError(error,'выйти из аккаунта'))};
 $('openMyProfile').onclick=()=>showTab('profile');
-async function boot(u){user=u;showApp();await bootProfile(u)}
+async function boot(u){user=u;showBootSplash();await bootProfile(u)}
 let bootingUserId=null,bootingPromise=null,bootedUserId=null;
 function bootOnce(u){
  if(!u?.id)return Promise.resolve();
@@ -146,7 +147,12 @@ async function restoreSessionWithRetry(){
  }
  throw lastError||new Error('Session restore failed');
 }
-async function bootProfile(u){if(user?.id&&String(user.id)!==String(u?.id))clearSignedInState();user=u;showApp();$('userTag').textContent='Мой профиль';$('chatList').innerHTML='<div class="loading-row"><i></i><span>Загружаем чаты</span></div>';await Promise.allSettled([loadProfile(),loadSettings()]);if(String(user?.id)!==String(u?.id))return;if(!profile){$('chatList').innerHTML='<div class="card stack"><b>Не удалось загрузить профиль</b><p class="muted">Чаты пока недоступны. Проверь соединение и повтори загрузку.</p><button type="button" class="btn primary" id="profileLoadRetry">Повторить</button></div>';$('profileLoadRetry').onclick=()=>void bootProfile(u);return}if(!profile.profile_complete){openProfileSetup();return}showTab('chats');startPresence();void Promise.all([refreshAll(),loadCommunities()]).then(()=>renderLists()).catch(error=>{console.error('Initial data load failed:',error);toast(friendlyUserError(error,'загрузить данные'))});const inv=new URLSearchParams(location.search).get('invite');if(inv){history.replaceState({},'',location.pathname);void joinInvite(inv)}}
+async function bootProfile(u){
+ if(user?.id&&String(user.id)!==String(u?.id))clearSignedInState();user=u;showBootSplash();$('userTag').textContent='Мой профиль';$('chatList').innerHTML='<div class="loading-row"><i></i><span>Загружаем чаты</span></div>';
+ await Promise.allSettled([loadProfile(),loadSettings()]);if(String(user?.id)!==String(u?.id))return;showApp();
+ if(!profile){$('chatList').innerHTML='<div class="card stack"><b>Не удалось загрузить профиль</b><p class="muted">Чаты пока недоступны. Проверь соединение и повтори загрузку.</p><button type="button" class="btn primary" id="profileLoadRetry">Повторить</button></div>';$('profileLoadRetry').onclick=()=>void bootProfile(u);return}
+ if(!profile.profile_complete){openProfileSetup();return}showTab('chats');startPresence();void Promise.all([refreshAll(),loadCommunities()]).then(()=>renderLists()).catch(error=>{console.error('Initial data load failed:',error);toast(friendlyUserError(error,'загрузить данные'))});const inv=new URLSearchParams(location.search).get('invite');if(inv){history.replaceState({},'',location.pathname);void joinInvite(inv)}
+}
 async function signProfileRows(rows){
  const result=(rows||[]).map(row=>row?{...row}:row),groups=new Map();
  for(const row of result){if(!row)continue;for(const key of ['avatar_url','banner_url','bio_image_url']){const value=row[key];if(!value)continue;try{const u=new URL(value,location.origin),m=u.pathname.match(/\/storage\/v1\/object\/(?:public|sign)\/avatars\/(.+)$/);if(!m)continue;const token=u.searchParams.get('token');if(token){try{const data=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(Number(data.exp)>Date.now()/1000+3600)continue}catch(_){}}const path=decodeURIComponent(m[1]);if(!groups.has(path))groups.set(path,[]);groups.get(path).push({row,key})}catch(_){}}}
