@@ -1855,7 +1855,6 @@ function openNewChatPicker(){
  $('newChatClose').onclick=closeModal;$('newChatSearch').oninput=e=>render(e.target.value);$('newChatResults').onclick=async e=>{const b=e.target.closest('[data-new-person]');if(!b)return;closeModal();await startChat(b.dataset.newPerson)};
  render();
 }
-$('newChat').onclick=openNewChatPicker;
 
 
 /* BobikGram dropdowns: keep form choices inside the app's visual language. */
