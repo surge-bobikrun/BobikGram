@@ -8,13 +8,16 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const tokens = fs.readFileSync(path.join(root, 'design-tokens.css'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const postViewsMigration = fs.readFileSync(path.join(root, 'database', 'community_post_views.sql'), 'utf8');
+const commentFeaturesMigration = fs.readFileSync(path.join(root, 'database', 'community_comment_features.sql'), 'utf8');
+const secureCommunityMetricsMigration = fs.readFileSync(path.join(root, 'database', 'secure_community_metrics.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
-    html.indexOf('styles.css?v=20261220-stage3'),
-    html.indexOf('design-tokens.css?v=20261220-stage3'),
-    html.indexOf('design-system.js?v=20261220-stage3'),
-    html.indexOf('app.js?v=20261220-stage3')
+    html.indexOf('styles.css?v=20261220-stage4'),
+    html.indexOf('design-tokens.css?v=20261220-stage4'),
+    html.indexOf('design-system.js?v=20261220-stage4'),
+    html.indexOf('app.js?v=20261220-stage4')
   ];
   assert.ok(positions.every(position => position >= 0));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
@@ -78,6 +81,64 @@ test('live updates preserve the reader position in direct chats and communities'
   assert.match(community, /if\(wasNearBottom&&isLatest&&!old\)timeline\.scrollTop=timeline\.scrollHeight/);
   assert.match(community, /timeline\.scrollTop\+=nextAnchor\.getBoundingClientRect\(\)\.top-anchorTop/);
   assert.equal(community.split('timeline.scrollTop=timeline.scrollHeight').length - 1, 1);
+});
+
+test('conversation dates follow the measured header and current pinned-message height', () => {
+  assert.match(app, /function updateConversationGeometry\(\)/);
+  assert.match(app, /ResizeObserver\(updateConversationGeometry\)/);
+  assert.match(app, /setProperty\('--date-stick-top'/);
+  assert.match(styles, /\.comments-page-list>\.day\.glass-date\{position:sticky!important;top:var\(--date-stick-top,8px\)!important/);
+  assert.match(styles, /#chatScreen>\.pinned-message,body \.community-conversation>#communityPinned\{top:var\(--pinned-top/);
+});
+
+test('channel publication is reused in comments and its reactions remain shared', () => {
+  const post = app.slice(app.indexOf('function communityPostHtml('), app.indexOf('\nfunction updateCommunityPostViewCount', app.indexOf('function communityPostHtml(')));
+  const comments = app.slice(app.indexOf('async function openComments('), app.indexOf('\nasync function restoreCommunityEditPage', app.indexOf('async function openComments(')));
+  assert.match(post, /data-post-react/);
+  assert.match(post, /ids\.map\(String\)\.includes\(String\(user\.id\)\)/);
+  assert.match(post, /c\.kind==='group'&&mine/);
+  assert.match(comments, /communityPostHtml\(postData,community,\{showComments:false\}\)/);
+  assert.match(comments, /saveReactionToggle\(target,postReact\.dataset\.emoji/);
+  assert.match(comments, /messageDateLabel\(comment\.created_at\)/);
+  assert.match(comments, /data-comment-menu/);
+  assert.match(comments, /data-comment-react/);
+  assert.match(comments, /data-comment-jump/);
+  assert.match(comments, /activeCommentMediaSender=uploadCommentFile/);
+  assert.match(comments, /const resizeCommentInput=\(\)=>/);
+  assert.match(comments, /Math\.min\(input\.scrollHeight,120\)/);
+  assert.match(commentFeaturesMigration, /community_comments_reply_scope_fk/i);
+  assert.match(commentFeaturesMigration, /create policy community_comments_delete/i);
+  assert.match(commentFeaturesMigration, /toggle_community_comment_reaction/i);
+});
+
+test('channel posts record unique views only after becoming visible', () => {
+  assert.match(app, /new IntersectionObserver\(entries=>/);
+  assert.match(app, /intersectionRatio>=\.5/);
+  assert.match(app, /rpc\('record_community_post_view'/);
+  assert.match(app, /rpc\('get_community_post_view_counts'/);
+  assert.match(postViewsMigration, /primary key \(message_id, viewer_id\)/i);
+  assert.match(postViewsMigration, /alter table private\.community_post_views enable row level security/i);
+  assert.match(postViewsMigration, /cm\.user_id = v_viewer_id/i);
+  assert.match(postViewsMigration, /revoke all on function public\.record_community_post_view/i);
+});
+
+test('community metric RPCs expose invoker wrappers and deny direct view table access', () => {
+  assert.match(secureCommunityMetricsMigration, /create policy community_post_views_no_direct_access[\s\S]*?using \(false\) with check \(false\)/i);
+  assert.match(secureCommunityMetricsMigration, /create or replace function public\.record_community_post_view[\s\S]*?security invoker/i);
+  assert.match(secureCommunityMetricsMigration, /create or replace function public\.get_community_post_view_counts[\s\S]*?security invoker/i);
+  assert.match(secureCommunityMetricsMigration, /create or replace function public\.toggle_community_comment_reaction[\s\S]*?security invoker/i);
+  assert.match(secureCommunityMetricsMigration, /grant execute on function private\.toggle_community_comment_reaction\(bigint,text\) to authenticated/i);
+  assert.match(secureCommunityMetricsMigration, /community_comments_reply_scope_idx/);
+});
+
+test('profile descriptions wrap, link safely, and username cards copy in old embedded browsers', () => {
+  assert.match(app, /function descriptionMarkup\(/);
+  assert.match(app, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(app, /function usernameCard\(/);
+  assert.match(app, /document\.execCommand\('copy'\)/);
+  assert.match(app, /data-copy-username/);
+  assert.match(styles, /\.profile-description-text\{white-space:pre-wrap;overflow-wrap:anywhere/);
+  assert.match(styles, /\.profile-username-card/);
 });
 
 test('new chat action stays in the chat header without a floating plus button', () => {
