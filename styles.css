@@ -2352,3 +2352,27 @@ body .comments-jump{position:absolute;right:16px;bottom:calc(78px + env(safe-are
 body .comments-jump.hidden{display:none}
 body.light .comments-jump{background:rgba(234,247,255,.88);color:#193142}
 @media(max-width:520px){body .comments-page-compose{padding-left:8px;padding-right:8px}body .comments-jump{right:10px}body .comment-page-bubble{max-width:86%}}
+
+ 
+/* Stage 6: chat list, people and community previews share one vertical scroll. */
+@media(max-width:1023px),(hover:none),(pointer:coarse){
+ body .layout:not(.inchat) .sidebar{
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+ }
+ body .layout:not(.inchat) .sidebar::-webkit-scrollbar{display:none}
+ body .layout:not(.inchat) .chatlist,
+ body .layout:not(.inchat) #suggestions{
+  flex:0 0 auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  height:auto!important;
+  overflow:visible!important;
+  overscroll-behavior:initial!important;
+ }
+ body .layout:not(.inchat) #suggestions{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+ body .layout:not(.inchat) .sidebar::after{display:none!important}
+}
