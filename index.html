@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#354c59"><title>BobikGram</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://kjcmgughjqpurumljpbu.supabase.co" crossorigin><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="./styles.css?v=20261218-design4"><link rel="stylesheet" href="./design-tokens.css?v=20261218-design4"><script defer src="./design-system.js?v=20261218-design4"></script><script defer src="./app.js?v=20261218-design4"></script>
+<link rel="stylesheet" href="./styles.css?v=20261219-layout1"><link rel="stylesheet" href="./design-tokens.css?v=20261219-layout1"><script defer src="./design-system.js?v=20261219-layout1"></script><script defer src="./app.js?v=20261219-layout1"></script>
 </head>
 <body data-color-theme="classic" data-wallpaper="bobik">
 <div id="auth" class="authwrap">
@@ -35,11 +35,10 @@
   <button class="iconbtn top-search-close" id="topSearchClose" type="button" aria-label="Закрыть поиск"><svg class="icon-svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
  <div class="topright"><button class="iconbtn top-search-launch" id="searchOpenBtn" type="button" aria-label="Поиск" title="Поиск"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.7"></circle><path d="m16 16 4.2 4.2"></path></svg></button></div>
  </header><div id="globalSearchResults" class="global-search-results"></div><div class="legacy-controls" hidden><span id="userTag">Мой профиль</span><button id="openMyProfile" type="button"></button><button id="logout" type="button"></button></div>
- <button class="new-chat-fab" id="newChat" type="button" aria-label="Новое сообщение" title="Новое сообщение"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="layout" id="layout"><aside class="panel sidebar">
 
 
- <div class="chat-section"><strong class="chat-section-title">Чаты</strong><span class="small muted" id="chatCount"></span></div>
+  <div class="chat-section"><strong class="chat-section-title">Чаты</strong><span class="small muted" id="chatCount"></span><button class="chat-create-link" id="newChat" type="button" aria-label="Новое сообщение" title="Новое сообщение"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4V5.5Z"/><path d="M8 8h8M8 12h5"/></svg><span>Написать</span></button></div>
  <div class="chat-filter-strip" id="chatFilters" role="tablist" aria-label="Фильтр чатов"><button type="button" class="chat-filter active" data-chat-filter="all" role="tab" aria-selected="true">Все</button><button type="button" class="chat-filter" data-chat-filter="unread" role="tab" aria-selected="false">Непрочитанные</button><button type="button" class="chat-filter" data-chat-filter="personal" role="tab" aria-selected="false">Личные</button><button type="button" class="chat-filter" data-chat-filter="groups" role="tab" aria-selected="false">Группы</button><button type="button" class="chat-filter" data-chat-filter="channels" role="tab" aria-selected="false">Каналы</button></div>
  <div id="chatList" class="chatlist"></div>
  <div class="chat-section" id="peopleSection"><strong>Люди</strong><button id="discoverPeople" type="button">Все люди</button></div>
