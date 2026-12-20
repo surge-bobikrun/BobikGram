@@ -2376,3 +2376,47 @@ body.light .comments-jump{background:rgba(234,247,255,.88);color:#193142}
  body .layout:not(.inchat) #suggestions{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
  body .layout:not(.inchat) .sidebar::after{display:none!important}
 }
+
+
+/* Stage 7: the communities page uses the screen as its only scroll container. */
+body #screen:not(.community-screen)>.community-page{
+ width:100%;
+ max-width:none;
+ min-height:100%;
+ height:auto;
+ box-sizing:border-box;
+ overflow:visible;
+ margin:0;
+}
+@media(max-width:1023px),(hover:none),(pointer:coarse){
+ body #screen:not(.community-screen){
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0 0 calc(92px + env(safe-area-inset-bottom))!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+ }
+ body #screen:not(.community-screen)>.community-page{
+  width:100%;
+  max-width:none;
+  min-height:100%;
+  height:auto;
+  overflow:visible;
+  padding:16px 16px calc(24px + env(safe-area-inset-bottom));
+ }
+ body #screen:not(.community-screen)>.community-page .community-list{
+  width:100%;
+  max-width:none;
+ }
+ body .app:not(.conversation-mode)>.nav{
+  position:fixed!important;
+  z-index:120!important;
+  left:50%!important;
+  right:auto!important;
+  top:auto!important;
+  bottom:calc(9px + env(safe-area-inset-bottom))!important;
+  transform:translateX(-50%)!important;
+  pointer-events:auto!important;
+ }
+}
