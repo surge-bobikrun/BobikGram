@@ -2420,3 +2420,51 @@ body #screen:not(.community-screen)>.community-page{
   pointer-events:auto!important;
  }
 }
+
+
+/* Stage 8: settings use the actual mobile viewport, never a desktop-width canvas. */
+@media(max-width:1023px),(hover:none),(pointer:coarse){
+ body #screen:not(.community-screen){
+  box-sizing:border-box!important;
+  width:100vw!important;
+  max-width:100vw!important;
+  min-width:0!important;
+  margin:0!important;
+  left:0!important;
+  right:0!important;
+ }
+ body #screen .settings-page{
+  box-sizing:border-box;
+  width:100%;
+  max-width:none;
+  min-width:0;
+  margin:0;
+ }
+ body #screen .settings-page-heading,
+ body #screen .settings-body,
+ body #screen .settings-categories,
+ body #screen .settings-group,
+ body #screen .settings-subheading,
+ body #screen .settings-choice-grid{
+  box-sizing:border-box;
+  width:100%;
+  max-width:none;
+  min-width:0;
+ }
+ body #screen .settings-categories{grid-template-columns:minmax(0,1fr);gap:12px}
+ body #screen .settings-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ body #screen .settings-category,
+ body #screen .settings-group,
+ body #screen .settings-choice{min-width:0;max-width:100%}
+ body #screen .settings-row{min-width:0;max-width:100%;gap:9px;padding:12px 11px}
+ body #screen .settings-row-copy{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+ body #screen .settings-row-value{max-width:clamp(64px,24vw,110px);flex:none}
+ body #screen .settings-subheading>div{min-width:0;flex:1}
+ body #screen .settings-page-heading{gap:12px;margin-bottom:18px}
+}
+@media(max-width:420px){
+ body #screen .settings-choice-grid{grid-template-columns:minmax(0,1fr)}
+ body #screen .settings-row-value{max-width:76px;font-size:10px}
+ body #screen .settings-row{gap:8px;padding:11px 9px}
+ body #screen .settings-row-icon{width:32px;height:32px}
+}
