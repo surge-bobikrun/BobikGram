@@ -2552,3 +2552,19 @@ body #screen:not(.community-screen)>.community-page{
  body .community-preview-cover img{display:block;width:100%;max-width:100%;object-fit:cover}
  body .profile-username-card{min-width:0;max-width:100%;overflow-wrap:anywhere}
 }
+
+
+/* Theme cards are isolated previews and never inherit the selected page theme. */
+body .settings-choice .theme-art[data-preview="true"]{
+ background:linear-gradient(135deg,var(--preview-bg),var(--preview-surface))!important;
+ border:1px solid color-mix(in srgb,var(--preview-accent) 28%,transparent);
+}
+body .settings-choice .theme-art[data-preview="true"] i{
+ background:color-mix(in srgb,var(--preview-accent) 64%,var(--preview-bg));
+}
+body .settings-choice .theme-art[data-preview="true"] i:nth-child(2){
+ background:linear-gradient(90deg,var(--preview-out-start),var(--preview-out-end));
+}
+body .settings-choice .theme-art[data-preview="true"] i:nth-child(3){
+ background:var(--preview-lift);
+}
