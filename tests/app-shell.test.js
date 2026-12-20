@@ -11,13 +11,38 @@ const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
-    html.indexOf('styles.css?v=20261219-layout1'),
-    html.indexOf('design-tokens.css?v=20261219-layout1'),
-    html.indexOf('design-system.js?v=20261219-layout1'),
-    html.indexOf('app.js?v=20261219-layout1')
+    html.indexOf('styles.css?v=20261220-theme2'),
+    html.indexOf('design-tokens.css?v=20261220-theme2'),
+    html.indexOf('design-system.js?v=20261220-theme2'),
+    html.indexOf('app.js?v=20261220-theme2')
   ];
   assert.ok(positions.every(position => position >= 0));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
+});
+
+test('светлая тема включается до первой отрисовки из локального кэша', () => {
+  const bootstrap = html.indexOf('bg-appearance-bootstrap-v1');
+  assert.ok(bootstrap >= 0 && bootstrap < html.indexOf('styles.css'), 'bootstrap runs before styles can paint the page');
+  assert.match(html, /document\.body\.classList\.toggle\('light',mode==='light'\)/);
+  assert.match(html, /indexOf\(theme\)<0\)theme='classic'/);
+  assert.match(app, /root\.style\.colorScheme=settings\.mode==='light'\?'light':'dark'/);
+  assert.match(app, /setAttribute\('content',tokens\?\.bg\|\|'#263744'\)/);
+});
+
+test('градиент обоев применяется независимо от наличия эмодзи', () => {
+  assert.match(app, /let gradient=design\?\.wallpaperGradient\(wallpaperId,mode\)/);
+  assert.match(app, /element\.style\.setProperty\('--wallpaper-gradient',gradient\)/);
+  assert.match(app, /gradient=design\.wallpaperGradient\(o\[0\],mode\)/);
+  assert.match(tokens, /background-size:var\(--wallpaper-tile-size\) var\(--wallpaper-tile-size\),cover!important/);
+  assert.match(app, /settings\.colorTheme==='midnight'\|\|!design\?\.COLOR_THEMES/);
+});
+
+test('светлая тема переопределяет цветовые токены основных экранов и оверлеев', () => {
+  assert.match(tokens, /--bg:#FFFFFF;--surface:#F5F7FA;--surface-2:#EDF0F4/);
+  assert.match(tokens, /html body\.light \.bubble:not\(\.mine\)/);
+  assert.match(tokens, /html body\.light \.modal,html body\.light \.crop-overlay/);
+  assert.match(tokens, /html body\.light \.settings-back/);
+  assert.match(tokens, /html body\.light \.profile-username/);
 });
 
 test('theme styles override the legacy fixed light colors and keep wallpaper layers', () => {

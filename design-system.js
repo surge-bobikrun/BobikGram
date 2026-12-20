@@ -5,17 +5,16 @@
 })(typeof window!=='undefined'?window:globalThis,function(){
  const MODES=Object.freeze({
   dark:Object.freeze({bg:'#263744',surface:'#2C3D4B',elevated:'#344958',text:'#F0F5F8',text2:'#AFC0CB',text3:'#B4C2CC',accent:'#5B94FF',glass:'rgba(255,255,255,.07)'}),
-  light:Object.freeze({bg:'#F2F7FA',surface:'#FBFDFF',elevated:'#EDF4F8',text:'#1B303E',text2:'#496173',text3:'#495F70',accent:'#2F6BFF',glass:'rgba(255,255,255,.62)'})
+  light:Object.freeze({bg:'#FFFFFF',surface:'#F5F7FA',elevated:'#EDF0F4',text:'#0F172A',text2:'#5B6676',text3:'#626A79',accent:'#2F6BFF',glass:'rgba(255,255,255,.82)'})
  });
  const COLOR_THEMES=Object.freeze({
   classic:Object.freeze({name:'Классика',accent:'#5B94FF',outgoing:['#2E6AFF','#6A4CF0'],tint:'#5B94FF'}),
-  ocean:Object.freeze({name:'Океан',accent:'#2CC4E0',outgoing:['#0B7EA3','#2563EB'],tint:'#2CC4E0'}),
-  graphite:Object.freeze({name:'Графит',accent:'#AEB8C8',outgoing:['#5B6578','#3C4556'],tint:null}),
-  amber:Object.freeze({name:'Янтарь',accent:'#FFB020',outgoing:['#FFB020','#FF8A00'],tint:'#FFB020'}),
-  sakura:Object.freeze({name:'Сакура',accent:'#FF7AB6',outgoing:['#C72E78','#8E3FCB'],tint:'#FF7AB6'}),
-  emerald:Object.freeze({name:'Изумруд',accent:'#2DD4A0',outgoing:['#0B7A5F','#0E6B8A'],tint:'#2DD4A0'}),
-  sunset:Object.freeze({name:'Закат',accent:'#FF7A59',outgoing:['#CC3D17','#B8286E'],tint:'#FF7A59'}),
-  midnight:Object.freeze({name:'Полночь',accent:'#7C8CFF',outgoing:['#4F5BD5','#7B3FE4'],tint:null,oled:true})
+  ocean:Object.freeze({name:'Океан',accent:'#1F73A1',accentLift:'#7FCAE7',outgoing:['#3675B2','#0A7684'],tint:'#1F73A1'}),
+  graphite:Object.freeze({name:'Графит',accent:'#5A6A80',accentLift:'#B0C0D1',outgoing:['#677689','#465263'],tint:'#5A6A80'}),
+  amber:Object.freeze({name:'Янтарь',accent:'#A45E02',accentLift:'#EABC73',outgoing:['#A46305','#8A3F15'],tint:'#A45E02'}),
+  sakura:Object.freeze({name:'Сакура',accent:'#AB4E6C',accentLift:'#F7B7C1',outgoing:['#AF516B','#833A67'],tint:'#AB4E6C'}),
+  emerald:Object.freeze({name:'Изумруд',accent:'#207B54',accentLift:'#8CD7AF',outgoing:['#1B825F','#076262'],tint:'#207B54'}),
+  sunset:Object.freeze({name:'Закат',accent:'#B24F37',accentLift:'#F2B493',outgoing:['#B25720','#A03B51'],tint:'#B24F37'})
  });
  const WALLPAPERS=Object.freeze({
   bobik:Object.freeze({name:'Бобик',emoji:['🐶','🐾'],dark:['#263744','#304958'],light:['#f2f7fa','#e2edf3'],intensity:.12}),
@@ -23,10 +22,10 @@
   hedgehog:Object.freeze({name:'Ёжики и яблоки',emoji:['🦔','🍎'],dark:['#2c211d','#4a3427'],light:['#f8efe3','#eadac7'],intensity:.1}),
   raccoon:Object.freeze({name:'Еноты и мусор',emoji:['🦝','🗑️'],dark:['#151d29','#263242'],light:['#edf1f6','#dce3eb'],intensity:.1}),
   snake:Object.freeze({name:'Змейки и растения',emoji:['🐍','🌿','🍃','🌱'],dark:['#10251f','#173a30'],light:['#eaf5ee','#d7ecdf'],intensity:.11}),
-  dawn:Object.freeze({name:'Рассвет',emoji:[],dark:['#2a1a2c','#493143'],light:['#fff0e6','#f3d9d1'],intensity:0}),
-  depth:Object.freeze({name:'Глубина',emoji:[],dark:['#071827','#12364d'],light:['#e8f3fa','#d1e4f0'],intensity:0}),
-  mist:Object.freeze({name:'Туман',emoji:[],dark:['#202633','#353d4d'],light:['#f2f3f5','#e0e5e9'],intensity:0}),
-  ink:Object.freeze({name:'Чернила',emoji:[],dark:['#090b10','#11151d'],light:['#ebeef3','#d8dfe9'],intensity:0}),
+  dawn:Object.freeze({name:'Рассвет',emoji:[],dark:['#1D1A3A','#492352','#72364F','#8D5041'],light:['#FFEFE0','#FEDFE0','#E8E0F9'],gradients:{dark:'linear-gradient(180deg,#1D1A3A 0%,#492352 38%,#72364F 72%,#8D5041 100%)',light:'linear-gradient(180deg,#FFEFE0 0%,#FEDFE0 55%,#E8E0F9 100%)'},intensity:0}),
+  depth:Object.freeze({name:'Глубина',emoji:[],dark:['#091C2C','#043247','#034B58'],light:['#E4F5FB','#D0E9F4','#BBDFE8'],gradients:{dark:'linear-gradient(165deg,#091C2C 0%,#043247 55%,#034B58 100%)',light:'linear-gradient(165deg,#E4F5FB 0%,#D0E9F4 55%,#BBDFE8 100%)'},intensity:0}),
+  mist:Object.freeze({name:'Туман',emoji:[],dark:['#1D2227','#2A3138','#3B444A'],light:['#EFF2F6','#DFE5EB','#D1D9DF'],gradients:{dark:'linear-gradient(150deg,#1D2227 0%,#2A3138 55%,#3B444A 100%)',light:'linear-gradient(150deg,#EFF2F6 0%,#DFE5EB 55%,#D1D9DF 100%)'},intensity:0}),
+  ink:Object.freeze({name:'Чернила',emoji:[],dark:['#080C1A','#111533','#261F52'],light:['#ECEEF9','#DADCF2','#C5CCEC'],gradients:{dark:'linear-gradient(160deg,#080C1A 0%,#111533 55%,#261F52 100%)',light:'linear-gradient(160deg,#ECEEF9 0%,#DADCF2 55%,#C5CCEC 100%)'},intensity:0}),
   custom:Object.freeze({name:'Своё фото',emoji:[],dark:['#10151d','#202a38'],light:['#eef1f5','#dfe6ee'],intensity:0})
  });
  const STATUS=Object.freeze({success:'#34D399',warning:'#FBBF24',danger:'#FF5D6C'});
@@ -42,14 +41,12 @@
  function bestContrastText(backgrounds){return ['#FFFFFF','#111318'].map(color=>({color,score:Math.min(...backgrounds.map(bg=>contrastRatio(color,bg)))})).sort((a,b)=>b.score-a.score)[0].color}
  function accessibleAccent(color,backgrounds){if(Math.min(...backgrounds.map(bg=>contrastRatio(color,bg)))>=4.5)return color;const target=luminance(backgrounds[0])>.5?'#000000':'#FFFFFF';for(let amount=.08;amount<=.96;amount+=.04){const candidate=mix(color,target,amount);if(Math.min(...backgrounds.map(bg=>contrastRatio(candidate,bg)))>=4.5)return candidate}return bestContrastText(backgrounds)}
  function resolveTheme(mode='dark',themeId='classic'){
-  const base=MODES[mode==='light'?'light':'dark'],theme=COLOR_THEMES[themeId]||COLOR_THEMES.classic,fade=theme.tint?0.055:0;
-  const bg=theme.oled&&mode!=='light'?'#000000':fade?mix(base.bg,theme.tint,fade):base.bg;
-  const surface=theme.oled&&mode!=='light'?'#090B12':fade?mix(base.surface,theme.tint,fade*.75):base.surface;
-  const elevated=theme.oled&&mode!=='light'?'#121626':fade?mix(base.elevated,theme.tint,fade*.55):base.elevated;
-  const accent=theme.accent,wallpaperBackgrounds=Object.values(WALLPAPERS).flatMap(wallpaper=>wallpaper[mode==='light'?'light':'dark']),accentText=accessibleAccent(accent,[bg,surface,elevated,...wallpaperBackgrounds]);
-  return Object.freeze({mode,theme:themeId,name:theme.name,bg,surface,elevated,text:base.text,text2:base.text2,text3:base.text3,accent,accentText,outgoingStart:theme.outgoing[0],outgoingEnd:theme.outgoing[1],outgoingText:bestContrastText(theme.outgoing),incomingText:base.text,glass:base.glass,status:STATUS,oled:!!theme.oled});
+  const base=MODES[mode==='light'?'light':'dark'],resolvedThemeId=COLOR_THEMES[themeId]?themeId:'classic',theme=COLOR_THEMES[resolvedThemeId];
+  const preserveClassicDark=resolvedThemeId==='classic'&&mode!=='light',bg=preserveClassicDark?mix(base.bg,theme.tint,.055):base.bg,surface=preserveClassicDark?mix(base.surface,theme.tint,.041):base.surface,elevated=preserveClassicDark?mix(base.elevated,theme.tint,.030):base.elevated,wallpaperBackgrounds=Object.values(WALLPAPERS).flatMap(wallpaper=>wallpaper[mode==='light'?'light':'dark']);
+  const accentText=theme.accentLift?(mode==='light'?theme.accent:theme.accentLift):accessibleAccent(theme.accent,[bg,surface,elevated,...wallpaperBackgrounds]);
+  return Object.freeze({mode,theme:resolvedThemeId,name:theme.name,bg,surface,elevated,text:base.text,text2:base.text2,text3:base.text3,accent:theme.accent,accentLift:theme.accentLift||accentText,accentText,accentButtonText:resolvedThemeId==='classic'?'#102532':'#FFFFFF',outgoingStart:theme.outgoing[0],outgoingEnd:theme.outgoing[1],outgoingText:resolvedThemeId==='classic'?bestContrastText(theme.outgoing):'#FFFFFF',incomingText:base.text,glass:base.glass,status:STATUS,oled:false});
  }
- function wallpaperGradient(id,mode){const wp=WALLPAPERS[id]||WALLPAPERS.bobik,colors=wp[mode==='light'?'light':'dark'];return 'linear-gradient(145deg,'+colors[0]+','+colors[1]+')'}
+ function wallpaperGradient(id,mode){const wp=WALLPAPERS[id]||WALLPAPERS.bobik,key=mode==='light'?'light':'dark';if(wp.gradients?.[key])return wp.gradients[key];const colors=wp[key];return 'linear-gradient(145deg,'+colors[0]+','+colors[1]+')'}
  const positions=Object.freeze([
   [10,10,22,-14],[108,48,30,-14],[211,53,23,11],[307,71,21,-7],[54,139,19,-7],
   [154,149,21,18],[258,158,30,-12],[24,234,23,13],[116,254,22,8],[211,257,28,-18],[310,310,20,16]
