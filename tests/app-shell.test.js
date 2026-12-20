@@ -11,10 +11,10 @@ const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
-    html.indexOf('styles.css?v=20261220-theme2'),
-    html.indexOf('design-tokens.css?v=20261220-theme2'),
-    html.indexOf('design-system.js?v=20261220-theme2'),
-    html.indexOf('app.js?v=20261220-theme2')
+    html.indexOf('styles.css?v=20261220-stage3'),
+    html.indexOf('design-tokens.css?v=20261220-stage3'),
+    html.indexOf('design-system.js?v=20261220-stage3'),
+    html.indexOf('app.js?v=20261220-stage3')
   ];
   assert.ok(positions.every(position => position >= 0));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
@@ -103,4 +103,40 @@ test('shell scroll areas reserve measured header and navigation space', () => {
   assert.match(tokens, /body #settingsBody,body \.settings-categories\{display:grid;gap:var\(--item-gap\)/);
   assert.match(styles, /\.authwrap\{position:relative;box-sizing:border-box;height:100dvh;min-height:100dvh;overflow-x:hidden;overflow-y:auto/);
   assert.match(styles, /body \.app\{position:fixed;inset:0;width:100%;height:100dvh/);
+});
+
+test('profile and community forms are full-screen routes instead of modals', () => {
+  assert.match(app, /function openProfileSetup\(options=\{\}\)\{\s*openFullPage\('profile-setup'/);
+  assert.match(app, /async function editProfile\(options=\{\}\)\{[\s\S]*?openFullPage\('profile-editor'/);
+  assert.match(app, /function createCommunityDialog\(options=\{\}\)\{\s*openFullPage\('community-create'/);
+  assert.match(app, /function manageCommunityDialog\(c,members,options=\{\}\)\{[\s\S]*?openFullPage\('community-edit'/);
+  assert.match(app, /if\(route==='community-edit'\)\{void restoreCommunityEditPage\(parent,restoreToken\);return\}/);
+  assert.match(app, /function openFullPage\(route,title,html,options=\{\}\)/);
+  assert.match(styles, /\.full-page-layer\{position:fixed;z-index:180;inset:0/);
+  assert.match(styles, /\.full-page-content\{flex:1;min-height:0;overflow:auto/);
+});
+
+test('full-page routes survive reload and browser back while guarding unsaved forms', () => {
+  assert.match(app, /url\.searchParams\.set\('bgPage',route\)/);
+  assert.match(app, /window\.addEventListener\('popstate'/);
+  assert.match(app, /window\.addEventListener\('beforeunload'/);
+  assert.match(app, /if\(fullPage\.dirty&&!confirm\(/);
+  assert.match(app, /restoreFullPageFromState\(history\.state\)/);
+  assert.match(styles, /\.full-page-layer\.is-exiting\{transform:translate3d\(100%,0,0\)\}/);
+  assert.match(styles, /@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.full-page-layer/);
+});
+
+test('search uses one animated logo control and a single expandable search field', () => {
+  assert.equal((html.match(/id="searchOpenBtn"/g) || []).length, 1);
+  assert.match(html, /class="brand brand-search-toggle" id="searchOpenBtn"/);
+  assert.doesNotMatch(html, /class="top-search-launch"/);
+  assert.match(app, /aria-expanded',String\(!!open\)/);
+  assert.match(styles, /\.app>\.top\.searching \.brand-search-toggle\{display:flex!important/);
+  assert.match(styles, /\.app>\.top\.searching \.top-search\{flex:1 1 auto/);
+});
+
+test('shared SVG icons use one rounded stroke style and the pin has a recognizable shape', () => {
+  assert.match(app, /function icon\(name,size=20\).*stroke-width="1\.85" stroke-linecap="round" stroke-linejoin="round"/);
+  assert.match(app, /pin:'<path d="m16 3 5 5-4 1-3 3v5l-2 2-2-6-4-4 2-2h5l3-3Z"/);
+  assert.match(styles, /body \.icon-svg\{fill:none;stroke:currentColor;stroke-width:1\.85;stroke-linecap:round;stroke-linejoin:round/);
 });

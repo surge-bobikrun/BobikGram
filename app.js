@@ -20,12 +20,12 @@ function observeShellGeometry(){
 observeShellGeometry();
 function cacheDirectMessages(chatId,rows=messages,markFresh=String(current?.id)===String(chatId)){const key=String(chatId);messageCache.set(key,rows.slice());messageCacheAt.set(key,markFresh?Date.now():0)}
 function recordDirectMessageChange(row,deleted=false){if(!row?.id)return;const key=String(row.id);directMessageChanges.delete(key);directMessageChanges.set(key,{at:Date.now(),deleted,row:deleted?null:{...row}});if(directMessageChanges.size>500)directMessageChanges.delete(directMessageChanges.keys().next().value)}
-const iconPaths={back:'<path d="m15 18-6-6 6-6"/><path d="M9 12h11"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',send:'<path d="m3 11 18-8-8 18-2.5-7.5L3 11Z"/><path d="m10.5 13.5 4-4"/>',pin:'<path d="m9 4 6 6M7 10l7-7 7 7-7 7M12 12 5 21"/>',pinFilled:'<path d="m9 4 6 6M7 10l7-7 7 7-7 7M12 12 5 21"/>',chat:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4V5.5Z"/><path d="M8 8h8M8 12h5"/>',group:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.5-3.2 2.6-5 6-5s5.5 1.8 6 5M15 14c3.2-.3 5.2 1.4 6 4"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m19 13.5 1.2 1-.9 1.6-1.5-.4a7 7 0 0 1-1.4.8l-.3 1.5h-2l-.4-1.5a7 7 0 0 1-1.5-.8l-1.4.4-1-1.6 1.2-1a6 6 0 0 1 0-1.7l-1.2-1 .9-1.6 1.5.4a7 7 0 0 1 1.4-.8l.4-1.5h2l.3 1.5a7 7 0 0 1 1.5.8l1.4-.4 1 1.6-1.2 1a6 6 0 0 1 0 1.7Z"/>',profile:'<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21c.6-4.1 3.1-6.2 7.5-6.2s6.9 2.1 7.5 6.2"/>',search:'<circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.2 4.2"/>',image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>',text:'<path d="M4 6h16M4 12h16M4 18h9"/>',privacy:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',motion:'<path d="M5 15a7 7 0 1 1 13 0"/><path d="m12 12 4-4M5 20h14"/>',volume:'<path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/>',bell:'<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',edit:'<path d="m4 16-.8 4.8L8 20l11-11-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v6h5M9 14h7M9 17h7"/>'};
+const iconPaths={back:'<path d="m15 18-6-6 6-6"/><path d="M9 12h11"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',send:'<path d="m3 11 18-8-8 18-2.5-7.5L3 11Z"/><path d="m10.5 13.5 4-4"/>',pin:'<path d="m16 3 5 5-4 1-3 3v5l-2 2-2-6-4-4 2-2h5l3-3Z"/><path d="m2 22 7-7"/>',pinFilled:'<path d="m16 3 5 5-4 1-3 3v5l-2 2-2-6-4-4 2-2h5l3-3Z"/><path d="m2 22 7-7"/>',chat:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4V5.5Z"/><path d="M8 8h8M8 12h5"/>',group:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.5-3.2 2.6-5 6-5s5.5 1.8 6 5M15 14c3.2-.3 5.2 1.4 6 4"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m19 13.5 1.2 1-.9 1.6-1.5-.4a7 7 0 0 1-1.4.8l-.3 1.5h-2l-.4-1.5a7 7 0 0 1-1.5-.8l-1.4.4-1-1.6 1.2-1a6 6 0 0 1 0-1.7l-1.2-1 .9-1.6 1.5.4a7 7 0 0 1 1.4-.8l.4-1.5h2l.3 1.5a7 7 0 0 1 1.5.8l1.4-.4 1 1.6-1.2 1a6 6 0 0 1 0 1.7Z"/>',profile:'<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21c.6-4.1 3.1-6.2 7.5-6.2s6.9 2.1 7.5 6.2"/>',search:'<circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.2 4.2"/>',image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>',text:'<path d="M4 6h16M4 12h16M4 18h9"/>',privacy:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',motion:'<path d="M5 15a7 7 0 1 1 13 0"/><path d="m12 12 4-4M5 20h14"/>',volume:'<path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/>',bell:'<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',edit:'<path d="m4 16-.8 4.8L8 20l11-11-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v6h5M9 14h7M9 17h7"/>'};
 Object.assign(iconPaths,{next:'<path d="m9 18 6-6-6-6"/>',chevronDown:'<path d="m6 9 6 6 6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',play:'<path d="m8 5 11 7-11 7V5Z"/>',pause:'<path d="M8 5h3v14H8zM15 5h3v14h-3z"/>',check:'<path d="m5 12 4 4L19 6"/>',checkDouble:'<path d="m2.5 12 4 4L16.5 6M9 12l4 4L22 7"/>',camera:'<path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/>',channel:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 13h8M8 17h5"/>'});
 Object.assign(iconPaths,{music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',poll:'<path d="M5 20V9M12 20V4M19 20v-7"/><path d="M3 20h18"/>'});
 Object.assign(iconPaths,{minus:'<path d="M5 12h14"/>'});
 Object.assign(iconPaths,{stop:'<rect x="5" y="5" width="14" height="14" rx="3"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 4 1.8c-1 .8-1.7 1.2-1.7 2.7M12 17h.01"/>'});
-function icon(name,size=20){return '<svg class="icon-svg" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true">'+(iconPaths[name]||iconPaths.chat)+'</svg>'}
+function icon(name,size=20){return '<svg class="icon-svg icon-'+esc(name)+'" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(iconPaths[name]||iconPaths.chat)+'</svg>'}
 function httpUrl(value){try{const url=new URL(String(value||''),location.origin);return url.protocol==='http:'||url.protocol==='https:'?url.href:''}catch(_){return ''}}
 function dogFace(){return '<span class=dog-face aria-hidden=true>🐶</span>'}
 document.querySelectorAll('.brand .dog,.auth-brandline .brand-dog').forEach(el=>el.innerHTML=dogFace());document.querySelectorAll('.empty .bigdog').forEach(el=>el.innerHTML=dogFace());
@@ -113,6 +113,7 @@ function renderAuthForm(){
 }
 renderAuthForm();
 function clearSignedInState(){
+ if(fullPage){fullPage.dirty=false;fullPage.onClose?.();fullPage.element.remove();fullPage=null}$('app')?.classList.remove('has-full-page');const pageUrl=new URL(location.href);pageUrl.searchParams.delete('bgPage');pageUrl.searchParams.delete('bgReturnTab');pageUrl.searchParams.delete('bgReturnCommunity');history.replaceState({},'',pageUrl);
  directMessageLoadSeq++;conversationLoadSeq++;communityPreviewSeq++;communityListLoadSeq++;communityOpenSeq++;communityCommentsSeq++;
  clearTimeout(globalSearchTimer);chatListFilter='all';globalSearchScope='all';selectedMessageIds.clear();unreadBoundaryId=null;
  if(channel){void sb.removeChannel(channel);channel=null}stopPresence();stopCommunityPresence();
@@ -151,7 +152,11 @@ async function bootProfile(u){
  if(user?.id&&String(user.id)!==String(u?.id))clearSignedInState();user=u;showBootSplash();$('userTag').textContent='Мой профиль';$('chatList').innerHTML='<div class="loading-row"><i></i><span>Загружаем чаты</span></div>';
  await Promise.allSettled([loadProfile(),loadSettings()]);if(String(user?.id)!==String(u?.id))return;showApp();
  if(!profile){$('chatList').innerHTML='<div class="card stack"><b>Не удалось загрузить профиль</b><p class="muted">Чаты пока недоступны. Проверь соединение и повтори загрузку.</p><button type="button" class="btn primary" id="profileLoadRetry">Повторить</button></div>';$('profileLoadRetry').onclick=()=>void bootProfile(u);return}
- if(!profile.profile_complete){openProfileSetup();return}showTab('chats');startPresence();void Promise.all([refreshAll(),loadCommunities()]).then(()=>renderLists()).catch(error=>{console.error('Initial data load failed:',error);toast(friendlyUserError(error,'загрузить данные'))});const inv=new URLSearchParams(location.search).get('invite');if(inv){history.replaceState({},'',location.pathname);void joinInvite(inv)}
+ const initialRoute=new URLSearchParams(location.search).get('bgPage');
+ if(!profile.profile_complete){if(initialRoute==='profile-setup')restoreFullPageFromState(history.state);else openProfileSetup();return}
+ const initialParentTab=new URLSearchParams(location.search).get('bgReturnTab');showTab(['chats','profile','settings','communities'].includes(initialParentTab)?initialParentTab:'chats');startPresence();void Promise.all([refreshAll(),loadCommunities()]).then(()=>renderLists()).catch(error=>{console.error('Initial data load failed:',error);toast(friendlyUserError(error,'загрузить данные'))});
+ if(initialRoute)restoreFullPageFromState(history.state);
+ const inv=new URLSearchParams(location.search).get('invite');if(inv){const url=new URL(location.href);url.searchParams.delete('invite');history.replaceState(history.state,'',url);void joinInvite(inv)}
 }
 async function signProfileRows(rows){
  const result=(rows||[]).map(row=>row?{...row}:row),groups=new Map();
@@ -194,12 +199,11 @@ function applySettings(){
  applyWallpaperSettings();
 }
 async function saveSettings(){if(!user?.id)return false;normalizeSettings();applySettings();const updatedAt=new Date().toISOString();persistAppearanceSettings(Date.parse(updatedAt));const {error}=await sb.from('user_settings').upsert({user_id:user.id,preferences:settings,updated_at:updatedAt});if(error){toast(friendlyUserError(error,'сохранить настройки'));return false}return true}
-function openProfileSetup(){
- openModal('<div class="setup-head"><span class="eyebrow">ПОСЛЕДНИЙ ШАГ</span><h2>Твой профиль BobikGram</h2><p>Добавь фото и баннер, придумай имя и юзернейм. Значок можно выбрать прямо сейчас.</p></div>'+
+function openProfileSetup(options={}){
+ openFullPage('profile-setup','Создать профиль','<div class="setup-head"><span class="eyebrow">ПОСЛЕДНИЙ ШАГ</span><h2>Твой профиль BobikGram</h2><p>Добавь фото и баннер, придумай имя и юзернейм. Значок можно выбрать прямо сейчас.</p></div>'+
   '<div class="setup-avatar-line"><div class="setup-avatar-preview" id="pAvatarPreview">🐶</div><div><b>Аватар</b><div class="small muted">Квадратное фото, которое видно в чатах.</div><label class="file-pick">'+icon('plus',15)+' Загрузить и обрезать<input id="pAvatar" type="file" accept="image/*"></label></div></div>'+
  '<section class="edit-section" style="margin-bottom:14px"><div class="edit-section-title">Баннер профиля · необязательно</div><div class="edit-banner-preview" id="pBannerPreview" role="button" tabindex="0" aria-label="Предпросмотр баннера">Баннер пока не установлен</div><label class="file-pick">＋ Добавить и обрезать баннер<input id="pBanner" type="file" accept="image/*"></label></section>'+
- '<div class="setup-form"><label class="field-label" for="pName">Имя</label><input class="field" id="pName" maxlength="64" placeholder="Как тебя называть?"><label class="field-label" for="pUsername">Юзернейм</label><div class="username-entry"><span class="username-dog">🐶</span><span class="username-at">@</span><input id="pUsername" maxlength="32" autocomplete="username" placeholder="username"></div><div class="username-hint" id="pUsernameHint">Минимум 5 символов · латиница, цифры и _</div><label class="field-label">Значок возле имени</label>'+badgePicker('','setupBadgePicker')+'<label class="field-label" for="pBio">О себе</label><textarea class="field" id="pBio" maxlength="300" placeholder="Пара слов о себе…"></textarea><div class="setup-error" id="setupError"></div><button class="btn primary setup-submit" id="saveFirst">Создать профиль</button></div>');
- $('modal').classList.add('profile-setup-modal');
+  '<div class="setup-form"><label class="field-label" for="pName">Имя</label><input class="field" id="pName" maxlength="64" placeholder="Как тебя называть?"><label class="field-label" for="pUsername">Юзернейм</label><div class="username-entry"><span class="username-dog">🐶</span><span class="username-at">@</span><input id="pUsername" maxlength="32" autocomplete="username" placeholder="username"></div><div class="username-hint" id="pUsernameHint">Минимум 5 символов · латиница, цифры и _</div><label class="field-label">Значок возле имени</label>'+badgePicker('','setupBadgePicker')+'<label class="field-label" for="pBio">О себе</label><textarea class="field" id="pBio" maxlength="300" placeholder="Пара слов о себе…"></textarea><div class="setup-error" id="setupError"></div><button class="btn primary setup-submit" id="saveFirst">Создать профиль</button></div>',{...options,mandatory:true,onClose:releaseDialogPreviewUrls,onBack:()=>{if(confirm('Выйти из создания профиля?'))void sb.auth.signOut()}});
  const files={avatar:null,banner:null};
  $('pBannerPreview').onclick=()=>openImagePreview(files.banner,'Предпросмотр баннера');
  $('pBannerPreview').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openImagePreview(files.banner,'Предпросмотр баннера')}};
@@ -212,16 +216,16 @@ function openProfileSetup(){
   const err=$('setupError');err.textContent='';
   if(!name||!bio||!files.avatar){err.textContent='Добавь аватар, имя и описание.';return}
   if(username.length<5||!/^[a-z0-9_]{5,32}$/.test(username)){err.textContent='Юзернейм должен содержать 5–32 символа: латиницу, цифры или _.';return}
-  const b=$('saveFirst');b.disabled=true;b.textContent='Создаём профиль…';
+  const b=$('saveFirst');b.disabled=true;b.textContent='Создаём профиль…';if(fullPage)fullPage.submitting=true;
   try{
    const avatarUrl=await uploadFile(files.avatar,'avatars',user.id);if(!avatarUrl)throw new Error('Не удалось загрузить аватар.');
    const patch={name,username,bio,badge:badge||null,avatar_url:avatarUrl,profile_complete:true};
    if(files.banner){const bannerUrl=await uploadFile(files.banner,'avatars',user.id);if(!bannerUrl)throw new Error('Не удалось загрузить баннер.');patch.banner_url=bannerUrl}
    const {error}=await sb.from('profiles').update(patch).eq('id',user.id);
    if(error){if(error.code==='23505')throw new Error('Этот юзернейм уже занят. Выбери другой.');if(error.code==='23514')throw new Error('Юзернейм не подходит под правила.');throw error}
-   closeModal();await loadProfile();await refreshAll();showTab('chats');
+   finishFullPage();await loadProfile();await refreshAll();showTab('chats');
   }catch(e){err.textContent=e.message||'Не удалось сохранить профиль.'}
-  finally{if($('saveFirst')){b.disabled=false;b.textContent='Создать профиль'}}
+  finally{if(fullPage?.route==='profile-setup')fullPage.submitting=false;if($('saveFirst')){b.disabled=false;b.textContent='Создать профиль'}}
  };
 }
 
@@ -771,6 +775,42 @@ function showSettingDetail(parent,key){
  const wallpaperControls=key==='wallpaper'?'<section class="wallpaper-controls"><label class="wallpaper-intensity"><span><b>Яркость рисунка</b><small><output data-wallpaper-intensity-value>'+Math.round(settings.wallpaperIntensity*100)+'%</output></small></span><input type="range" min="0" max="22" step="1" value="'+Math.round(settings.wallpaperIntensity*100)+'" data-wallpaper-intensity></label><label class="wallpaper-toggle"><input type="checkbox" data-wallpaper-pattern-off '+(settings.wallpaperPatternOff?'checked':'')+'><span><b>Без рисунка</b><small>Оставить только градиент</small></span></label>'+(activeScope?'<label class="wallpaper-toggle"><input type="checkbox" data-wallpaper-chat-scope '+(wallpaperEditScope==='chat'?'checked':'')+'><span><b>Только для этого чата</b><small>Не менять общие обои</small></span></label>':'')+'<button type="button" class="btn wallpaper-photo-button" data-wallpaper-custom>Выбрать фото</button><input type="file" accept="image/*" class="hidden" data-wallpaper-file></section>':'';
  body.innerHTML=back+title+'</h3><p>'+description+'</p></div></div><div class="settings-choice-grid '+(key==='wallpaper'?'wallpaper-choice-grid':'')+'">'+cards+'</div>'+wallpaperControls;
 }
+let fullPage=null,fullPageReturn={tab:'chats',communityId:null},fullPageRouteRestoreSeq=0;
+function fullPageContent(){return fullPage?.content||null}
+function fullPageUrl(route,parent){const url=new URL(location.href);url.searchParams.set('bgPage',route);url.searchParams.set('bgReturnTab',parent?.tab||'chats');if(parent?.communityId)url.searchParams.set('bgReturnCommunity',String(parent.communityId));else url.searchParams.delete('bgReturnCommunity');return url}
+function routeState(route,parent){return {...(history.state&&typeof history.state==='object'?history.state:{}),bgPage:route,bgReturnTab:parent?.tab||'chats',bgReturnCommunity:parent?.communityId||null}}
+function openFullPage(route,title,html,options={}){
+ const app=$('app');if(!app)return null;
+ const parent=options.parent||fullPageReturn||{tab:activeTab,communityId:activeCommunity?.id||null};
+ if(!options.restore){fullPageReturn={tab:activeTab,communityId:activeCommunity?.id||null};history.pushState(routeState(route,fullPageReturn),'',fullPageUrl(route,fullPageReturn))}
+ else{fullPageReturn={tab:parent.tab||'chats',communityId:parent.communityId||null};history.replaceState(routeState(route,fullPageReturn),'',fullPageUrl(route,fullPageReturn))}
+ if(fullPage?.element)fullPage.element.remove();
+ const element=document.createElement('section');element.className='full-page-layer';element.dataset.fullPageRoute=route;element.setAttribute('aria-label',title);
+ element.innerHTML='<header class="full-page-header"><button class="full-page-back iconbtn" type="button" aria-label="Назад">'+icon('back')+'</button><div class="full-page-title"><span class="eyebrow">BOBIKGRAM</span><h1>'+esc(title)+'</h1></div></header><main class="full-page-content" tabindex="-1">'+html+'</main>';
+ const content=element.querySelector('.full-page-content');fullPage={route,title,element,content,dirty:false,submitting:false,parent:{...fullPageReturn},url:fullPageUrl(route,fullPageReturn).href,onBack:options.onBack||null,onClose:options.onClose||null,mandatory:!!options.mandatory};
+ app.append(element);app.classList.add('has-full-page');
+ element.querySelector('.full-page-back').onclick=()=>requestFullPageBack();
+ content.addEventListener('input',event=>{if(fullPage?.element===element&&!event.target.closest('[data-page-nodirty]'))fullPage.dirty=true});content.addEventListener('change',event=>{if(fullPage?.element===element&&!event.target.closest('[data-page-nodirty]'))fullPage.dirty=true});
+ content.addEventListener('focusin',event=>{const target=event.target;if(!target.matches('input,textarea,select,[contenteditable="true"]'))return;const reveal=()=>{if(fullPage?.element===element&&target.isConnected&&document.activeElement===target)target.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};setTimeout(reveal,180);setTimeout(reveal,420)});
+ requestAnimationFrame(()=>element.classList.add('is-visible'));
+ return content;
+}
+function animateFullPageClose(){const page=fullPage;if(!page)return;fullPage=null;page.onClose?.();$('app')?.classList.remove('has-full-page');const element=page.element;const remove=()=>element.remove();if(matchMedia('(prefers-reduced-motion: reduce)').matches){remove();return}element.classList.add('is-exiting');element.addEventListener('transitionend',event=>{if(event.target===element)remove()},{once:true});setTimeout(remove,360)}
+function requestFullPageBack(){if(!fullPage)return;if(fullPage.submitting){toast('Сохраняем изменения. Подожди немного.');return}if(fullPage.onBack){fullPage.onBack();return}if(fullPage.mandatory&&!profile?.profile_complete){if(confirm('Выйти из создания профиля?'))void sb.auth.signOut();return}if(fullPage.dirty&&!confirm('Есть несохранённые изменения. Выйти без сохранения?'))return;fullPage.dirty=false;if(history.state?.bgPage===fullPage.route)history.back();else finishFullPage()}
+function finishFullPage(){if(!fullPage)return;fullPage.dirty=false;const url=new URL(location.href);url.searchParams.delete('bgPage');url.searchParams.delete('bgReturnTab');url.searchParams.delete('bgReturnCommunity');history.replaceState({...((history.state&&typeof history.state==='object')?history.state:{}),bgPage:null,bgReturnTab:null,bgReturnCommunity:null},'',url);animateFullPageClose()}
+function clearFullPageRoute(){const url=new URL(location.href);url.searchParams.delete('bgPage');url.searchParams.delete('bgReturnTab');url.searchParams.delete('bgReturnCommunity');history.replaceState({...((history.state&&typeof history.state==='object')?history.state:{}),bgPage:null,bgReturnTab:null,bgReturnCommunity:null},'',url)}
+function restoreFullPageFromState(state=history.state){const route=state?.bgPage||new URLSearchParams(location.search).get('bgPage');if(!route)return;const restoreToken=++fullPageRouteRestoreSeq,parent={tab:state?.bgReturnTab||new URLSearchParams(location.search).get('bgReturnTab')||'chats',communityId:state?.bgReturnCommunity||new URLSearchParams(location.search).get('bgReturnCommunity')||null};fullPageReturn=parent;if(activeTab!==parent.tab)showTab(parent.tab);if(route==='profile-setup'&&!profile?.profile_complete){openProfileSetup({restore:true,parent,mandatory:true});return}if(route==='profile-editor'){void editProfile({restore:true,parent,restoreToken});return}if(route==='community-create'){createCommunityDialog({restore:true,parent});return}if(route==='community-edit'){void restoreCommunityEditPage(parent,restoreToken);return}clearFullPageRoute()}
+window.addEventListener('popstate',event=>{
+ if(fullPage){
+  if(event.state?.bgPage===fullPage.route)return;
+  if(fullPage.submitting){history.pushState(routeState(fullPage.route,fullPage.parent),'',fullPage.url);return}
+  if(fullPage.mandatory&&!profile?.profile_complete){history.pushState(routeState(fullPage.route,fullPage.parent),'',fullPage.url);return}
+  if(fullPage.dirty&&!confirm('Есть несохранённые изменения. Выйти без сохранения?')){history.pushState(routeState(fullPage.route,fullPage.parent),'',fullPage.url);return}
+  fullPage.dirty=false;animateFullPageClose();return;
+ }
+ if(event.state?.bgPage)restoreFullPageFromState(event.state);else fullPageRouteRestoreSeq++;
+});
+window.addEventListener('beforeunload',event=>{if(fullPage?.dirty){event.preventDefault();event.returnValue=''}});
 function openModal(html){$('modalContent').innerHTML=html;$('modalContent').querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='×')b.innerHTML=icon('close')});$('modalContent').querySelectorAll('.btn,.file-pick').forEach(el=>{const n=Array.from(el.childNodes).find(x=>x.nodeType===3&&x.textContent.trimStart().startsWith('＋'));if(n){n.textContent=n.textContent.replace('＋','');el.insertAdjacentHTML('afterbegin',icon('plus',16))}});$('modal').classList.remove('hidden')}function closeModal(){$('modal').classList.add('hidden');$('modal').classList.remove('profile-setup-modal','crop-modal')}$('modal').onclick=e=>{if(e.target===$('modal')&&!$('modal').classList.contains('profile-setup-modal')&&!$('modal').classList.contains('crop-modal'))closeModal()};
 function stopPresence(){if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}}
 async function startPresence(){stopPresence();const update=async()=>{if(!user)return;const {error}=await sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',user.id);if(error)console.warn('Presence update failed:',error.message)};await update();presenceTimer=setInterval(update,60000)}
@@ -857,15 +897,17 @@ async function loadCommunities(force=false){
 
 function setCommunityFilter(key){const row=$('communityFilters');if(!row)return;const b=row.querySelector('[data-ct="'+key+'"]');if(!b)return;row.querySelectorAll('[data-ct]').forEach(x=>x.classList.toggle('active',x===b));const bubble=row.querySelector('.community-filter-bubble');if(bubble)bubble.style.transform='translateX('+b.offsetLeft+'px)';}
 function createCommunityPoll(id){openModal(`<h3>Создать опрос</h3><div class="stack"><label class="label">Вопрос</label><input class="field" id="pollQuestion" maxlength="240" placeholder="Ваш вопрос"><label class="label">Варианты (каждый с новой строки, от 2 до 10)</label><textarea class="field" id="pollOptions" rows="4" placeholder="Первый вариант\nВторой вариант"></textarea><label><input type="checkbox" id="pollMulti"> Несколько ответов</label><label><input type="checkbox" id="pollAnon"> Анонимное голосование</label><label class="label">Закрыть через (часы, 0 — без ограничения)</label><input class="field" id="pollHours" type="number" min="0" max="8760" value="0"><button class="btn primary" id="pollCreate">Опубликовать опрос</button></div>`);$('pollCreate').onclick=async()=>{const question=$('pollQuestion').value.trim(),opts=[...new Set($('pollOptions').value.split('\n').map(x=>x.trim()).filter(Boolean))],hours=Number($('pollHours').value)||0;if(question.length<2||opts.length<2||opts.length>10||opts.some(x=>x.length>120)||hours<0||hours>8760){toast('Проверь вопрос, 2–10 вариантов и срок закрытия (до 8760 часов).');return}const button=$('pollCreate');button.disabled=true;button.textContent='Публикуем…';const {data:idCreated,error}=await sb.rpc('create_community_poll',{p_community:id,p_question:question,p_options:opts,p_multiple:$('pollMulti').checked,p_anonymous:$('pollAnon').checked,p_closes_at:hours>0?new Date(Date.now()+hours*3600000).toISOString():null});if(error){toast(error.message);button.disabled=false;button.textContent='Опубликовать опрос';return}const {data:poll,error:readError}=await sb.from('community_polls').select('*').eq('id',idCreated).maybeSingle();if(readError||!poll){toast(readError?.message||'Опрос создан, но не удалось показать его.');closeModal();return}communityPolls.unshift(poll);const {data:results}=await sb.rpc('community_poll_results',{p_poll:poll.id});$('communityTimeline')?.insertAdjacentHTML('beforeend',communityPollHtml(poll,results||[]));closeModal();toast('Опрос опубликован')}}
-async function editProfile(){
+async function editProfile(options={}){
  await loadCommunities(true);
+ if(options.restoreToken&&options.restoreToken!==fullPageRouteRestoreSeq)return;
  const ownedCommunities=myCommunities.filter(c=>c.myRole==='owner');
  const badges=badgePicker(profile.badge||'','editBadgePicker');
  const avatarPreview=profile.avatar_url?'<img src="'+esc(profile.avatar_url)+'" alt="Аватар">':'🐶';
  const bannerPreview=profile.banner_url?'<img src="'+esc(httpUrl(profile.banner_url))+'" alt="Баннер">':'<span>Баннер не установлен</span>';
  const communityOptions=ownedCommunities.map(c=>'<option value="'+c.id+'">'+(c.kind==='channel'?'Канал':'Группа')+' · '+esc(c.title)+' · @'+esc(c.username||'без юзернейма')+'</option>').join('');
  const communityHandlesHtml=ownedCommunities.length?ownedCommunities.map(c=>'<div class="community-handle-row"><span><b>'+esc(c.title)+'</b><small>@'+esc(c.username||'юзернейм не задан')+'</small></span><button type="button" class="btn ghost" data-copy-community-handle="'+esc(c.username||'')+'">Копировать</button></div>').join(''):'<div class="editor-empty">Здесь появятся каналы и группы, которые ты создашь.</div>';
- openModal('<div class="profile-editor-shell">'+
+ const selectedFiles={},previewObjectUrls=[];
+ openFullPage('profile-editor','Редактировать профиль','<div class="profile-editor-shell">'+
   '<div class="profile-editor-head"><div><span class="eyebrow">ТВОЯ СТРАНИЦА</span><h3>Редактировать профиль</h3></div><button type="button" class="iconbtn" id="closeEditProfile" aria-label="Закрыть">×</button></div>'+
   '<div class="profile-editor-tabs" role="tablist"><button type="button" class="active" data-editor-tab="main">Основное</button><button type="button" data-editor-tab="communities">Сообщества</button><button type="button" data-editor-tab="media">Фотографии</button></div>'+
   '<div class="profile-editor-main">'+
@@ -890,23 +932,21 @@ async function editProfile(){
    '</section>'+
   '</div>'+
   '<div class="profile-editor-footer"><div class="setup-error" id="editProfileError" aria-live="polite"></div><button type="button" class="btn" id="cancelEditProfile">Отмена</button><button type="button" class="btn primary" id="saveProfile">Сохранить</button></div>'+
- '</div>');
- $('modalContent').classList.add('profile-editor-dialog');
- const selectedFiles={},previewObjectUrls=[];
+ '</div>',{...options,onClose:()=>previewObjectUrls.forEach(URL.revokeObjectURL)});
  const setLocalPreview=(node,file,alt)=>{const url=URL.createObjectURL(file);previewObjectUrls.push(url);node.innerHTML='<img src="'+url+'" alt="'+esc(alt)+'">'};
- const cleanup=()=>{previewObjectUrls.forEach(URL.revokeObjectURL);$('modalContent').classList.remove('profile-editor-dialog');closeModal()};
- $('closeEditProfile').onclick=$('cancelEditProfile').onclick=cleanup;
+ const cleanup=(commit=false)=>{if(commit)finishFullPage();else requestFullPageBack()};
+ $('closeEditProfile').onclick=$('cancelEditProfile').onclick=()=>cleanup(false);
  if($('eFeatured'))$('eFeatured').value=profile.featured_community_id||'';
- $('modalContent').querySelectorAll('[data-editor-tab]').forEach(btn=>btn.onclick=()=>{
+ fullPageContent().querySelectorAll('[data-editor-tab]').forEach(btn=>btn.onclick=()=>{
   const key=btn.dataset.editorTab;
-  $('modalContent').querySelectorAll('[data-editor-tab]').forEach(x=>x.classList.toggle('active',x===btn));
-  $('modalContent').querySelectorAll('[data-editor-panel]').forEach(x=>x.classList.toggle('active',x.dataset.editorPanel===key));
+  fullPageContent().querySelectorAll('[data-editor-tab]').forEach(x=>x.classList.toggle('active',x===btn));
+  fullPageContent().querySelectorAll('[data-editor-panel]').forEach(x=>x.classList.toggle('active',x.dataset.editorPanel===key));
  });
- $('modalContent').querySelectorAll('[data-copy-community-handle]').forEach(btn=>btn.onclick=async()=>{
+ fullPageContent().querySelectorAll('[data-copy-community-handle]').forEach(btn=>btn.onclick=async()=>{
   const handle=btn.dataset.copyCommunityHandle;if(!handle){toast('У сообщества пока нет юзернейма');return}
   try{await navigator.clipboard.writeText('@'+handle);toast('Юзернейм скопирован')}catch(_){toast('Не удалось скопировать юзернейм')}
  });
- $('eManageCommunities').onclick=()=>{cleanup();showTab('communities')};
+ $('eManageCommunities').onclick=()=>{if(fullPage?.dirty&&!confirm('Есть несохранённые изменения. Перейти к сообществам без сохранения?'))return;cleanup(true);showTab('communities')};
  $('viewCurrentAvatar').onclick=()=>openImagePreview(profile.avatar_url,'Аватар профиля');
  $('viewCurrentBanner').onclick=()=>openImagePreview(selectedFiles.banner||profile.banner_url,'Баннер профиля');
  $('eUsername').oninput=()=>{
@@ -928,9 +968,9 @@ async function editProfile(){
  $('saveProfile').onclick=async()=>{
   const name=$('eName').value.trim(),username=$('eUsername').value.trim().toLowerCase(),bio=$('eBio').value.trim(),badge=$('editBadgePicker').querySelector('.selected')?.dataset.badgeValue||'';
   const err=$('editProfileError');err.textContent='';
-  if(!name||!bio){err.textContent='Заполни имя и описание.';$('modalContent').querySelector('[data-editor-tab="main"]').click();return}
-  if(username.length<5||!/^[a-z0-9_]{5,32}$/.test(username)){err.textContent='Юзернейм: 5–32 символа, латиница, цифры или _.';$('modalContent').querySelector('[data-editor-tab="main"]').click();return}
-  const button=$('saveProfile');button.disabled=true;button.textContent='Сохраняем…';
+  if(!name||!bio){err.textContent='Заполни имя и описание.';fullPageContent().querySelector('[data-editor-tab="main"]').click();return}
+  if(username.length<5||!/^[a-z0-9_]{5,32}$/.test(username)){err.textContent='Юзернейм: 5–32 символа, латиница, цифры или _.';fullPageContent().querySelector('[data-editor-tab="main"]').click();return}
+  const button=$('saveProfile');button.disabled=true;button.textContent='Сохраняем…';if(fullPage)fullPage.submitting=true;
   try{
    const patch={name,username,bio,channel:$('eChannel').value.trim()||null,badge:badge||null,featured_community_id:$('eFeatured').value||null};
    for(const [key,col] of [['avatar','avatar_url'],['banner','banner_url']]){
@@ -943,9 +983,9 @@ async function editProfile(){
    if(bioFile){const url=await uploadFile(bioFile,'avatars',user.id);if(!url)throw new Error('Не удалось загрузить изображение в описание.');patch.bio_image_url=url}
    const {error}=await sb.from('profiles').update(patch).eq('id',user.id);
    if(error){if(error.code==='23505')throw new Error('Этот юзернейм уже занят.');throw error}
-   cleanup();await loadProfile();await loadCommunities(true);renderProfile();toast('Профиль обновлён');
+   cleanup(true);await loadProfile();await loadCommunities(true);renderProfile();toast('Профиль обновлён');
   }catch(e){err.textContent=e.message||'Не удалось сохранить профиль.'}
-  finally{if($('saveProfile')){button.disabled=false;button.textContent='Сохранить'}}
+  finally{if(fullPage?.route==='profile-editor')fullPage.submitting=false;if($('saveProfile')){button.disabled=false;button.textContent='Сохранить'}}
  };
 }
 
@@ -1184,7 +1224,7 @@ function openMediaChooser(context='chat'){
   };
  }
 }
-let mediaPreviewUrls=[],dialogPreviewUrls=[];function createDialogPreviewUrl(file){const url=URL.createObjectURL(file);dialogPreviewUrls.push(url);return url}const closeModalBaseMedia=closeModal;closeModal=function(){mediaPreviewUrls.forEach(url=>URL.revokeObjectURL(url));mediaPreviewUrls=[];dialogPreviewUrls.forEach(url=>URL.revokeObjectURL(url));dialogPreviewUrls=[];$('modalContent')?.classList.remove('media-preview-dialog');return closeModalBaseMedia()};
+let mediaPreviewUrls=[],dialogPreviewUrls=[];function createDialogPreviewUrl(file){const url=URL.createObjectURL(file);dialogPreviewUrls.push(url);return url}function releaseDialogPreviewUrls(){dialogPreviewUrls.forEach(url=>URL.revokeObjectURL(url));dialogPreviewUrls=[]}const closeModalBaseMedia=closeModal;closeModal=function(){mediaPreviewUrls.forEach(url=>URL.revokeObjectURL(url));mediaPreviewUrls=[];releaseDialogPreviewUrls();$('modalContent')?.classList.remove('media-preview-dialog');return closeModalBaseMedia()};
 function openMediaPreview(fileList,context='chat',forcedKind=null){
  const files=[...(fileList||[])].filter(f=>f instanceof File);if(!files.length)return;
  mediaPreviewUrls=files.map(f=>URL.createObjectURL(f));const tiles=files.map((f,i)=>'<div class="media-preview-tile">'+(f.type.startsWith('image/')?'<img src="'+esc(mediaPreviewUrls[i])+'" alt="">':f.type.startsWith('video/')?'<video src="'+esc(mediaPreviewUrls[i])+'" controls muted playsinline></video>':'<span>'+icon(f.type.startsWith('audio/')?'music':'file',28)+'</span>')+'<small>'+esc(f.name)+' · '+Math.max(1,Math.round(f.size/1024))+' КБ</small></div>').join('');
@@ -1423,16 +1463,15 @@ function drawCommunityList(filter='all'){
  };
  if($('emptyCreate'))$('emptyCreate').onclick=createCommunityDialog;
 }
-function createCommunityDialog(){
- openModal('<div class="dialog-head"><div><span class="eyebrow">СООБЩЕСТВА</span><h3>Создать</h3></div><button type="button" class="iconbtn" id="createCommunityClose">×</button></div>'+
+function createCommunityDialog(options={}){
+ openFullPage('community-create','Новое сообщество','<div class="dialog-head"><div><span class="eyebrow">СООБЩЕСТВА</span><h3>Создать</h3></div></div>'+
  '<div class="stack community-create-form"><label class="editor-field"><span>Тип</span><select class="field" id="cKind"><option value="group">Группа</option><option value="channel">Канал</option></select></label>'+
  '<label class="editor-field"><span>Название</span><input class="field" id="cTitle" maxlength="64" placeholder="Название"></label>'+
  '<label class="editor-field"><span>Юзернейм</span><div class="username-entry"><span class="username-at">@</span><input id="cUsername" maxlength="32" placeholder="username"></div></label>'+
  '<label class="editor-field"><span>Описание</span><textarea class="field" id="cDescription" maxlength="300" placeholder="Коротко о сообществе"></textarea></label>'+
  '<div class="community-create-media"><div class="community-create-media-row"><div class="community-create-avatar" id="cAvatarPreview">🐶</div><label class="file-pick">Аватар группы<input id="cAvatarFile" type="file" accept="image/*"></label></div><div class="community-create-banner" id="cBannerPreview">Баннер необязателен</div><label class="file-pick">Добавить баннер<input id="cBannerFile" type="file" accept="image/*"></label></div>'+
  '<label class="editor-field"><span>Доступ</span><select class="field" id="cPublic"><option value="true">Публичное</option><option value="false">Приватное</option></select></label>'+
- '<button class="btn primary" id="cCreateNow">Создать сообщество</button></div>');
- $('createCommunityClose').onclick=closeModal;
+ '<button class="btn primary" id="cCreateNow">Создать сообщество</button></div>',{...options,onClose:releaseDialogPreviewUrls});
  let communityAvatarFile=null,communityBannerFile=null;
  $('cAvatarFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{communityAvatarFile=await cropImageFile(file,1,'Аватар группы');if(communityAvatarFile)$('cAvatarPreview').innerHTML='<img src="'+createDialogPreviewUrl(communityAvatarFile)+'" alt="">'}catch(err){toast(err.message)}};
  $('cBannerFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{communityBannerFile=await cropImageFile(file,3.2,'Баннер группы');if(communityBannerFile)$('cBannerPreview').innerHTML='<img src="'+createDialogPreviewUrl(communityBannerFile)+'" alt="">'}catch(err){toast(err.message)}};
@@ -1441,15 +1480,18 @@ function createCommunityDialog(){
   const kind=$('cKind').value,title=$('cTitle').value.trim(),username=$('cUsername').value.trim().toLowerCase(),description=$('cDescription').value.trim(),is_public=$('cPublic').value==='true';
   if(title.length<2){toast('Добавь название');return}
   if(username.length<5||!/^[a-z0-9_]{5,32}$/.test(username)){toast('Юзернейм: 5–32 символа, латиница, цифры или _');return}
-  const btn=$('cCreateNow');btn.disabled=true;btn.textContent='Создаём…';
-  const {data,error}=await sb.rpc('create_community',{p_kind:kind,p_title:title,p_username:username,p_description:description,p_public:is_public});
-  if(error){toast(error.code==='23505'?'Этот юзернейм уже занят.':error.message);btn.disabled=false;btn.textContent='Создать сообщество';return}
-  let avatarUrl=null,bannerUrl=null;
-   if(communityAvatarFile){avatarUrl=await uploadCommunityImage(communityAvatarFile,data);if(!avatarUrl){closeModal();await loadCommunities(true);await openCommunity(data);return}}
-   if(communityBannerFile){bannerUrl=await uploadCommunityImage(communityBannerFile,data);if(!bannerUrl){closeModal();await loadCommunities(true);await openCommunity(data);return}}
-  const mediaPatch={};if(avatarUrl)mediaPatch.avatar_url=avatarUrl;if(bannerUrl)mediaPatch.banner_url=bannerUrl;
-  if(Object.keys(mediaPatch).length){const {error:mediaError}=await sb.from('communities').update(mediaPatch).eq('id',data);if(mediaError)toast('Сообщество создано, но фото не сохранилось: '+mediaError.message)}
-  closeModal();await loadCommunities(true);await openCommunity(data);
+  const btn=$('cCreateNow');btn.disabled=true;btn.textContent='Создаём…';if(fullPage)fullPage.submitting=true;
+  try{
+   const {data,error}=await sb.rpc('create_community',{p_kind:kind,p_title:title,p_username:username,p_description:description,p_public:is_public});
+   if(error)throw error;
+   let avatarUrl=null,bannerUrl=null;
+   if(communityAvatarFile){avatarUrl=await uploadCommunityImage(communityAvatarFile,data);if(!avatarUrl){finishFullPage();await loadCommunities(true);await openCommunity(data);return}}
+   if(communityBannerFile){bannerUrl=await uploadCommunityImage(communityBannerFile,data);if(!bannerUrl){finishFullPage();await loadCommunities(true);await openCommunity(data);return}}
+   const mediaPatch={};if(avatarUrl)mediaPatch.avatar_url=avatarUrl;if(bannerUrl)mediaPatch.banner_url=bannerUrl;
+   if(Object.keys(mediaPatch).length){try{const {error:mediaError}=await sb.from('communities').update(mediaPatch).eq('id',data);if(mediaError)toast('Сообщество создано, но фото не сохранилось: '+mediaError.message)}catch(mediaError){toast('Сообщество создано, но фото не сохранилось: '+friendlyUserError(mediaError,'сохранить фото'))}}
+   finishFullPage();await loadCommunities(true);await openCommunity(data);
+  }catch(error){toast(error?.code==='23505'?'Этот юзернейм уже занят.':friendlyUserError(error,'создать сообщество'))}
+  finally{if(fullPage?.route==='community-create')fullPage.submitting=false;if($('cCreateNow')){btn.disabled=false;btn.textContent='Создать сообщество'}}
  };
 }
 async function joinInvite(token){
@@ -1657,32 +1699,57 @@ async function openComments(id,post){
  $('sendComment').onclick=async()=>{const input=$('commentText'),body=input.value.trim();if(!body)return;const btn=$('sendComment'),list=document.querySelector('.comments-page-list'),empty=list.querySelector('.editor-empty'),local={id:'pending-comment-'+crypto.randomUUID(),community_id:id,post_id:post,sender:user.id,body,created_at:new Date().toISOString()};btn.disabled=true;input.value='';empty?.remove();list.insertAdjacentHTML('beforeend',rowHtml(local).replace('class="comment-page-row"','class="comment-page-row is-entering"'));list.scrollTop=list.scrollHeight;let sent,error;try{({data:sent,error}=await sb.from('community_comments').insert({community_id:id,post_id:post,sender:user.id,body}).select('id,community_id,post_id,sender,body,created_at').single())}catch(e){error=e}if(error){list.querySelector('.comment-page-row:last-child')?.remove();input.value=input.value.trim()?body+'\n'+input.value:body;toast(friendlyUserError(error,'отправить комментарий'));btn.disabled=false;return}const last=list.querySelector('.comment-page-row:last-child');if(last)last.outerHTML=rowHtml(sent);data.push(sent);communityCommentCache.set(cacheKey,{at:Date.now(),data,profiles});const count=document.querySelector('.comments-page-head small');if(count)count.textContent=data.length+' сообщений';btn.disabled=false};
 }
 
-function manageCommunityDialog(c,members){
-  const renderMemberRows=(query='')=>members.filter(m=>{const p=communityProfileMap[String(m.user_id)]||{},name=String(m.user_id)===String(user.id)?'Ты':p.name||'Участник';return (name+' '+(p.username||'')+' '+m.role).toLowerCase().includes(query.trim().toLowerCase())}).slice(0,100).map(m=>{const p=communityProfileMap[String(m.user_id)]||{},self=String(m.user_id)===String(user.id),owner=m.role==='owner',name=self?'Ты':p.name||'Участник',muted=!!m.muted_until&&Date.parse(m.muted_until)>Date.now();return '<div class="manage-member"><span class="avatar">'+avatar(p.avatar_url,name)+'</span><span class="manage-member-name"><b>'+esc(name)+'</b><small>'+esc(m.role==='owner'?'Владелец':m.role==='admin'?'Администратор':'Участник')+'</small></span>'+(self||owner?'<span class="small muted">'+(owner?'Создатель':'Ты')+'</span>':'<button type="button" class="btn ghost" data-mute="'+esc(m.user_id)+'" data-muted="'+muted+'">'+(muted?'Снять мут':'Мут на час')+'</button><button type="button" class="btn ghost" data-admin="'+esc(m.user_id)+'" data-role="'+(m.role==='admin'?'member':'admin')+'">'+(m.role==='admin'?'Снять админа':'Админ')+'</button><button type="button" class="btn danger" data-ban="'+esc(m.user_id)+'">Блок</button>')+'</div>'}).join('')||'<p class="small muted">Участники не найдены.</p>';
- openModal('<div class="community-manage-dialog"><div class="dialog-head"><div><span class="eyebrow">НАСТРОЙКИ СООБЩЕСТВА</span><h3>'+esc(c.title)+'</h3></div><button class="iconbtn" id="manageCommunityClose">×</button></div>'+
+async function restoreCommunityEditPage(parent,restoreToken){
+ const id=parent?.communityId;if(!id){toast('Не удалось восстановить сообщество для настроек.');clearFullPageRoute();return}
+ try{
+  if(String(activeCommunity?.id)!==String(id))await openCommunity(id);
+  if(restoreToken!==fullPageRouteRestoreSeq)return;
+  const community=activeCommunity;if(!community||String(community.id)!==String(id)){toast('Сообщество больше недоступно.');clearFullPageRoute();return}
+  const {data,error}=await sb.from('community_members').select('user_id,role,muted_until,banned').eq('community_id',id);
+  if(restoreToken!==fullPageRouteRestoreSeq)return;
+  if(error)throw error;
+  const members=(data||[]).filter(member=>!member.banned),myRole=members.find(member=>String(member.user_id)===String(user?.id))?.role;
+  if(!['owner','admin'].includes(myRole)){toast('Нет прав для настройки этого сообщества.');clearFullPageRoute();return}
+  manageCommunityDialog(community,members,{restore:true,parent});
+ }catch(error){if(restoreToken!==fullPageRouteRestoreSeq)return;toast(friendlyUserError(error,'открыть настройки сообщества'));clearFullPageRoute()}
+}
+function manageCommunityDialog(c,members,options={}){
+ const renderMemberRows=(query='')=>members.filter(m=>{const p=communityProfileMap[String(m.user_id)]||{},name=String(m.user_id)===String(user.id)?'Ты':p.name||'Участник';return (name+' '+(p.username||'')+' '+m.role).toLowerCase().includes(query.trim().toLowerCase())}).slice(0,100).map(m=>{const p=communityProfileMap[String(m.user_id)]||{},self=String(m.user_id)===String(user.id),owner=m.role==='owner',name=self?'Ты':p.name||'Участник',muted=!!m.muted_until&&Date.parse(m.muted_until)>Date.now();return '<div class="manage-member"><span class="avatar">'+avatar(p.avatar_url,name)+'</span><span class="manage-member-name"><b>'+esc(name)+'</b><small>'+esc(m.role==='owner'?'Владелец':m.role==='admin'?'Администратор':'Участник')+'</small></span>'+(self||owner?'<span class="small muted">'+(owner?'Создатель':'Ты')+'</span>':'<button type="button" class="btn ghost" data-mute="'+esc(m.user_id)+'" data-muted="'+muted+'">'+(muted?'Снять мут':'Мут на час')+'</button><button type="button" class="btn ghost" data-admin="'+esc(m.user_id)+'" data-role="'+(m.role==='admin'?'member':'admin')+'">'+(m.role==='admin'?'Снять админа':'Админ')+'</button><button type="button" class="btn danger" data-ban="'+esc(m.user_id)+'">Блок</button>')+'</div>'}).join('')||'<p class="small muted">Участники не найдены.</p>';
+ openFullPage('community-edit','Настройки сообщества','<div class="community-manage-dialog"><div class="community-manage-intro"><span class="eyebrow">'+(c.kind==='channel'?'КАНАЛ':'ГРУППА')+'</span><h2>'+esc(c.title)+'</h2><p>Измени оформление и доступ. Управление участниками находится ниже.</p></div>'+
  '<div class="community-manage-media"><div class="community-manage-avatar" id="manageAvatarPreview">'+avatar(c.avatar_url,c.title)+'</div><label class="file-pick">Изменить фото<input id="manageAvatarFile" type="file" accept="image/*"></label><div class="community-manage-banner" id="manageBannerPreview">'+(c.banner_url?'<img src="'+esc(httpUrl(c.banner_url))+'" alt="">':'Баннер необязателен')+'</div><label class="file-pick">Изменить баннер<input id="manageBannerFile" type="file" accept="image/*"></label></div>'+
  '<label class="editor-field"><span>Название</span><input class="field" id="commTitle" maxlength="64" value="'+esc(c.title)+'"></label>'+
- '<label class="editor-field"><span>Описание</span><textarea class="field" id="commDesc">'+esc(c.description||'')+'</textarea></label>'+
+ '<label class="editor-field"><span>Описание</span><textarea class="field" id="commDesc" maxlength="300">'+esc(c.description||'')+'</textarea></label>'+
  '<label class="custom-check"><input type="checkbox" id="commPublic" '+(c.is_public?'checked':'')+'><span>Публичное сообщество</span></label>'+
  (c.kind==='channel'?'<label class="custom-check"><input type="checkbox" id="commComments" '+(c.comments_enabled?'checked':'')+'><span>Разрешить комментарии</span></label>':'')+
- ''+
-  '<button class="btn primary" id="saveCommunity">Сохранить изменения</button><div class="manage-members-heading">Участники · '+members.length+'</div><input class="field manage-member-search" id="manageMemberSearch" placeholder="Найти участника" autocomplete="off"><div class="manage-members-list" id="manageMembersList">'+renderMemberRows()+'</div></div>');
- $('manageCommunityClose').onclick=closeModal;
-  $('manageMemberSearch').oninput=e=>{$('manageMembersList').innerHTML=renderMemberRows(e.target.value)};
+ '<button class="btn primary" id="saveCommunity">Сохранить изменения</button><div class="manage-members-heading">Участники · '+members.length+'</div><input class="field manage-member-search" id="manageMemberSearch" data-page-nodirty placeholder="Найти участника" autocomplete="off"><div class="manage-members-list" id="manageMembersList">'+renderMemberRows()+'</div></div>',{...options,onClose:releaseDialogPreviewUrls});
+ $('manageMemberSearch').oninput=e=>{$('manageMembersList').innerHTML=renderMemberRows(e.target.value)};
  let avatarFile=null,bannerFile=null;
  $('manageAvatarFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{avatarFile=await cropImageFile(file,1,'Аватар сообщества');if(avatarFile)$('manageAvatarPreview').innerHTML='<img src="'+createDialogPreviewUrl(avatarFile)+'" alt="">'}catch(err){toast(err.message)}};
  $('manageBannerFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{bannerFile=await cropImageFile(file,3.2,'Баннер сообщества');if(bannerFile)$('manageBannerPreview').innerHTML='<img src="'+createDialogPreviewUrl(bannerFile)+'" alt="">'}catch(err){toast(err.message)}};
  $('saveCommunity').onclick=async()=>{
-  const patch={title:$('commTitle').value.trim(),description:$('commDesc').value.trim(),is_public:$('commPublic').checked};
-  if(c.kind==='channel')patch.comments_enabled=$('commComments').checked;
-  if(avatarFile){const url=await uploadCommunityImage(avatarFile,c.id);if(!url)return;patch.avatar_url=url}
-  if(bannerFile){const url=await uploadCommunityImage(bannerFile,c.id);if(!url)return;patch.banner_url=url}
+  const patch={title:$('commTitle').value.trim(),description:$('commDesc').value.trim(),is_public:$('commPublic').checked};if(c.kind==='channel')patch.comments_enabled=$('commComments').checked;
   if(patch.title.length<2){toast('Название слишком короткое');return}
-  const {error}=await sb.from('communities').update(patch).eq('id',c.id);
-  if(error){toast(error.message);return}
-   Object.assign(c,patch);const localCommunity=myCommunities.find(x=>String(x.id)===String(c.id));if(localCommunity)Object.assign(localCommunity,patch);closeModal();renderLists();await openCommunity(c.id);
+  const button=$('saveCommunity');button.disabled=true;button.textContent='Сохраняем…';if(fullPage)fullPage.submitting=true;
+  try{
+   if(avatarFile){const url=await uploadCommunityImage(avatarFile,c.id);if(!url)return;patch.avatar_url=url}
+   if(bannerFile){const url=await uploadCommunityImage(bannerFile,c.id);if(!url)return;patch.banner_url=url}
+   const {error}=await sb.from('communities').update(patch).eq('id',c.id);if(error)throw error;
+   Object.assign(c,patch);const localCommunity=myCommunities.find(x=>String(x.id)===String(c.id));if(localCommunity)Object.assign(localCommunity,patch);finishFullPage();renderLists();await openCommunity(c.id);
+  }catch(error){toast(friendlyUserError(error,'сохранить настройки сообщества'))}
+  finally{if(fullPage?.route==='community-edit')fullPage.submitting=false;if($('saveCommunity')){button.disabled=false;button.textContent='Сохранить изменения'}}
  };
-  $('modalContent').onclick=async e=>{const button=e.target.closest('[data-mute],[data-admin],[data-ban]');if(!button)return;const uid=button.dataset.mute||button.dataset.admin||button.dataset.ban,target=members.find(x=>String(x.user_id)===String(uid));if(!target)return;button.disabled=true;const role=button.dataset.admin?(button.dataset.role||target.role):target.role,muted=button.dataset.mute?(button.dataset.muted==='true'?null:new Date(Date.now()+3600000).toISOString()):(target.muted_until||null),banned=button.dataset.ban?true:!!target.banned;const {error}=await sb.rpc('set_community_member',{p_community:c.id,p_user:uid,p_role:role,p_muted_until:muted,p_banned:banned});if(error){button.disabled=false;toast(error.message);return}target.role=role;target.muted_until=muted;target.banned=banned;communityMembers=communityMembers.filter(x=>String(x.user_id)!==String(uid)||!banned);toast('Настройки участника обновлены');closeModal();await openCommunity(c.id)};
+ fullPageContent().onclick=async e=>{
+  const button=e.target.closest('[data-mute],[data-admin],[data-ban]');if(!button)return;
+  const uid=button.dataset.mute||button.dataset.admin||button.dataset.ban,target=members.find(x=>String(x.user_id)===String(uid));if(!target)return;
+  button.disabled=true;if(fullPage)fullPage.submitting=true;
+  const role=button.dataset.admin?(button.dataset.role||target.role):target.role,muted=button.dataset.mute?(button.dataset.muted==='true'?null:new Date(Date.now()+3600000).toISOString()):(target.muted_until||null),banned=button.dataset.ban?true:!!target.banned;
+  try{
+   const {error}=await sb.rpc('set_community_member',{p_community:c.id,p_user:uid,p_role:role,p_muted_until:muted,p_banned:banned});if(error)throw error;
+   target.role=role;target.muted_until=muted;target.banned=banned;members=members.filter(x=>String(x.user_id)!==String(uid)||!banned);communityMembers=communityMembers.filter(x=>String(x.user_id)!==String(uid)||!banned);
+   $('manageMembersList').innerHTML=renderMemberRows($('manageMemberSearch').value);const heading=fullPageContent().querySelector('.manage-members-heading');if(heading)heading.textContent='Участники · '+members.length;toast('Настройки участника обновлены');
+  }catch(error){button.disabled=false;toast(friendlyUserError(error,'обновить участника'))}
+  finally{if(fullPage?.route==='community-edit')fullPage.submitting=false}
+ };
 }
 
 
@@ -1690,8 +1757,9 @@ function manageCommunityDialog(c,members){
 function setHeaderSearch(open){
  const top=$('appTop');if(!top)return;
  top.classList.toggle('searching',!!open);
- if(open){globalSearchScope='all';setTimeout(()=>{$('chatSearch')?.focus();$('chatSearch')?.select()},180)}
- else{clearTimeout(globalSearchTimer);globalSearchSeq++;closeGlobalSearchResults();$('chatSearch').value='';$('chatSearch').blur();renderLists()}
+ $('searchOpenBtn')?.setAttribute('aria-expanded',String(!!open));$('topSearch')?.setAttribute('aria-hidden',String(!open));
+ if(open){globalSearchScope='all';requestAnimationFrame(()=>setTimeout(()=>{$('chatSearch')?.focus({preventScroll:true});$('chatSearch')?.select()},190))}
+ else{clearTimeout(globalSearchTimer);globalSearchSeq++;closeGlobalSearchResults();$('chatSearch').value='';$('chatSearch').blur();renderLists();if(document.activeElement!==$('searchOpenBtn'))$('searchOpenBtn')?.focus({preventScroll:true})}
 }
 $('topSearchClose').onclick=()=>setHeaderSearch(false);
 $('searchOpenBtn').onclick=()=>setHeaderSearch(true);
