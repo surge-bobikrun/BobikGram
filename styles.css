@@ -2468,3 +2468,22 @@ body #screen:not(.community-screen)>.community-page{
  body #screen .settings-row{gap:8px;padding:11px 9px}
  body #screen .settings-row-icon{width:32px;height:32px}
 }
+
+
+/* Stage 9: comfortable spacing on settings pages and option cards. */
+@media(max-width:1023px),(hover:none),(pointer:coarse){
+ body #screen:has(.settings-page){padding:0 0 calc(96px + env(safe-area-inset-bottom))!important}
+ body #screen .settings-page{padding:16px 16px 24px}
+ body #screen .settings-page-heading{margin:0 0 20px}
+ body #screen .settings-body{display:grid;gap:12px;padding:0 1px}
+ body #screen .settings-categories{gap:12px}
+ body #screen .settings-subheading{margin:0 0 18px;padding:0 1px}
+ body #screen .settings-choice-grid{gap:12px;padding:2px}
+ body #screen .settings-choice{padding:12px;gap:9px}
+ body #screen .settings-group{margin:0 1px}
+}
+@media(max-width:420px){
+ body #screen .settings-page{padding-left:14px;padding-right:14px}
+ body #screen .settings-choice-grid{gap:11px;padding:2px}
+ body #screen .settings-choice{padding:11px}
+}
