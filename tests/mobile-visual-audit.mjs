@@ -106,7 +106,12 @@ async function checkViewport(browser, viewport) {
     const scrollTop = await page.locator('.sidebar').evaluate(el => el.scrollTop);
     assert.ok(scrollTop > 0, `${viewport.name}: sidebar cannot scroll`);
   }
-  await page.screenshot({ path: `artifacts/${viewport.name}-chats.png`, fullPage: true });
+  await page.evaluate(() => { document.querySelector('.sidebar').scrollTop = 0; });
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: `artifacts/${viewport.name}-chats-top.png`, fullPage: true });
+  await page.evaluate(() => { const el = document.querySelector('.sidebar'); el.scrollTop = el.scrollHeight; });
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: `artifacts/${viewport.name}-chats-bottom.png`, fullPage: true });
 
   await page.evaluate(() => {
     document.getElementById('layout').classList.add('hidden');
@@ -137,6 +142,8 @@ async function checkViewport(browser, viewport) {
   assert.ok(settingsMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on settings (${settingsMetrics.documentWidth}px)`);
   assert.ok(settingsMetrics.settingsWidth <= settingsMetrics.screenWidth + 1, `${viewport.name}: settings content exceeds screen width`);
   assert.equal(settingsMetrics.choiceCount, 2);
+  await page.evaluate(() => document.querySelector('.nav button[data-tab="settings"]')?.classList.add('active'));
+  await page.waitForTimeout(550);
   await page.screenshot({ path: `artifacts/${viewport.name}-settings.png`, fullPage: true });
 
   await page.evaluate(() => {
@@ -160,6 +167,10 @@ async function checkViewport(browser, viewport) {
   }));
   assert.ok(communityMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on communities (${communityMetrics.documentWidth}px)`);
   assert.ok(communityMetrics.communityWidth <= communityMetrics.screenWidth + 1, `${viewport.name}: community page exceeds screen width`);
+  await page.evaluate(() => {
+    document.querySelectorAll('.nav button').forEach(button => button.classList.toggle('active', button.dataset.tab === 'communities'));
+  });
+  await page.waitForTimeout(550);
   await page.screenshot({ path: `artifacts/${viewport.name}-communities.png`, fullPage: true });
 
   assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
