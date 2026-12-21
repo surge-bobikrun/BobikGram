@@ -445,7 +445,7 @@ function communityAllowedReactions(community){if(!community||community.reactions
 function toggleMessageSelection(id){const key=String(id);if(selectedMessageIds.has(key))selectedMessageIds.delete(key);else selectedMessageIds.add(key);renderMessages()}
 function openMessageActionBubble(m){
  const mine=String(m.sender)===String(user.id),anchor=document.querySelector('.bubble[data-id="'+CSS.escape(String(m.id))+'"] .message-more-button');if(!anchor)return;
- const reactions=communityAllowedReactions(c).map(x=>'<button type="button" data-pop-action="react" data-value="'+esc(x)+'">'+esc(x)+'</button>').join('');
+ const reactions=QUICK_REACTIONS.map(x=>'<button type="button" data-pop-action="react" data-value="'+esc(x)+'">'+esc(x)+'</button>').join('');
  const action=(key,label,ic)=>'<button type="button" data-pop-action="'+key+'">'+icon(ic)+' '+label+'</button>';
  const isPinned=String(settings.pinnedMessages?.[String(current.id)]||'')===String(m.id);
  const html='<div class="popover-reactions">'+reactions+'</div>'+action('select',selectedMessageIds.has(String(m.id))?'Снять выделение':'Выбрать сообщение','check')+action('pin',isPinned?'Открепить':'Закрепить',isPinned?'pinFilled':'pin')+action('copy','Копировать','text')+action('forward','Переслать','send')+(mine?action('edit','Изменить','edit')+action('delete','Удалить','close'):'');
@@ -1754,7 +1754,7 @@ async function openCommunity(id){
 
 function openCommunityMessageActions(m,c,admin,communityId){
  const mine=String(m.sender)===String(user.id),anchor=document.querySelector('[data-community-message="'+CSS.escape(String(m.id))+'"] [data-community-post-menu]');if(!anchor)return;
- const reactions=QUICK_REACTIONS.map(x=>'<button type="button" data-pop-action="react" data-value="'+esc(x)+'">'+esc(x)+'</button>').join('');
+ const reactions=communityAllowedReactions(c).map(x=>'<button type="button" data-pop-action="react" data-value="'+esc(x)+'">'+esc(x)+'</button>').join('');
  const action=(key,label,ic)=>'<button type="button" data-pop-action="'+key+'">'+icon(ic)+' '+label+'</button>';
  const isPinned=String(settings.pinnedMessages?.['community:'+String(communityId)]||'')===String(m.id);
   openGlassPopover(anchor,'<div class="popover-reactions">'+reactions+'</div>'+action('pin',isPinned?'Открепить':'Закрепить',isPinned?'pinFilled':'pin')+action('copy','Копировать','text')+action('forward','Переслать','send')+(mine?action('edit','Изменить','edit'):'')+((mine||admin)?action('delete','Удалить','close'):''),async(key,value)=>{
