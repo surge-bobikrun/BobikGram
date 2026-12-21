@@ -13,6 +13,7 @@ const commentFeaturesMigration = fs.readFileSync(path.join(root, 'database', 'co
 const secureCommunityMetricsMigration = fs.readFileSync(path.join(root, 'database', 'secure_community_metrics.sql'), 'utf8');
 const directChatSecurityMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221130000_restrict_direct_chat_creation.sql'), 'utf8');
 const communityPermissionsMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221140000_fix_community_permissions.sql'), 'utf8');
+const globalUsernameMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221150000_global_username_registry.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
@@ -447,4 +448,14 @@ test('публичные каналы показывают комментари�
   assert.ok(communityPermissionsMigration.includes('community_comments_protect_identity'));
   assert.ok(communityPermissionsMigration.includes('NEW.sender IS DISTINCT FROM OLD.sender'));
   assert.ok(communityPermissionsMigration.includes('file_url IS NOT NULL'));
+});
+
+
+test('юзернеймы людей и сообществ резервируются в одном регистронезависимом реестре', () => {
+  assert.ok(globalUsernameMigration.includes('private.username_registry'));
+  assert.ok(globalUsernameMigration.includes('username_registry_active_name_uq'));
+  assert.ok(globalUsernameMigration.includes('CREATE TRIGGER profiles_sync_username_registry'));
+  assert.ok(globalUsernameMigration.includes('CREATE TRIGGER communities_sync_username_registry'));
+  assert.ok(globalUsernameMigration.includes("USING ERRCODE = '23505'"));
+  assert.equal(/\\bDELETE\\s+FROM\\b/i.test(globalUsernameMigration), false);
 });
