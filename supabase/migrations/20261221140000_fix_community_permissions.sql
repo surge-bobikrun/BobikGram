@@ -107,6 +107,75 @@ CREATE POLICY community_comments_read ON public.community_comments
     )
   );
 
+-- Модераторский мут блокирует публикации, но не влияет на настройки уведомлений.
+DROP POLICY IF EXISTS community_comments_add ON public.community_comments;
+CREATE POLICY community_comments_add ON public.community_comments
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    sender = auth.uid()
+    AND public.is_community_member(community_id)
+    AND EXISTS (
+      SELECT 1 FROM public.communities c
+       WHERE c.id = community_comments.community_id
+         AND c.kind = 'channel'
+         AND c.comments_enabled
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.community_members cm
+       WHERE cm.community_id = community_comments.community_id
+         AND cm.user_id = auth.uid()
+         AND cm.muted_until > now()
+    )
+    AND (
+      reply_to IS NULL
+      OR EXISTS (
+        SELECT 1 FROM public.community_comments parent
+         WHERE parent.id = community_comments.reply_to
+           AND parent.community_id = community_comments.community_id
+           AND parent.post_id = community_comments.post_id
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS community_polls_create ON public.community_polls;
+CREATE POLICY community_polls_create ON public.community_polls
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    created_by = auth.uid()
+    AND public.is_community_member(community_id)
+    AND (
+      EXISTS (
+        SELECT 1 FROM public.communities c
+         WHERE c.id = community_polls.community_id
+           AND c.kind = 'group'
+      )
+      OR public.is_community_admin(community_id)
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM public.community_members cm
+       WHERE cm.community_id = community_polls.community_id
+         AND cm.user_id = auth.uid()
+         AND cm.muted_until > now()
+    )
+  );
+
+DROP POLICY IF EXISTS community_poll_options_add ON public.community_poll_options;
+CREATE POLICY community_poll_options_add ON public.community_poll_options
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+        FROM public.community_polls p
+        JOIN public.community_members cm
+          ON cm.community_id = p.community_id
+         AND cm.user_id = auth.uid()
+       WHERE p.id = community_poll_options.poll_id
+         AND p.created_by = auth.uid()
+         AND cm.banned IS NOT TRUE
+         AND (cm.muted_until IS NULL OR cm.muted_until <= now())
+    )
+  );
+
 -- Запрещаем менять автора и привязку комментария даже администраторам.
 -- Текст и реакции менять можно; удаление регулируется отдельной RLS-политикой.
 CREATE OR REPLACE FUNCTION private.guard_community_comment_identity_update()
