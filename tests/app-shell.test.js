@@ -11,6 +11,7 @@ const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const postViewsMigration = fs.readFileSync(path.join(root, 'database', 'community_post_views.sql'), 'utf8');
 const commentFeaturesMigration = fs.readFileSync(path.join(root, 'database', 'community_comment_features.sql'), 'utf8');
 const secureCommunityMetricsMigration = fs.readFileSync(path.join(root, 'database', 'secure_community_metrics.sql'), 'utf8');
+const directChatSecurityMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221130000_restrict_direct_chat_creation.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
@@ -411,4 +412,15 @@ test('клиент не создаёт участников и личные ча
   assert.equal(app.includes("from('conversations').insert"), false);
   assert.equal(app.includes("from('conversations').upsert"), false);
   assert.ok(app.includes("rpc('start_direct_chat',{p_other_user:targetId})"));
+});
+
+
+test('RLS закрывает прямое создание личных чатов, участников и сообществ', () => {
+  const sql = directChatSecurityMigration.toLowerCase();
+  assert.ok(sql.includes('drop policy if exists conversations_insert on public.conversations'));
+  assert.ok(sql.includes('drop policy if exists members_insert on public.conversation_members'));
+  assert.ok(sql.includes('drop policy if exists conversations_update on public.conversations'));
+  assert.ok(sql.includes('drop policy if exists communities_create on public.communities'));
+  assert.ok(app.includes("rpc('start_direct_chat'"));
+  assert.ok(app.includes("rpc('create_community'"));
 });
