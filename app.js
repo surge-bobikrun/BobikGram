@@ -319,7 +319,7 @@ async function loadConversations(){
   if(memberships.error){setConversationLoadError(memberships.error);return}
  const ownMemberByConversation=new Map((memberships.data||[]).map(row=>[String(row.conversation_id),row]));
  const ids=[...new Set((memberships.data||[]).map(row=>row.conversation_id))];
-  if(!ids.length){conversationLoadError=null;conversations=[];renderLists();return}
+  if(!ids.length){conversationLoadError=null;conversations=current?.id?[current]:[];renderLists();return}
  let results;
  try{
   results=await Promise.all([
@@ -352,7 +352,7 @@ async function loadConversations(){
   const currentLocal=local&&local.at>=requestStartedAt;
   const hasServerPreview=latestById.has(key);
   const last=currentLocal?local.row:hasServerPreview?latestById.get(key):latestError?(previousById.get(key)?.last||null):null;
-  return {...conversation,last_message_at:currentLocal?last?.created_at||null:conversation.last_message_at,last_read_at:ownMemberByConversation.get(key)?.last_read_at||null,person:person||{name:conversation.title||'Группа',username:'group',avatar_url:'builtin:dog'},last};
+  return {...conversation,last_message_at:currentLocal?last?.created_at||null:conversation.last_message_at,last_read_at:ownMemberByConversation.get(key)?.last_read_at||null,person:person||previousById.get(key)?.person||{name:conversation.title||'Собеседник',username:'',avatar_url:'builtin:dog'},last};
  });
   conversationLoadError=null;renderLists();
 }
@@ -360,12 +360,23 @@ async function loadConversations(){
 function isConversationUnread(c){return !!(c?.last&&String(c.last.sender)!==String(user?.id)&&Date.parse(c.last.created_at||'')>Date.parse(c.last_read_at||0))}
 function isCommunityUnread(c){ensureCommunityReadState();const last=communityLastMessages.get(String(c?.id)),readAt=communityReadAt.get(String(c?.id));return !!(last&&String(last.sender)!==String(user?.id)&&Date.parse(last.created_at||'')>Date.parse(readAt||0))}
 function chatFilterAllows(type,row){if(chatListFilter==='all')return true;if(chatListFilter==='unread')return type==='personal'?isConversationUnread(row):type==='community'&&isCommunityUnread(row);if(chatListFilter==='personal')return type==='personal';if(chatListFilter==='groups')return type==='community'&&row.kind==='group';if(chatListFilter==='channels')return type==='community'&&row.kind==='channel';return true}
+function normalizePersonSearch(raw){return String(raw??'').trim().replace(/^@+/,'').trim().toLowerCase()}
+function escapeIlikePattern(value){return String(value??'').replace(/[\\%_]/g,'\\\\function renderLists(){')}
+function matchesPersonSearch(person,raw){const q=normalizePersonSearch(raw);if(!q)return true;const name=String(person?.name||'').toLowerCase(),username=String(person?.username||'').replace(/^@+/,'').toLowerCase();return name.includes(q)||username.includes(q)}
+function normalizeDirectConversationId(value){const row=Array.isArray(value)?value[0]:value,candidate=row&&typeof row==='object'?(row.conversation_id??row.chat_id??row.start_direct_chat??row.id):row;if(typeof candidate!=='string'&&typeof candidate!=='number')return '';const id=String(candidate).trim();return id.length>0&&id.length<=128?id:''}
+async function fetchPublicPerson(userId){
+ const id=String(userId??'').trim();if(!id)throw new Error('Не удалось определить пользователя.');
+ const cached=people.find(person=>String(person.id)===id);if(cached)return cached;
+ const {data,error}=await sb.from('public_profiles').select('id,username,name,bio,avatar_url,badge,channel,show_online,last_seen').eq('id',id).maybeSingle();
+ if(error)throw error;if(!data)throw new Error('Публичный профиль собеседника не найден.');
+ const signed=await signProfileRows([data]);return signed[0]||data;
+}
 function renderLists(){
  if(activeTab!=='chats'||$('app')?.classList.contains('conversation-mode')||$('layout')?.classList.contains('hidden'))return;
- const q=($('chatSearch').value||'').trim().toLowerCase();
+ const q=normalizePersonSearch($('chatSearch').value||'');
  const searching=$('appTop')?.classList.contains('searching'),showPeople=!searching;$('peopleSection').classList.toggle('hidden',!showPeople);$('suggestions').classList.toggle('hidden',!showPeople);
  document.querySelectorAll('[data-chat-filter]').forEach(button=>{const active=button.dataset.chatFilter===chatListFilter;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active))});
- const filtered=conversations.filter(c=>chatFilterAllows('personal',c)&&(c.person.name+' '+(c.person.username||'')+' '+(c.last?.body||'')).toLowerCase().includes(q));
+ const filtered=conversations.filter(c=>chatFilterAllows('personal',c)&&(matchesPersonSearch(c.person,q)||String(c.last?.body||'').toLowerCase().includes(q)));
  const pinnedOrder=settings.pinnedChats||[];filtered.sort((a,b)=>Number(pinnedOrder.includes('chat:'+b.id))-Number(pinnedOrder.includes('chat:'+a.id)));
  $('chatCount').textContent=(conversations.length+myCommunities.filter(c=>c.myRole).length)||'';
   const directRows=(conversationLoadError?'<div class="card stack"><b>Не удалось загрузить чаты</b><p class="muted">'+esc(conversationLoadError)+'</p><button type="button" class="btn" data-retry-conversations>Повторить</button></div>':'')+filtered.map(c=>{
@@ -374,16 +385,29 @@ function renderLists(){
  }).join('');
  const communityRows=myCommunities.filter(c=>c.myRole&&chatFilterAllows('community',c)).filter(c=>{const last=communityLastMessages.get(String(c.id));return (c.title+' '+(c.username||'')+' '+(c.description||'')+' '+(last?.body||'')).toLowerCase().includes(q)}).sort((a,b)=>Number(pinnedOrder.includes('community:'+b.id))-Number(pinnedOrder.includes('community:'+a.id))).map(c=>{const key='community:'+String(c.id),last=communityLastMessages.get(String(c.id)),kind=c.kind==='channel'?'Канал':'Группа',preview=last?(last.deleted?'Сообщение удалено':(String(last.sender)===String(user.id)?'Вы: ':'')+(last.body||kindLabel(last.kind))):kind+' · @'+(c.username||'');return '<div class="chatrow community-chatrow" role="button" tabindex="0" data-chat-community="'+esc(c.id)+'"><div class="avatar">'+avatar(c.avatar_url,c.title)+'</div><div class="chatmeta"><div class="chatline"><span class="chatname">'+esc(c.title)+'</span><span class="chat-time">'+(last?chatListTime(last.created_at):kind)+'</span></div><div class="preview">'+esc(preview)+'</div></div><button class="chat-row-pin '+(pinnedOrder.includes(key)?'is-pinned':'')+'" type="button" data-pin-chat="'+esc(key)+'" aria-label="'+(pinnedOrder.includes(key)?'Открепить сообщество':'Закрепить сообщество')+'">'+(pinnedOrder.includes(key)?icon('pinFilled'):icon('pin'))+'</button></div>'}).join('');
  const emptyChats=q?'По запросу ничего не найдено.':chatListFilter==='unread'?'Непрочитанных чатов нет.':chatListFilter==='personal'?'Личных чатов пока нет.':chatListFilter==='groups'?'Групп пока нет.':chatListFilter==='channels'?'Каналов пока нет.':'Здесь пока пусто. Найди человека ниже, чтобы начать общение.';$('chatList').innerHTML=directRows+communityRows||'<p class="small muted" style="padding:12px">'+esc(emptyChats)+'</p>';
- const peopleFiltered=people.filter(p=>(p.name+' '+p.username).toLowerCase().includes(q)).slice(0,q?30:8);
+ const peopleFiltered=people.filter(p=>matchesPersonSearch(p,q)).slice(0,q?30:8);
   $('suggestions').innerHTML=peopleFiltered.map(p=>'<button class="chatrow" data-person="'+esc(p.id)+'"><div class="avatar">'+avatar(p.avatar_url,p.name)+'</div><div class="chatmeta"><div class="chatname">'+esc(p.name)+' '+esc(p.badge||'')+'</div><div class="preview">🐶 @'+esc(p.username)+'</div></div><span class="iconbtn" style="width:30px;height:30px">'+icon('plus',17)+'</span></button>').join('')||(q?'<p class="small muted" style="padding:10px">Люди не найдены.</p>':'<p class="small muted" style="padding:10px">Пока нет предложений.</p>');
 }
 let previousChatListScroll=0;
 $('layout').querySelector('.sidebar').addEventListener('scroll',()=>{const app=$('app'),sidebar=$('layout').querySelector('.sidebar'),top=sidebar.scrollTop;if(activeTab!=='chats'||app.classList.contains('conversation-mode')||document.activeElement===$('chatSearch')){app.classList.remove('list-header-hidden');previousChatListScroll=top;return}if(top<=4||top<previousChatListScroll-8)app.classList.remove('list-header-hidden');else if(top>previousChatListScroll+8&&top>28)app.classList.add('list-header-hidden');previousChatListScroll=top},{passive:true});
-function setConversationLast(chatId,row){const key=String(chatId),c=conversations.find(x=>String(x.id)===key);conversationLocalLast.set(key,{at:Date.now(),row:row||null});if(!c)return;c.last=row||null;c.last_message_at=row?.created_at||null;conversations.sort((a,b)=>Date.parse(b.last_message_at||b.last?.created_at||0)-Date.parse(a.last_message_at||a.last?.created_at||0));renderLists()}
+function setConversationLast(chatId,row){const key=String(chatId);let c=conversations.find(x=>String(x.id)===key);conversationLocalLast.set(key,{at:Date.now(),row:row||null});if(!c&&String(current?.id)===key){c=current;conversations.unshift(c)}if(!c)return;c.last=row||null;c.last_message_at=row?.created_at||null;conversations.sort((a,b)=>Date.parse(b.last_message_at||b.last?.created_at||0)-Date.parse(a.last_message_at||a.last?.created_at||0));renderLists()}
 function time(d){return new Date(d).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}function messageDateLabel(d){const x=new Date(d),now=new Date();if(x.toDateString()===now.toDateString())return 'Сегодня, '+x.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});const y=new Date(now);y.setDate(y.getDate()-1);if(x.toDateString()===y.toDateString())return 'Вчера';return x.toLocaleDateString('ru-RU',{day:'numeric',month:'long',...(x.getFullYear()!==now.getFullYear()?{year:'numeric'}:{})})}function chatListTime(d){const x=new Date(d),n=new Date(),same=x.toDateString()===n.toDateString();if(same)return time(d);const y=new Date(n);y.setDate(y.getDate()-1);if(x.toDateString()===y.toDateString())return 'вчера';if((n-x)<6*86400000)return x.toLocaleDateString('ru-RU',{weekday:'short'});return x.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}function kindLabel(k){return ({image:'Фото',video:'Видео',audio:'Музыка',voice:'Голосовое сообщение',document:'Файл',sticker:'Стикер',gif:'GIF',circle:'Видеокружок'})[k]||'Вложение'}
   $('chatList').addEventListener('click',e=>{if(e.target.closest('[data-retry-conversations]')){e.stopPropagation();void loadConversations()}},true);$('chatList').addEventListener('keydown',e=>{if(e.target.closest('[data-pin-chat]'))e.stopPropagation()},true);$('chatList').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-chat-community]')){e.preventDefault();openCommunity(e.target.closest('[data-chat-community]').dataset.chatCommunity)}};$('chatList').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-chat]')){e.preventDefault();const c=conversations.find(x=>String(x.id)===String(e.target.closest('[data-chat]').dataset.chat));if(c)openChat(c)}});$('chatList').onclick=async e=>{const pin=e.target.closest('[data-pin-chat]');if(pin){e.stopPropagation();const previous=[...(settings.pinnedChats||[])],key=pin.dataset.pinChat,list=new Set(previous);if(list.has(key))list.delete(key);else list.add(key);settings.pinnedChats=[...list];renderLists();if(!await saveSettings()){settings.pinnedChats=previous;renderLists()}return}let community=e.target.closest('[data-chat-community]');if(community){await openCommunity(community.dataset.chatCommunity);return}let b=e.target.closest('[data-chat]');if(b){let c=conversations.find(x=>String(x.id)===String(b.dataset.chat));if(c)openChat(c)}};$('suggestions').onclick=async e=>{let b=e.target.closest('[data-person]');if(b)await startChat(b.dataset.person)};$('discover').onclick=$('discoverPeople').onclick=()=>showDiscover();
 $('chatFilters').onclick=e=>{const button=e.target.closest('[data-chat-filter]');if(!button)return;chatListFilter=button.dataset.chatFilter;renderLists()};
-async function startChat(id){stopCommunityPresence();showTab('chats');try{const {data,error}=await sb.rpc('start_direct_chat',{p_other_user:id});if(error)throw error;const person=people.find(p=>String(p.id)===String(id)),c=conversations.find(x=>String(x.id)===String(data))||{id:data,person:person||{name:'Чат',username:'',avatar_url:'builtin:dog'}};void loadConversations();await openChat(c)}catch(error){console.error('Could not start direct chat:',error);toast(friendlyUserError(error,'открыть чат'))}}
+async function startChat(id){
+ stopCommunityPresence();showTab('chats');
+ try{
+  const targetId=String(id??'').trim();if(!targetId)throw new Error('Не удалось определить пользователя.');
+  const person=await fetchPublicPerson(targetId);
+  const {data,error}=await sb.rpc('start_direct_chat',{p_other_user:targetId});if(error)throw error;
+  const conversationId=normalizeDirectConversationId(data);if(!conversationId)throw new Error('Сервер не вернул идентификатор личного чата. Чат не был открыт.');
+  await loadConversations();
+  let chat=conversations.find(row=>String(row.id)===conversationId);
+  if(chat)chat.person={...(chat.person||{}),...person};
+  else{chat={id:conversationId,person,last:null,last_message_at:null,last_read_at:null};conversations=[chat,...conversations.filter(row=>String(row.id)!==conversationId)];}
+  conversationLoadError=null;renderLists();await openChat(chat);
+ }catch(error){console.error('Could not start direct chat:',error);toast(friendlyUserError(error,'открыть чат'))}
+}
 async function openChat(c){directMessageLoadSeq++;unreadBoundaryId=null;selectedMessageIds.clear();if(current&&String(current.id)!==String(c.id))messageCacheAt.set(String(current.id),0);if(channel){void sb.removeChannel(channel);channel=null}current=c;const cached=messageCache.get(String(c.id));messages=cached?cached.slice():[];hasMoreMessages=messages.length>=50;unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(c.last_read_at||0))?.id||null;$('welcome').classList.add('hidden');$('chatScreen').classList.remove('hidden');$('layout').classList.add('inchat');$('chatTitle').textContent=c.person.name;$('chatStatus').textContent=presenceBaseText(c.person);setAvatar($('chatAvatar'),c.person.avatar_url,c.person.name);renderMessages();if(!cached?.length)$('messages').innerHTML='<div class="chat-loading"><span></span><b>Загружаем сообщения…</b></div>';subscribeChat(c.id);renderLists();return loadMessages();}
 async function loadMessages(){
  const chatId=current?.id;if(!chatId)return;
@@ -537,26 +561,32 @@ async function runGlobalSearch(raw){
  const seq=++globalSearchSeq;
  const scopes=[['all','Везде'],['chats','Чаты'],['people','Люди'],['communities','Группы'],['messages','Сообщения']],scopeHtml='<div class="global-search-scopes">'+scopes.map(([key,label])=>'<button type="button" data-search-scope="'+key+'" class="'+(globalSearchScope===key?'active':'')+'">'+label+'</button>').join('')+'</div>',show=body=>{host.innerHTML=scopeHtml+body;host.classList.add('open')};
  if(q.length<2){show('<div class="global-search-loading">Введи хотя бы 2 символа для поиска.</div>');return}
- show('<div class="global-search-loading">Ищем…</div>');
- const term=q.replace(/[%_,()]/g,' ').replace(/\s+/g,' ').trim();
- if(term.length<2){show('<div class="global-search-loading">Добавь буквы или цифры для поиска.</div>');return}
- const localChats=conversations.filter(c=>(c.person.name+' '+(c.person.username||'')+' '+(c.last?.body||'')).toLowerCase().includes(term.toLowerCase())).slice(0,8),localCommunities=myCommunities.filter(c=>(c.title+' '+(c.username||'')+' '+(c.description||'')).toLowerCase().includes(term.toLowerCase())).slice(0,8);
+ const personTerm=normalizePersonSearch(q),namePattern='%'+escapeIlikePattern(q)+'%',usernamePattern='%'+escapeIlikePattern(personTerm)+'%',messagePattern='%'+escapeIlikePattern(q)+'%';
+ const localChats=conversations.filter(c=>matchesPersonSearch(c.person,q)||String(c.last?.body||'').toLowerCase().includes(q.toLowerCase())).slice(0,8),localCommunities=myCommunities.filter(c=>(c.title+' '+(c.username||'')+' '+(c.description||'')).toLowerCase().includes(q.toLowerCase())).slice(0,8);
  const needsPeople=['all','people'].includes(globalSearchScope),needsCommunities=['all','communities'].includes(globalSearchScope),needsMessages=globalSearchScope==='messages';
- let pr={data:[],error:null},cr={data:[],error:null},mr={data:[],error:null};
- try{[pr,cr,mr]=await Promise.all([
-  needsPeople?sb.from('public_profiles').select('id,name,username,bio,avatar_url,badge,show_online').eq('profile_complete',true).or('name.ilike.%'+term+'%,username.ilike.%'+term+'%').limit(12):Promise.resolve(pr),
-  needsCommunities?sb.from('communities').select('id,title,username,kind,avatar_url,description,is_public').eq('is_public',true).or('title.ilike.%'+term+'%,username.ilike.%'+term+'%').limit(12):Promise.resolve(cr),
-  needsMessages?sb.from('messages').select('id,conversation_id,community_id,sender,body,kind,created_at').ilike('body','%'+term+'%').order('created_at',{ascending:false}).limit(12):Promise.resolve(mr)
- ])}catch(error){if(seq===globalSearchSeq)show('<div class="global-search-loading">Не удалось выполнить поиск. Попробуй ещё раз.</div>');return}
+ let namePeople={data:[],error:null},usernamePeople={data:[],error:null},communityTitles={data:[],error:null},communityNames={data:[],error:null},mr={data:[],error:null};
+ try{
+  [namePeople,usernamePeople,communityTitles,communityNames,mr]=await Promise.all([
+   needsPeople?sb.from('public_profiles').select('id,name,username,bio,avatar_url,badge,show_online').eq('profile_complete',true).ilike('name',namePattern).limit(12):Promise.resolve(namePeople),
+   needsPeople&&personTerm?sb.from('public_profiles').select('id,name,username,bio,avatar_url,badge,show_online').eq('profile_complete',true).ilike('username',usernamePattern).limit(12):Promise.resolve(usernamePeople),
+   needsCommunities?sb.from('communities').select('id,title,username,kind,avatar_url,description,is_public').eq('is_public',true).ilike('title',namePattern).limit(12):Promise.resolve(communityTitles),
+   needsCommunities&&personTerm?sb.from('communities').select('id,title,username,kind,avatar_url,description,is_public').eq('is_public',true).ilike('username',usernamePattern).limit(12):Promise.resolve(communityNames),
+   needsMessages?sb.from('messages').select('id,conversation_id,community_id,sender,body,kind,created_at').ilike('body',messagePattern).order('created_at',{ascending:false}).limit(12):Promise.resolve(mr)
+  ]);
+ }catch(error){if(seq===globalSearchSeq)show('<div class="global-search-loading">Не удалось выполнить поиск. Попробуй ещё раз.</div>');return}
  if(seq!==globalSearchSeq||$('chatSearch')?.value.trim()!==q)return;
- if(pr.error||cr.error||mr.error){show('<div class="global-search-loading">Не удалось выполнить поиск. Попробуй ещё раз.</div>');return}
- const [ps,cs]=await Promise.all([signProfileRows((pr.data||[]).filter(p=>String(p.id)!==String(user.id))),signCommunityRows([...(cr.data||[]),...localCommunities])]);
+ if([namePeople,usernamePeople,communityTitles,communityNames,mr].some(result=>result.error)){show('<div class="global-search-loading">Не удалось выполнить поиск. Попробуй ещё раз.</div>');return}
+ const uniqueById=rows=>[...new Map((rows||[]).filter(row=>row&&row.id!==undefined).map(row=>[String(row.id),row])).values()];
+ const [ps,cs]=await Promise.all([
+  signProfileRows(uniqueById([...(namePeople.data||[]),...(usernamePeople.data||[])]).filter(p=>String(p.id)!==String(user.id))),
+  signCommunityRows(uniqueById([...(communityTitles.data||[]),...(communityNames.data||[]),...localCommunities]))
+ ]);
  if(seq!==globalSearchSeq||$('chatSearch')?.value.trim()!==q)return;
-  const chatHtml=globalSearchScope==='all'||globalSearchScope==='chats'?localChats.map(c=>'<button type="button" class="global-search-result" data-search-chat="'+esc(c.id)+'"><span class="avatar">'+avatar(c.person.avatar_url,c.person.name)+'</span><span><b>'+esc(c.person.name)+'</b><small>'+esc((c.last?.body||'Личный чат').slice(0,64))+'</small></span><i>'+icon('next')+'</i></button>').join(''):'';
-  const peopleHtml=ps.length?'<div class="global-search-section">ЛЮДИ</div>'+ps.map(p=>'<button type="button" class="global-search-result" data-search-person="'+esc(p.id)+'"><span class="avatar">'+avatar(p.avatar_url,p.name)+'</span><span><b>'+esc(p.name)+' '+esc(p.badge||'')+'</b><small>@'+esc(p.username)+'</small></span><i>'+icon('next')+'</i></button>').join(''):'';
-  const communitiesHtml=cs.length?'<div class="global-search-section">ГРУППЫ И КАНАЛЫ</div>'+cs.map(c=>'<button type="button" class="global-search-result" data-search-community="'+esc(c.id)+'"><span class="avatar">'+avatar(c.avatar_url,c.title)+'</span><span><b>'+esc(c.title)+'</b><small>'+(c.kind==='channel'?'Канал':'Группа')+' · @'+esc(c.username||'')+'</small></span><i>'+icon('next')+'</i></button>').join(''):'';
-  const messageHtml=(mr.data||[]).map(m=>'<button type="button" class="global-search-result" data-search-message="'+esc(m.id)+'" data-search-conversation="'+esc(m.conversation_id||'')+'" data-message-community="'+esc(m.community_id||'')+'"><span class="search-message-icon">'+icon(m.kind==='image'?'image':'chat',18)+'</span><span><b>'+esc((m.body||kindLabel(m.kind)).slice(0,72))+'</b><small>'+esc(m.community_id?myCommunities.find(c=>String(c.id)===String(m.community_id))?.title||'Сообщество':conversations.find(c=>String(c.id)===String(m.conversation_id))?.person?.name||'Чат')+' · '+chatListTime(m.created_at)+'</small></span><i>'+icon('next')+'</i></button>').join('');
-  const body=globalSearchScope==='messages'?messageHtml:chatHtml+peopleHtml+communitiesHtml;
+ const chatHtml=globalSearchScope==='all'||globalSearchScope==='chats'?localChats.map(c=>'<button type="button" class="global-search-result" data-search-chat="'+esc(c.id)+'"><span class="avatar">'+avatar(c.person.avatar_url,c.person.name)+'</span><span><b>'+esc(c.person.name)+'</b><small>'+esc((c.last?.body||'Личный чат').slice(0,64))+'</small></span><i>'+icon('next')+'</i></button>').join(''):'';
+ const peopleHtml=ps.length?'<div class="global-search-section">ЛЮДИ</div>'+ps.map(p=>'<button type="button" class="global-search-result" data-search-person="'+esc(p.id)+'"><span class="avatar">'+avatar(p.avatar_url,p.name)+'</span><span><b>'+esc(p.name)+' '+esc(p.badge||'')+'</b><small>@'+esc(p.username)+'</small></span><i>'+icon('next')+'</i></button>').join(''):'';
+ const communitiesHtml=cs.length?'<div class="global-search-section">ГРУППЫ И КАНАЛЫ</div>'+cs.map(c=>'<button type="button" class="global-search-result" data-search-community="'+esc(c.id)+'"><span class="avatar">'+avatar(c.avatar_url,c.title)+'</span><span><b>'+esc(c.title)+'</b><small>'+(c.kind==='channel'?'Канал':'Группа')+' · @'+esc(c.username||'')+'</small></span><i>'+icon('next')+'</i></button>').join(''):'';
+ const messageHtml=(mr.data||[]).map(m=>'<button type="button" class="global-search-result" data-search-message="'+esc(m.id)+'" data-search-conversation="'+esc(m.conversation_id||'')+'" data-message-community="'+esc(m.community_id||'')+'"><span class="search-message-icon">'+icon(m.kind==='image'?'image':'chat',18)+'</span><span><b>'+esc((m.body||kindLabel(m.kind)).slice(0,72))+'</b><small>'+esc(m.community_id?myCommunities.find(c=>String(c.id)===String(m.community_id))?.title||'Сообщество':conversations.find(c=>String(c.id)===String(m.conversation_id))?.person?.name||'Чат')+' · '+chatListTime(m.created_at)+'</small></span><i>'+icon('next')+'</i></button>').join('');
+ const body=globalSearchScope==='messages'?messageHtml:chatHtml+peopleHtml+communitiesHtml;
  show(body||'<div class="global-search-loading">Ничего не найдено. Проверь имя, юзернейм или выбери другую вкладку.</div>');
 }
 async function openSearchedMessage(messageId,conversationId,communityId){
@@ -1848,7 +1878,7 @@ $('chatSearch').oninput=()=>{renderLists();clearTimeout(globalSearchTimer);globa
 function showDiscover(){showTab('chats');$('peopleSection')?.classList.remove('hidden');$('suggestions')?.classList.remove('hidden');setHeaderSearch(true);$('suggestions')?.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function openNewChatPicker(){
  const render=(q='')=>{
-  const list=people.filter(p=>(p.name+' '+p.username).toLowerCase().includes(q.toLowerCase())).slice(0,60);
+  const list=people.filter(p=>matchesPersonSearch(p,q)).slice(0,60);
    $('newChatResults').innerHTML=list.map(p=>'<button class="person new-chat-person" type="button" data-new-person="'+p.id+'"><span class="avatar">'+avatar(p.avatar_url,p.name)+'</span><span class="grow"><b>'+esc(p.name)+' '+esc(p.badge||'')+'</b><small class="muted">@'+esc(p.username)+'</small></span><span class="new-chat-arrow">'+icon('next')+'</span></button>').join('')||'<div class="empty-state">Никого не нашли. Попробуй другой запрос.</div>';
  };
  openModal('<div class="dialog-head"><div><span class="eyebrow">BOBIKGRAM</span><h3>Новое сообщение</h3></div><button class="iconbtn" id="newChatClose" aria-label="Закрыть">×</button></div><input class="field" id="newChatSearch" placeholder="Имя или @юзернейм" autocomplete="off"><div class="new-chat-results" id="newChatResults"></div>');
