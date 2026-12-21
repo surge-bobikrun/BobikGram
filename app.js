@@ -363,7 +363,7 @@ function chatFilterAllows(type,row){if(chatListFilter==='all')return true;if(cha
 function renderLists(){
  if(activeTab!=='chats'||$('app')?.classList.contains('conversation-mode')||$('layout')?.classList.contains('hidden'))return;
  const q=($('chatSearch').value||'').trim().toLowerCase();
- const searching=$('appTop')?.classList.contains('searching'),showPeople=!searching&&(!!q||conversations.length===0);$('peopleSection').classList.toggle('hidden',!showPeople);$('suggestions').classList.toggle('hidden',!showPeople);
+ const searching=$('appTop')?.classList.contains('searching'),showPeople=!searching;$('peopleSection').classList.toggle('hidden',!showPeople);$('suggestions').classList.toggle('hidden',!showPeople);
  document.querySelectorAll('[data-chat-filter]').forEach(button=>{const active=button.dataset.chatFilter===chatListFilter;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active))});
  const filtered=conversations.filter(c=>chatFilterAllows('personal',c)&&(c.person.name+' '+(c.person.username||'')+' '+(c.last?.body||'')).toLowerCase().includes(q));
  const pinnedOrder=settings.pinnedChats||[];filtered.sort((a,b)=>Number(pinnedOrder.includes('chat:'+b.id))-Number(pinnedOrder.includes('chat:'+a.id)));
