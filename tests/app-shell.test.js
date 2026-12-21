@@ -397,7 +397,7 @@ test('обновление профиля требует подтверждён�
 
 test('отметка прочтения личного чата выполняется защищённой RPC-функцией', () => {
   const start = app.indexOf('function markCurrentConversationRead(chatId)');
-  const end = app.indexOf('\\nasync function loadOlderMessages', start);
+  const end = app.indexOf('\nasync function loadOlderMessages', start);
   const block = app.slice(start, end);
   assert.ok(block.includes("sb.rpc('mark_conversation_read',{p_conversation_id:chatId})"));
   assert.equal(block.includes("sb.from('messages').update"), false);
