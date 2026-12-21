@@ -2596,3 +2596,9 @@ body #screen:not(.community-screen)>.community-page{
 .supabase-debug-panel pre{max-height:calc(42vh - 42px);overflow:auto;margin:0;padding:9px;white-space:pre-wrap;overflow-wrap:anywhere}
 .supabase-debug-panel.is-collapsed{left:auto;max-height:42px;width:auto}
 .supabase-debug-panel.is-collapsed pre,.supabase-debug-panel.is-collapsed [data-debug-copy]{display:none}
+
+
+.community-reaction-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px;margin:10px 0 16px}
+.community-reaction-choice{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 9px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);cursor:pointer}
+.community-reaction-choice input{width:15px;height:15px;accent-color:var(--accent)}
+.community-reaction-choice span{font-size:17px}
