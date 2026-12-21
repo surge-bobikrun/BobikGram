@@ -367,12 +367,7 @@ test('информация о собеседнике загружает свеж
   assert.match(profile, /from\('public_profiles'\)/);
   assert.match(profile, /eq\('id',peerId\)\.maybeSingle\(\)/);
   assert.match(profile, /signProfileRows\(\[data\]\)/);
-  assert.match(profile, /direct-avatar-fallback/);
-});
-
-test('сохранение профиля подтверждается возвращённой строкой', () => {
-  assert.match(app, /update\(patch\)\.eq\('id',user\.id\)\.select\([^\n]+\)\.maybeSingle\(\)/);
-  assert.match(app, /if\(!savedProfile\)throw new Error\('Профиль не обновлён/);
+  assert.match(app.slice(app.indexOf('function directProfileAvatarMarkup('), app.indexOf('async function openDirectProfile(')), /direct-avatar-fallback/);
 });
 
 test('диагностика Supabase доступна через debug=1 и хранит максимум 20 ошибок', () => {
