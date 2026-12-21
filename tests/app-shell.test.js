@@ -221,3 +221,15 @@ test('shared SVG icons use one rounded stroke style and the pin has a recognizab
   assert.match(app, /pin:'<path d="m16 3 5 5-4 1-3 3v5l-2 2-2-6-4-4 2-2h5l3-3Z"/);
   assert.match(styles, /body \.icon-svg\{fill:none;stroke:currentColor;stroke-width:1\.85;stroke-linecap:round;stroke-linejoin:round/);
 });
+
+test('desktop navigation remains a vertical side rail without covering the full-width header', () => {
+  const marker = '/* Desktop correction: keep the navigation as a side rail, not a mobile bottom bar. */';
+  const correction = styles.slice(styles.lastIndexOf(marker));
+  assert.ok(correction.length > 0, 'desktop navigation correction is appended after mobile defaults');
+  assert.match(correction, /@media \(min-width: 1024px\)/);
+  assert.match(correction, /flex-direction:column!important/);
+  assert.match(correction, /left:14px!important/);
+  assert.match(correction, /top:50%!important/);
+  assert.match(correction, /margin-left:90px!important/);
+  assert.match(correction, /width:calc\(100% - 90px\)!important/);
+});
