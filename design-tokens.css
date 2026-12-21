@@ -14,7 +14,7 @@
  --motion-fast:120ms;--motion-standard:200ms;--motion-slow:320ms;--motion-emphasis:500ms;
  --ease-snappy:cubic-bezier(.2,.85,.25,1);--ease-soft:cubic-bezier(.22,.61,.36,1);--ease-bouncy:cubic-bezier(.2,1.25,.35,1);
  --glass-fill:rgba(255,255,255,.07);--glass-stroke:rgba(255,255,255,.14);--glass-blur:24px;--glass-saturate:180%;
- --wallpaper-gradient:linear-gradient(145deg,#101a2b,#182847);--wallpaper-image:url("./wallpaper-dogs.svg");--wallpaper-image-list:url("./wallpaper-dogs.svg");--wallpaper-tile-size:320px;
+ --wallpaper-gradient:linear-gradient(145deg,#101a2b,#182847);--wallpaper-image:url("./wallpaper-dogs.svg?v=20261221-stage2");--wallpaper-image-list:url("./wallpaper-dogs.svg?v=20261221-stage2");--wallpaper-tile-size:320px;
  --radius:var(--radius-md);--shadow:var(--shadow-soft);font-family:var(--font-family)
 }
 body .app>.top{position:fixed!important;z-index:130;top:0;left:0;right:0;transform:translateY(0);transition:transform var(--motion-standard) var(--ease-snappy)!important}
