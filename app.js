@@ -361,7 +361,7 @@ function isConversationUnread(c){return !!(c?.last&&String(c.last.sender)!==Stri
 function isCommunityUnread(c){ensureCommunityReadState();const last=communityLastMessages.get(String(c?.id)),readAt=communityReadAt.get(String(c?.id));return !!(last&&String(last.sender)!==String(user?.id)&&Date.parse(last.created_at||'')>Date.parse(readAt||0))}
 function chatFilterAllows(type,row){if(chatListFilter==='all')return true;if(chatListFilter==='unread')return type==='personal'?isConversationUnread(row):type==='community'&&isCommunityUnread(row);if(chatListFilter==='personal')return type==='personal';if(chatListFilter==='groups')return type==='community'&&row.kind==='group';if(chatListFilter==='channels')return type==='community'&&row.kind==='channel';return true}
 function normalizePersonSearch(raw){return String(raw??'').trim().replace(/^@+/,'').trim().toLowerCase()}
-function escapeIlikePattern(value){return String(value??'').replace(/[\\%_]/g,'\\\\function renderLists(){')}
+function escapeIlikePattern(value){return String(value??'').replace(/[\\%_]/g,'\\$&')}
 function matchesPersonSearch(person,raw){const q=normalizePersonSearch(raw);if(!q)return true;const name=String(person?.name||'').toLowerCase(),username=String(person?.username||'').replace(/^@+/,'').toLowerCase();return name.includes(q)||username.includes(q)}
 function normalizeDirectConversationId(value){const row=Array.isArray(value)?value[0]:value,candidate=row&&typeof row==='object'?(row.conversation_id??row.chat_id??row.start_direct_chat??row.id):row;if(typeof candidate!=='string'&&typeof candidate!=='number')return '';const id=String(candidate).trim();return id.length>0&&id.length<=128?id:''}
 async function fetchPublicPerson(userId){
