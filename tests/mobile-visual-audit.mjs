@@ -295,14 +295,15 @@ async function checkViewport(browser, viewport) {
   await page.waitForTimeout(450);
   await page.screenshot({ path: `artifacts/${viewport.name}-communities.png`, fullPage: true });
 
-  const messengerMetrics = await page.evaluate(() => {
+  const messengerMetrics = await page.evaluate(async () => {
     const currentBefore = current;
+    sb.from = table => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: '123e4567-e89b-42d3-a456-426614174000', name: 'Мария Петрова', username: 'maria_test', bio: 'Проверочное описание собеседника', avatar_url: null, badge: 'Проверенный профиль', channel: null, show_online: false, last_seen: null }, error: null }) }) }) });
     const id = '123e4567-e89b-42d3-a456-426614174000';
     current = { id: 'audit-direct-chat', person: {
       id, name: 'Мария Петрова', username: 'maria_test', bio: 'Проверочное описание собеседника',
       avatar_url: null, badge: 'Проверенный профиль', channel: null
     }};
-    openDirectProfile();
+    await openDirectProfile();
     const card = document.querySelector('.direct-info-card');
     const result = {
       atPrefixMatches: matchesPersonSearch({ name: 'Мария Петрова', username: 'maria_test' }, '@MARIA_TEST'),
