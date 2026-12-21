@@ -2538,7 +2538,7 @@ body #screen:not(.community-screen)>.community-page{
     right: auto !important;
     top: 50% !important;
     bottom: auto !important;
-    width: 60px !important;
+    width: 64px !important;
     height: auto !important;
     min-height: 0 !important;
     display: flex !important;
