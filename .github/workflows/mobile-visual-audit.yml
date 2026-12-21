@@ -24,6 +24,8 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Run Node.js regression tests
+        run: node --test tests/*.test.js
       - name: Run responsive browser audit
         run: node tests/mobile-visual-audit.mjs
       - name: Upload browser screenshots
