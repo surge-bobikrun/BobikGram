@@ -87,7 +87,10 @@ BEGIN
   END IF;
 
   v_id := NEW.id;
-  v_new := nullif(lower(btrim(NEW.username)), '');
+  IF NEW.username IS NOT NULL THEN
+    NEW.username := lower(btrim(NEW.username));
+  END IF;
+  v_new := nullif(NEW.username, '');
 
   IF TG_OP = 'UPDATE' THEN
     v_old := nullif(lower(btrim(OLD.username)), '');
