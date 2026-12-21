@@ -460,6 +460,7 @@ test('юзернеймы людей и сообществ резервируют
   assert.ok(globalUsernameMigration.includes('username_registry_active_name_uq'));
   assert.ok(globalUsernameMigration.includes('CREATE TRIGGER profiles_sync_username_registry'));
   assert.ok(globalUsernameMigration.includes('CREATE TRIGGER communities_sync_username_registry'));
+  assert.ok(globalUsernameMigration.includes('NEW.username := lower(btrim(NEW.username))'));
   assert.ok(globalUsernameMigration.includes("USING ERRCODE = '23505'"));
   assert.equal(/\\bDELETE\\s+FROM\\b/i.test(globalUsernameMigration), false);
 });
