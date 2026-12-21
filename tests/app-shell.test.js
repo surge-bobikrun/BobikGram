@@ -17,6 +17,7 @@ const globalUsernameMigration = fs.readFileSync(path.join(root, 'supabase', 'mig
 const tablePrivilegesMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221160000_revoke_unneeded_table_privileges.sql'), 'utf8');
 const communityReadMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221170000_sync_community_read_state.sql'), 'utf8');
 const communityReactionMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221180000_enforce_community_reaction_settings.sql'), 'utf8');
+const userSettingsRealtimeMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221190000_realtime_user_settings.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
@@ -383,12 +384,12 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261221-stage26/);
+  assert.match(html, /app\.js\?v=20261221-stage27/);
 });
 
 
 test('панель отладки подключается после app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('app.js?v=20261221-stage26') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
+  assert.ok(html.indexOf('app.js?v=20261221-stage27') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
   assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
 });
 
@@ -492,4 +493,12 @@ test('реакции сообщества ограничены настройк�
   assert.ok(communityReactionMigration.includes('Эта реакция отключена в сообществе'));
   const directMenu = app.slice(app.indexOf('function openMessageActionBubble'), app.indexOf('function ', app.indexOf('function openMessageActionBubble') + 10));
   assert.ok(directMenu.includes('QUICK_REACTIONS.map'));
+});
+
+
+test('настройки пользователя синхронизируются через Realtime на других устройствах', () => {
+  assert.ok(app.includes("table:'user_settings',filter:'user_id=eq.'+ownerId"));
+  assert.ok(app.includes('remoteAt<=localAppearanceTimestamp'));
+  assert.ok(app.includes('settings={...settings,...row.preferences}'));
+  assert.ok(userSettingsRealtimeMigration.includes('ALTER PUBLICATION supabase_realtime ADD TABLE public.user_settings'));
 });
