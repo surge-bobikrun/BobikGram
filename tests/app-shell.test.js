@@ -12,6 +12,7 @@ const postViewsMigration = fs.readFileSync(path.join(root, 'database', 'communit
 const commentFeaturesMigration = fs.readFileSync(path.join(root, 'database', 'community_comment_features.sql'), 'utf8');
 const secureCommunityMetricsMigration = fs.readFileSync(path.join(root, 'database', 'secure_community_metrics.sql'), 'utf8');
 const directChatSecurityMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221130000_restrict_direct_chat_creation.sql'), 'utf8');
+const communityPermissionsMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221140000_fix_community_permissions.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
@@ -378,12 +379,12 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261221-stage22/);
+  assert.match(html, /app\.js\?v=20261221-stage23/);
 });
 
 
 test('панель отладки подключается после app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('app.js?v=20261221-stage22') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
+  assert.ok(html.indexOf('app.js?v=20261221-stage23') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
   assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
 });
 
@@ -423,4 +424,27 @@ test('RLS закрывает прямое создание личных чато
   assert.ok(sql.includes('drop policy if exists communities_create on public.communities'));
   assert.ok(app.includes("rpc('start_direct_chat'"));
   assert.ok(app.includes("rpc('create_community'"));
+});
+
+
+test('настройки уведомлений сообщества сохраняются через защищённую RPC', () => {
+  assert.ok(app.includes("rpc('set_community_notification_mute',{p_community_id:c.id,p_muted_until:until})"));
+  assert.equal(app.includes("from('community_members').update({muted_until:until})"), false);
+  assert.ok(communityPermissionsMigration.includes('public.set_community_notification_mute'));
+  assert.ok(communityPermissionsMigration.includes('GRANT EXECUTE ON FUNCTION public.set_community_notification_mute'));
+});
+
+test('автор и администратор могут закрыть опрос через проверенную RPC', () => {
+  assert.ok(app.includes("rpc('close_community_poll',{p_poll:poll.id})"));
+  assert.equal(app.includes("from('community_polls').update({closes_at:"), false);
+  assert.ok(communityPermissionsMigration.includes('public.close_community_poll'));
+  assert.ok(communityPermissionsMigration.includes('public.is_community_admin(v_community)'));
+});
+
+test('публичные каналы показывают комментарии, а автор комментария защищён от подмены', () => {
+  assert.ok(communityPermissionsMigration.includes('community_comments_read'));
+  assert.ok(communityPermissionsMigration.includes('c.is_public = true'));
+  assert.ok(communityPermissionsMigration.includes('community_comments_protect_identity'));
+  assert.ok(communityPermissionsMigration.includes('NEW.sender IS DISTINCT FROM OLD.sender'));
+  assert.ok(communityPermissionsMigration.includes('file_url IS NOT NULL'));
 });
