@@ -231,5 +231,5 @@ test('desktop navigation remains a vertical side rail without covering the full-
   assert.match(correction, /left:\s*14px\s*!important/);
   assert.match(correction, /top:\s*50%\s*!important/);
   assert.match(correction, /margin-left:\s*90px\s*!important/);
-  assert.match(correction, /width:calc\(100% - 90px\)!important/);
+  assert.match(correction, /width:\s*calc\(100% - 90px\)\s*!important/);
 });
