@@ -354,7 +354,8 @@ async function loadConversations(){
   const last=currentLocal?local.row:hasServerPreview?latestById.get(key):latestError?(previousById.get(key)?.last||null):null;
   return {...conversation,last_message_at:currentLocal?last?.created_at||null:conversation.last_message_at,last_read_at:ownMemberByConversation.get(key)?.last_read_at||null,person:person||previousById.get(key)?.person||{name:conversation.title||'Собеседник',username:'',avatar_url:'builtin:dog'},last};
  });
-  conversationLoadError=null;renderLists();
+ if(current?.id&&!conversations.some(row=>String(row.id)===String(current.id)))conversations.unshift(current);
+ conversationLoadError=null;renderLists();
 }
 
 function isConversationUnread(c){return !!(c?.last&&String(c.last.sender)!==String(user?.id)&&Date.parse(c.last.created_at||'')>Date.parse(c.last_read_at||0))}
