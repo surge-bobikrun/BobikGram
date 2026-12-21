@@ -384,3 +384,11 @@ test('панель отладки подключается после app.js о�
   assert.ok(html.indexOf('app.js?v=20261221-stage21') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
   assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
 });
+
+
+test('обновление профиля требует подтверждённую строку из базы', () => {
+  assert.match(html, /profile-save-guard\.js\?v=20261221-stage1/);
+  assert.match(app, /from\('profiles'\)\.update\(patch\)\.eq\('id',user\.id\)/);
+  assert.match(fs.readFileSync(path.join(root, 'profile-save-guard.js'), 'utf8'), /filtered\.select\('id'\)/);
+  assert.match(fs.readFileSync(path.join(root, 'profile-save-guard.js'), 'utf8'), /BG_ZERO_ROWS/);
+});
