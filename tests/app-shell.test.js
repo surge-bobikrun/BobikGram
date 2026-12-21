@@ -291,7 +291,8 @@ test('sending a direct message rolls back failed optimistic inserts and updates 
   const block = app.slice(start, end);
   assert.match(block, /from\('messages'\)\.insert\(\{conversation_id:target\.id,sender:user\.id,body,kind/);
   assert.match(block, /\.select\('\*'\)\.single\(\)/);
-  assert.match(block, /row\.failed=true/);\n  assert.match(block, /row\.send_error=/);
+  assert.match(block, /row\.failed=true/);
+  assert.match(block, /row\.send_error=/);
   assert.match(block, /setConversationLast\(target\.id,data\)/);
   assert.match(app, /\.on\('postgres_changes',\{event:'\*',schema:'public',table:'messages',filter:'conversation_id=eq\.'/);
 });
