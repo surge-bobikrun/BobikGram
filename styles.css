@@ -2530,7 +2530,7 @@ body #screen:not(.community-screen)>.community-page{
 }
 
 /* Desktop correction: keep the navigation as a side rail, not a mobile bottom bar. */
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   body .app > .nav {
     position: fixed !important;
     z-index: 120 !important;
