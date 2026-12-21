@@ -2528,3 +2528,57 @@ body #screen:not(.community-screen)>.community-page{
  body .community-preview-cover img{display:block;width:100%;max-width:100%;object-fit:cover}
  body .profile-username-card{min-width:0;max-width:100%;overflow-wrap:anywhere}
 }
+
+/* Desktop correction: keep the navigation as a side rail, not a mobile bottom bar. */
+@media (min-width: 1024px) {
+  body .app > .nav {
+    position: fixed !important;
+    z-index: 120 !important;
+    left: 14px !important;
+    right: auto !important;
+    top: 50% !important;
+    bottom: auto !important;
+    width: 60px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 8px !important;
+    transform: translateY(-50%) !important;
+    border-radius: 22px !important;
+  }
+
+  body .app > .nav::before {
+    display: none !important;
+  }
+
+  body .app > .nav button {
+    display: grid !important;
+    place-items: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    flex: 0 0 44px !important;
+    padding: 0 !important;
+  }
+
+  body .app > .nav button span {
+    display: none !important;
+  }
+
+  body .app:not(.conversation-mode) > .layout,
+  body .app:not(.conversation-mode) > #screen {
+    width: calc(100% - 90px) !important;
+    margin-left: 90px !important;
+  }
+
+  body .app.conversation-mode > .layout,
+  body .app.conversation-mode > #screen {
+    width: 100% !important;
+    margin-left: 0 !important;
+  }
+}
