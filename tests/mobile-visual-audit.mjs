@@ -154,6 +154,7 @@ async function checkViewport(browser, viewport) {
   assert.ok(communityMetrics.communityWidth <= communityMetrics.screenWidth + 1, `${viewport.name}: community page exceeds screen width`);
   await page.evaluate(() => {
     document.querySelectorAll('.nav button').forEach(button => button.classList.toggle('active', button.dataset.tab === 'communities'));
+    window.moveNavBubble?.('communities', true);
   });
   await page.waitForTimeout(550);
   await page.screenshot({ path: `artifacts/${viewport.name}-communities.png`, fullPage: true });
