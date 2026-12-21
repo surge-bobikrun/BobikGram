@@ -14,6 +14,7 @@ const viewports = [
   { name: 'phone-430x932', width: 430, height: 932, mobile: true },
   { name: 'phone-landscape-844x390', width: 844, height: 390, mobile: true },
   { name: 'tablet-768x1024', width: 768, height: 1024, mobile: true },
+  { name: 'tablet-wide-touch-1024x768', width: 1024, height: 768, mobile: true },
   { name: 'desktop-1024x768', width: 1024, height: 768, mobile: false },
   { name: 'desktop-1365x900', width: 1365, height: 900, mobile: false }
 ];
