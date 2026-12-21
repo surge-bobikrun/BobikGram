@@ -208,10 +208,14 @@ async function checkViewport(browser, viewport) {
   const profileMetrics = await page.evaluate(() => ({
     documentWidth: document.documentElement.scrollWidth,
     profileWidth: document.querySelector('.profile-page')?.getBoundingClientRect().width || 0,
-    screenWidth: document.getElementById('screen').getBoundingClientRect().width
+    screenWidth: document.getElementById('screen').getBoundingClientRect().width,
+    avatarFallback: !!document.querySelector('.profile-avatar-large .dog-face'),
+    avatarImageCount: document.querySelectorAll('.profile-avatar-large img').length,
+    emptyAvatarUrl: httpUrl(null)
   }));
   assert.ok(profileMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on profile`);
   assert.ok(profileMetrics.profileWidth > 0 && profileMetrics.profileWidth <= profileMetrics.screenWidth + 1, `${viewport.name}: profile content exceeds screen width`);
+  assert.ok(profileMetrics.avatarFallback && profileMetrics.avatarImageCount === 0 && profileMetrics.emptyAvatarUrl === '', `${viewport.name}: empty profile avatar does not use the built-in fallback`);
   await page.waitForTimeout(250);
   await page.screenshot({ path: `artifacts/${viewport.name}-profile.png`, fullPage: true });
 
@@ -222,11 +226,13 @@ async function checkViewport(browser, viewport) {
     screenWidth: document.getElementById('screen').getBoundingClientRect().width,
     settingsWidth: document.querySelector('.settings-page').getBoundingClientRect().width,
     categoryCount: document.querySelectorAll('.settings-category').length,
+    avatarFallback: !!document.querySelector('.settings-user-avatar .dog-face'),
     navVisible: document.querySelector('.nav').getBoundingClientRect().bottom <= innerHeight + 1
   }));
   assert.ok(settingsMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on settings (${settingsMetrics.documentWidth}px)`);
   assert.ok(settingsMetrics.settingsWidth <= settingsMetrics.screenWidth + 1, `${viewport.name}: settings content exceeds screen width`);
   assert.equal(settingsMetrics.categoryCount, 5, `${viewport.name}: real settings categories did not render`);
+  assert.ok(settingsMetrics.avatarFallback, `${viewport.name}: settings avatar fallback is missing`);
   await page.waitForTimeout(350);
   await page.screenshot({ path: `artifacts/${viewport.name}-settings.png`, fullPage: true });
 
