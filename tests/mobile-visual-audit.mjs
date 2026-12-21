@@ -211,7 +211,11 @@ async function checkViewport(browser, viewport) {
     });
   }
 
-  await page.evaluate(() => window.showTab('profile'));
+  await page.evaluate(() => {
+    profile = { name: 'Тестовый пользователь', username: 'audit_user', bio: 'Профиль для проверки адаптивной вёрстки', avatar_url: null, banner_url: null, bio_image_url: null, badge: '', featured_community_id: null };
+    myCommunities = [];
+    window.showTab('profile');
+  });
   const profileMetrics = await page.evaluate(() => ({
     documentWidth: document.documentElement.scrollWidth,
     profileWidth: document.querySelector('.profile-page')?.getBoundingClientRect().width || 0,
