@@ -8,9 +8,11 @@ const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0
 const failures = [];
 const results = [];
 const viewports = [
+  { name: 'phone-320x720', width: 320, height: 720, mobile: true },
   { name: 'phone-360x800', width: 360, height: 800, mobile: true },
   { name: 'phone-390x844', width: 390, height: 844, mobile: true },
   { name: 'phone-430x932', width: 430, height: 932, mobile: true },
+  { name: 'phone-landscape-844x390', width: 844, height: 390, mobile: true },
   { name: 'tablet-768x1024', width: 768, height: 1024, mobile: true },
   { name: 'desktop-1024x768', width: 1024, height: 768, mobile: false },
   { name: 'desktop-1365x900', width: 1365, height: 900, mobile: false }
@@ -83,15 +85,28 @@ async function checkViewport(browser, viewport) {
     const sidebar = document.querySelector('.sidebar');
     const people = document.getElementById('peopleSection');
     const nav = document.querySelector('.nav');
-    const rect = nav.getBoundingClientRect();
+    const navRect = nav.getBoundingClientRect();
+    const headerRect = document.getElementById('appTop').getBoundingClientRect();
+    const sidebarRect = sidebar.getBoundingClientRect();
     return {
       viewportWidth: innerWidth,
+      viewportHeight: innerHeight,
       documentWidth: document.documentElement.scrollWidth,
       sidebarClientHeight: sidebar.clientHeight,
       sidebarScrollHeight: sidebar.scrollHeight,
       peopleVisible: !!people && getComputedStyle(people).display !== 'none',
-      navVisible: rect.width > 0 && rect.height > 0 && rect.bottom <= innerHeight + 1,
+      navVisible: navRect.width > 0 && navRect.height > 0 && navRect.bottom <= innerHeight + 1,
       navPosition: getComputedStyle(nav).position,
+      navFlexDirection: getComputedStyle(nav).flexDirection,
+      navLeft: navRect.left,
+      navRight: navRect.right,
+      navTop: navRect.top,
+      navBottom: navRect.bottom,
+      headerLeft: headerRect.left,
+      headerRight: headerRect.right,
+      headerWidth: headerRect.width,
+      sidebarLeft: sidebarRect.left,
+      sidebarRight: sidebarRect.right,
       chatListScrollHeight: document.getElementById('chatList').scrollHeight,
       peopleTop: people.getBoundingClientRect().top
     };
@@ -99,13 +114,35 @@ async function checkViewport(browser, viewport) {
   assert.ok(chatMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on chats (${chatMetrics.documentWidth}px)`);
   assert.ok(chatMetrics.peopleVisible, `${viewport.name}: people section is hidden`);
   assert.ok(chatMetrics.navVisible, `${viewport.name}: bottom/side navigation is outside viewport`);
+  assert.ok(chatMetrics.headerLeft <= 1 && chatMetrics.headerRight >= viewport.width - 1, `${viewport.name}: header is not edge-to-edge`);
   if (viewport.mobile) {
     assert.ok(chatMetrics.sidebarScrollHeight > chatMetrics.sidebarClientHeight, `${viewport.name}: sidebar is not the shared scroll container`);
     assert.equal(chatMetrics.navPosition, 'fixed', `${viewport.name}: mobile navigation is not fixed`);
+    assert.equal(chatMetrics.navFlexDirection, 'row', `${viewport.name}: mobile navigation is not horizontal`);
+    assert.ok(chatMetrics.navLeft >= -1 && chatMetrics.navRight <= viewport.width + 1, `${viewport.name}: mobile navigation exceeds viewport width`);
+    assert.ok(chatMetrics.sidebarLeft <= 1 && chatMetrics.sidebarRight >= viewport.width - 1, `${viewport.name}: sidebar is not full-width`);
     await page.evaluate(() => { const el = document.querySelector('.sidebar'); el.scrollTop = el.scrollHeight; });
     const scrollTop = await page.locator('.sidebar').evaluate(el => el.scrollTop);
     assert.ok(scrollTop > 0, `${viewport.name}: sidebar cannot scroll`);
+  } else {
+    assert.equal(chatMetrics.navPosition, 'fixed', `${viewport.name}: desktop side navigation is not fixed`);
+    assert.equal(chatMetrics.navFlexDirection, 'column', `${viewport.name}: desktop navigation must be a vertical side rail`);
+    assert.ok(chatMetrics.navLeft >= 0 && chatMetrics.navRight < viewport.width * .15, `${viewport.name}: desktop side rail is not on the left edge`);
+    assert.ok(Math.abs((chatMetrics.navTop + chatMetrics.navBottom) / 2 - viewport.height / 2) < 3, `${viewport.name}: desktop side rail is not vertically centered`);
+    assert.ok(chatMetrics.sidebarLeft >= chatMetrics.navRight + 8, `${viewport.name}: chat content overlaps the desktop side rail`);
   }
+
+  await page.locator('#searchOpenBtn').click();
+  const searchOpened = await page.evaluate(() => ({
+    expanded: document.getElementById('searchOpenBtn').getAttribute('aria-expanded'),
+    width: document.getElementById('topSearch').getBoundingClientRect().width
+  }));
+  assert.equal(searchOpened.expanded, 'true', `${viewport.name}: search button did not open search`);
+  assert.ok(searchOpened.width > 40, `${viewport.name}: search field did not expand`);
+  await page.locator('#topSearchClose').click();
+  const searchClosed = await page.locator('#searchOpenBtn').getAttribute('aria-expanded');
+  assert.equal(searchClosed, 'false', `${viewport.name}: search button did not close search`);
+
   await page.evaluate(() => { document.querySelector('.sidebar').scrollTop = 0; });
   await page.waitForTimeout(450);
   await page.screenshot({ path: `artifacts/${viewport.name}-chats-top.png`, fullPage: true });
@@ -131,32 +168,91 @@ async function checkViewport(browser, viewport) {
   await page.waitForTimeout(550);
   await page.screenshot({ path: `artifacts/${viewport.name}-settings.png`, fullPage: true });
 
-  await page.evaluate(() => {
-    const screen = document.getElementById('screen');
-    screen.classList.add('community-screen');
-    screen.innerHTML = `
-      <section class="community-page">
-        <header class="page-heading"><h2>Сообщества</h2><p class="muted">Твои группы и каналы</p></header>
-        <div class="community-list">
-          <article class="card"><h3>Разработка и технологии</h3><p>Обсуждаем проекты и делимся идеями.</p></article>
-          <article class="card"><h3>Игры и общение</h3><p>Новости, обсуждения и совместные игры.</p></article>
-        </div>
-      </section>`;
-  });
+  if (viewport.mobile) {
+    await page.evaluate(() => {
+      const app = document.getElementById('app');
+      const layout = document.getElementById('layout');
+      app.classList.add('conversation-mode');
+      layout.classList.add('inchat');
+      document.getElementById('welcome').classList.add('hidden');
+      document.getElementById('chatScreen').classList.remove('hidden');
+      document.getElementById('messages').innerHTML = Array.from({ length: 36 }, (_, i) =>
+        '<div class="bubble ' + (i % 3 === 0 ? 'mine' : '') + '"><span>Тестовое сообщение для проверки прокрутки и компоновки экрана чата ' + (i + 1) + '</span></div>'
+      ).join('');
+    });
+    const conversationMetrics = await page.evaluate(() => {
+      const chat = document.getElementById('chatScreen');
+      const view = document.getElementById('main');
+      const messages = document.getElementById('messages');
+      const composer = document.querySelector('.composer');
+      const nav = document.querySelector('.nav');
+      return {
+        documentWidth: document.documentElement.scrollWidth,
+        chatWidth: chat.getBoundingClientRect().width,
+        viewWidth: view.getBoundingClientRect().width,
+        messagesClientHeight: messages.clientHeight,
+        messagesScrollHeight: messages.scrollHeight,
+        composerVisible: composer.getBoundingClientRect().height > 0,
+        navOpacity: getComputedStyle(nav).opacity,
+        navVisibility: getComputedStyle(nav).visibility
+      };
+    });
+    assert.ok(conversationMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow in direct conversation`);
+    assert.ok(conversationMetrics.chatWidth >= viewport.width - 1 && conversationMetrics.viewWidth >= viewport.width - 1, `${viewport.name}: direct conversation is not full-width`);
+    assert.ok(conversationMetrics.messagesScrollHeight > conversationMetrics.messagesClientHeight, `${viewport.name}: messages area does not scroll`);
+    assert.ok(conversationMetrics.composerVisible, `${viewport.name}: message composer is not visible`);
+    assert.equal(conversationMetrics.navVisibility, 'hidden', `${viewport.name}: bottom navigation should hide inside a direct conversation`);
+    await page.screenshot({ path: `artifacts/${viewport.name}-conversation.png`, fullPage: true });
+    await page.evaluate(() => {
+      document.getElementById('app').classList.remove('conversation-mode');
+      document.getElementById('layout').classList.remove('inchat');
+      document.getElementById('chatScreen').classList.add('hidden');
+      document.getElementById('welcome').classList.remove('hidden');
+    });
+  }
+
+  await page.evaluate(() => window.showTab('profile'));
+  const profileMetrics = await page.evaluate(() => ({
+    documentWidth: document.documentElement.scrollWidth,
+    profileWidth: document.querySelector('.profile-page')?.getBoundingClientRect().width || 0,
+    screenWidth: document.getElementById('screen').getBoundingClientRect().width
+  }));
+  assert.ok(profileMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on profile`);
+  assert.ok(profileMetrics.profileWidth > 0 && profileMetrics.profileWidth <= profileMetrics.screenWidth + 1, `${viewport.name}: profile content exceeds screen width`);
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: `artifacts/${viewport.name}-profile.png`, fullPage: true });
+
+  await page.evaluate(() => window.showTab('settings'));
+  const settingsMetrics = await page.evaluate(() => ({
+    viewportWidth: innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    screenWidth: document.getElementById('screen').getBoundingClientRect().width,
+    settingsWidth: document.querySelector('.settings-page').getBoundingClientRect().width,
+    categoryCount: document.querySelectorAll('.settings-category').length,
+    navVisible: document.querySelector('.nav').getBoundingClientRect().bottom <= innerHeight + 1
+  }));
+  assert.ok(settingsMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on settings (${settingsMetrics.documentWidth}px)`);
+  assert.ok(settingsMetrics.settingsWidth <= settingsMetrics.screenWidth + 1, `${viewport.name}: settings content exceeds screen width`);
+  assert.equal(settingsMetrics.categoryCount, 5, `${viewport.name}: real settings categories did not render`);
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `artifacts/${viewport.name}-settings.png`, fullPage: true });
+
+  await page.evaluate(() => window.showTab('communities'));
+  await page.waitForSelector('.community-page .community-filter-row', { timeout: 5000 });
   const communityMetrics = await page.evaluate(() => ({
     viewportWidth: innerWidth,
     documentWidth: document.documentElement.scrollWidth,
     communityWidth: document.querySelector('.community-page').getBoundingClientRect().width,
     screenWidth: document.getElementById('screen').getBoundingClientRect().width,
-    navVisible: document.querySelector('.nav').getBoundingClientRect().bottom <= innerHeight + 1
+    hasSearch: !!document.querySelector('.community-search input'),
+    filterCount: document.querySelectorAll('.community-filter-row [data-ct]').length,
+    hasCreate: !!document.getElementById('createCommunity'),
+    hasRealContent: !!document.getElementById('communityContent')
   }));
   assert.ok(communityMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on communities (${communityMetrics.documentWidth}px)`);
-  assert.ok(communityMetrics.communityWidth <= communityMetrics.screenWidth + 1, `${viewport.name}: community page exceeds screen width`);
-  await page.evaluate(() => {
-    document.querySelectorAll('.nav button').forEach(button => button.classList.toggle('active', button.dataset.tab === 'communities'));
-    window.moveNavBubble?.('communities', true);
-  });
-  await page.waitForTimeout(550);
+  assert.ok(communityMetrics.communityWidth > 0 && communityMetrics.communityWidth <= communityMetrics.screenWidth + 1, `${viewport.name}: community page exceeds screen width`);
+  assert.ok(communityMetrics.hasSearch && communityMetrics.filterCount === 4 && communityMetrics.hasCreate && communityMetrics.hasRealContent, `${viewport.name}: real community screen did not render its controls`);
+  await page.waitForTimeout(450);
   await page.screenshot({ path: `artifacts/${viewport.name}-communities.png`, fullPage: true });
 
   assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
