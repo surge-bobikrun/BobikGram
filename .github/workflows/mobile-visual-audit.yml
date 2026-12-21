@@ -1,0 +1,36 @@
+name: Mobile visual audit
+
+on:
+  push:
+    branches:
+      - work/mobile-layout-group-1-screenshots
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run responsive browser audit
+        run: node tests/mobile-visual-audit.mjs
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bobikgram-responsive-screenshots
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
