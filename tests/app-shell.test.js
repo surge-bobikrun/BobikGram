@@ -343,7 +343,7 @@ test('the local direct-message preview cache is declared before load and realtim
 });
 
 test('all People pickers use the same @username and underscore-aware matching', () => {
-  assert.equal((app.match(/people\.filter\(p=>matchesPersonSearch\(p,q\)\)/g) || []).length, 2);
+  assert.equal((app.match(/people\.filter\(p=>matchesPersonSearch\(p,q\)\)/g) || []).length, 3);
   assert.match(app, /Поиск по имени или @username/);
 });
 
