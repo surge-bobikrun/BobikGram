@@ -506,6 +506,7 @@ function subscribeConversationList(){
  stopConversationListSubscription();conversationListOwnerId=ownerId;
  conversationListChannel=sb.channel('direct-conversation-list-'+ownerId)
    .on('postgres_changes',{event:'*',schema:'public',table:'conversation_members',filter:'user_id=eq.'+ownerId},payload=>{const row=payload.eventType==='DELETE'?payload.old:payload.new;if(String(row?.user_id||'')===ownerId)void loadConversations()})
+  .on('postgres_changes',{event:'*',schema:'public',table:'community_members',filter:'user_id=eq.'+ownerId},payload=>{const row=payload.eventType==='DELETE'?payload.old:payload.new;if(!row?.community_id)return;const key=String(row.community_id);if(payload.eventType==='DELETE'){communityReadAt.delete(key);void loadCommunities(true);return}if(row.last_read_at)communityReadAt.set(key,row.last_read_at);const community=myCommunities.find(item=>String(item.id)===key);if(community){community.myRole=row.role||null;community.muted_until=row.muted_until;community.banned=row.banned}persistCommunityReadState();if(activeTab==='chats')renderLists()})
   .on('postgres_changes',{event:'*',schema:'public',table:'messages'},payload=>{
    const row=payload.eventType==='DELETE'?payload.old:payload.new;
    const conversationId=row?.conversation_id;if(!conversationId)return;
@@ -929,7 +930,8 @@ async function startPresence(){stopPresence();const update=async()=>{if(!user)re
 // BobikGram Communities: groups, public/private channels, invites, polls and moderation.
 let myCommunities=[],communityLastMessages=new Map(),communityReadAt=new Map(),communityReadOwnerId='',communityPreviewSeq=0, activeCommunity=null, communityPosts=[], communityMembers=[], communityPolls=[],communityPollResultCache=new Map(),communityPresenceChannel=null,communityPresenceId=null,communityTypingTimer=null,communityTypingAt=0,communityOpenSeq=0,communityCommentsSeq=0,communityCommentCache=new Map(),communityCommentReturnState=null,communityReturnTab='communities',communityComposerDraft='',communityDraftCommunityId=null,activeCommentMediaSender=null;
 function ensureCommunityReadState(){const owner=String(user?.id||'');if(!owner||owner===communityReadOwnerId)return;communityReadOwnerId=owner;try{communityReadAt=new Map(Object.entries(JSON.parse(localStorage.getItem('bg-community-read-v1:'+owner)||'{}')))}catch(_){communityReadAt=new Map()}}
-function markCommunityRead(id,last=communityPosts.at(-1)){if(!id||!last?.created_at)return;ensureCommunityReadState();communityReadAt.set(String(id),last.created_at);try{localStorage.setItem('bg-community-read-v1:'+String(user?.id||''),JSON.stringify(Object.fromEntries(communityReadAt)))}catch(_){}renderLists()}
+function persistCommunityReadState(){try{localStorage.setItem('bg-community-read-v1:'+String(user?.id||''),JSON.stringify(Object.fromEntries(communityReadAt)))}catch(_){}}
+function markCommunityRead(id,last=communityPosts.at(-1)){if(!id||!last?.created_at)return;ensureCommunityReadState();const key=String(id),membership=myCommunities.find(row=>String(row.id)===key);if(!membership?.myRole)return;const previous=communityReadAt.get(key);if(!previous||Date.parse(last.created_at)>Date.parse(previous))communityReadAt.set(key,last.created_at);persistCommunityReadState();renderLists();void sb.rpc('mark_community_read',{p_community_id:id,p_last_read_at:last.created_at}).then(({data,error})=>{if(error){recordSupabaseError('Отметить сообщество прочитанным',error);console.warn('Community read receipt failed:',error.message);return}if(data&&(!communityReadAt.get(key)||Date.parse(data)>Date.parse(communityReadAt.get(key)))){communityReadAt.set(key,data);persistCommunityReadState();renderLists()}}).catch(error=>{recordSupabaseError('Отметить сообщество прочитанным',error);console.warn('Community read receipt failed:',error?.message||error)})}
 function stopCommunityPresence(){if(communityTypingTimer)clearTimeout(communityTypingTimer);communityTypingTimer=null;if(communityPresenceChannel)void sb.removeChannel(communityPresenceChannel);communityPresenceChannel=null;communityPresenceId=null}
 function publishCommunityTyping(){if(!communityPresenceChannel)return;const now=Date.now();if(now-communityTypingAt>900){communityTypingAt=now;void communityPresenceChannel.track({user_id:user.id,name:profile?.name||'Участник',typing:true,at:now})}clearTimeout(communityTypingTimer);communityTypingTimer=setTimeout(()=>{if(communityPresenceChannel)void communityPresenceChannel.track({user_id:user.id,name:profile?.name||'Участник',typing:false,at:Date.now()})},1500)}
 function connectCommunityPresence(id,c,members){
@@ -980,12 +982,12 @@ async function loadCommunities(force=false){
  const seq=++communityListLoadSeq,ownerId=String(user?.id||'');
  if(!ownerId)return false;
  let membershipResult;
- try{membershipResult=await sb.from('community_members').select('community_id,role,muted_until,banned').eq('user_id',ownerId).eq('banned',false)}
+ try{membershipResult=await sb.from('community_members').select('community_id,role,muted_until,banned,last_read_at').eq('user_id',ownerId).eq('banned',false)}
  catch(error){if(seq===communityListLoadSeq&&String(user?.id)===ownerId)toast(friendlyUserError(error,'загрузить сообщества'));return false}
  if(seq!==communityListLoadSeq||String(user?.id)!==ownerId)return false;
  const {data:members,error:memberError}=membershipResult;
  if(memberError){toast(friendlyUserError(memberError,'загрузить сообщества'));return false}
- const ids=(members||[]).map(row=>row.community_id);
+ ensureCommunityReadState();for(const member of members||[]){const key=String(member.community_id),local=communityReadAt.get(key),remote=member.last_read_at;if(remote&&(!local||Date.parse(remote)>=Date.parse(local)))communityReadAt.set(key,remote);else if(local&&(!remote||Date.parse(local)>Date.parse(remote)))void sb.rpc('mark_community_read',{p_community_id:member.community_id,p_last_read_at:local}).then(({data,error})=>{if(error)recordSupabaseError('Синхронизировать прочтение сообщества',error);else if(data&&Date.parse(data)>Date.parse(communityReadAt.get(key)||0)){communityReadAt.set(key,data);persistCommunityReadState()}}).catch(error=>recordSupabaseError('Синхронизировать прочтение сообщества',error))}persistCommunityReadState();const ids=(members||[]).map(row=>row.community_id);
  let results;
  try{
   results=await Promise.all([
