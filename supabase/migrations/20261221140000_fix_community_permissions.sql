@@ -3,6 +3,9 @@
 -- Таблицы и существующие записи не удаляются.
 
 -- Участник может менять только собственную настройку уведомлений через RPC.
+ALTER TABLE public.community_members
+  ADD COLUMN IF NOT EXISTS notifications_muted_until timestamptz;
+
 CREATE OR REPLACE FUNCTION public.set_community_notification_mute(
   p_community_id uuid,
   p_muted_until timestamptz
@@ -25,7 +28,7 @@ BEGIN
   END IF;
 
   UPDATE public.community_members
-     SET muted_until = p_muted_until
+     SET notifications_muted_until = p_muted_until
    WHERE community_id = p_community_id
      AND user_id = v_uid
      AND banned IS NOT TRUE;
