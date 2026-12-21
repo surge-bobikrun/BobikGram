@@ -2582,3 +2582,17 @@ body #screen:not(.community-screen)>.community-page{
     margin-left: 0 !important;
   }
 }
+
+
+/* Диагностика онлайн-чата и безопасный запасной аватар профиля */
+.direct-info-avatar .direct-avatar-fallback{width:100%;height:100%;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,hsl(var(--avatar-hue) 48% 48%),hsl(var(--avatar-hue) 54% 27%));color:#fff;font-size:30px;font-weight:750;letter-spacing:.02em}
+.direct-info-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.message-retry{border:0;background:transparent;color:#ff9b83;font:inherit;font-size:11px;font-weight:700;cursor:pointer;padding:0 4px}
+.message-sending{color:var(--muted);font-size:10px}
+.supabase-debug-panel{position:fixed;z-index:100000;left:8px;right:8px;bottom:8px;max-height:42vh;overflow:hidden;border:1px solid rgba(255,180,120,.55);border-radius:14px;background:rgba(13,20,28,.97);color:#f4f7fa;box-shadow:0 8px 30px rgba(0,0,0,.45);font:12px/1.45 ui-monospace,monospace}
+.supabase-debug-panel header{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.12);font:600 12px/1.3 system-ui,sans-serif}
+.supabase-debug-panel header b{flex:1}
+.supabase-debug-panel button{border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(255,255,255,.08);color:inherit;padding:6px 9px;font:inherit}
+.supabase-debug-panel pre{max-height:calc(42vh - 42px);overflow:auto;margin:0;padding:9px;white-space:pre-wrap;overflow-wrap:anywhere}
+.supabase-debug-panel.is-collapsed{left:auto;max-height:42px;width:auto}
+.supabase-debug-panel.is-collapsed pre,.supabase-debug-panel.is-collapsed [data-debug-copy]{display:none}
