@@ -384,12 +384,12 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261221-stage28/);
+  assert.match(html, /app\.js\?v=20261221-stage29/);
 });
 
 
 test('панель отладки подключается после app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('app.js?v=20261221-stage28') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
+  assert.ok(html.indexOf('app.js?v=20261221-stage29') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
   assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
 });
 
@@ -513,4 +513,13 @@ test('уведомления сообщества отделены от моде
   assert.ok(app.includes('muted=!!m.muted_until'));
   assert.ok(communityPermissionsMigration.includes('DROP POLICY IF EXISTS community_comments_add'));
   assert.ok(communityPermissionsMigration.includes('DROP POLICY IF EXISTS community_polls_create'));
+});
+
+
+test('удаление чата, сообщества и комментария проверяет реально удалённую строку', () => {
+  assert.ok(app.includes("delete().eq('conversation_id',chat.id).eq('user_id',user.id).select('conversation_id').maybeSingle()"));
+  assert.ok(app.includes("delete().eq('id',c.id).select('id').maybeSingle()"));
+  assert.ok(app.includes("delete().eq('community_id',c.id).eq('user_id',user.id).select('user_id').maybeSingle()"));
+  assert.ok(app.includes("delete().eq('id',message.id).select('id').maybeSingle()"));
+  assert.ok(app.includes("if(error||!deleted)"));
 });
