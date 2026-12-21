@@ -1,13 +1,23 @@
 -- Единое пространство юзернеймов людей и сообществ.
 -- Существующие профили и сообщества сохраняются; миграция только резервирует
 -- уже занятые имена и не позволяет двум типам сущностей занять одно имя.
+-- Освобождение имени помечает запись неактивной через UPDATE, без DELETE.
 
 CREATE TABLE IF NOT EXISTS private.username_registry (
-  username text PRIMARY KEY,
+  username text NOT NULL,
   entity_type text NOT NULL CHECK (entity_type IN ('profile', 'community')),
   entity_id uuid NOT NULL,
-  UNIQUE (entity_type, entity_id)
+  is_active boolean NOT NULL DEFAULT true,
+  PRIMARY KEY (username, entity_type, entity_id)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS username_registry_active_name_uq
+  ON private.username_registry(username)
+  WHERE is_active;
+
+CREATE UNIQUE INDEX IF NOT EXISTS username_registry_active_entity_uq
+  ON private.username_registry(entity_type, entity_id)
+  WHERE is_active;
 
 ALTER TABLE private.username_registry ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE private.username_registry FROM PUBLIC, anon, authenticated;
@@ -29,18 +39,16 @@ BEGIN
 END;
 $$;
 
-INSERT INTO private.username_registry(username, entity_type, entity_id)
-SELECT lower(btrim(username)), 'profile', id
+INSERT INTO private.username_registry(username, entity_type, entity_id, is_active)
+SELECT lower(btrim(username)), 'profile', id, true
   FROM public.profiles
  WHERE username IS NOT NULL
 UNION ALL
-SELECT lower(btrim(username)), 'community', id
+SELECT lower(btrim(username)), 'community', id, true
   FROM public.communities
  WHERE username IS NOT NULL
-ON CONFLICT (username) DO UPDATE
-  SET username = EXCLUDED.username
-  WHERE private.username_registry.entity_type = EXCLUDED.entity_type
-    AND private.username_registry.entity_id = EXCLUDED.entity_id;
+ON CONFLICT (username, entity_type, entity_id) DO UPDATE
+  SET is_active = true;
 
 CREATE OR REPLACE FUNCTION private.sync_username_registry()
 RETURNS trigger
@@ -68,8 +76,12 @@ BEGIN
     v_id := OLD.id;
     v_old := nullif(lower(btrim(OLD.username)), '');
     IF v_old IS NOT NULL THEN
-      DELETE FROM private.username_registry
-       WHERE username = v_old AND entity_type = v_type AND entity_id = v_id;
+      UPDATE private.username_registry
+         SET is_active = false
+       WHERE username = v_old
+         AND entity_type = v_type
+         AND entity_id = v_id
+         AND is_active;
     END IF;
     RETURN OLD;
   END IF;
@@ -80,8 +92,12 @@ BEGIN
   IF TG_OP = 'UPDATE' THEN
     v_old := nullif(lower(btrim(OLD.username)), '');
     IF v_old IS DISTINCT FROM v_new AND v_old IS NOT NULL THEN
-      DELETE FROM private.username_registry
-       WHERE username = v_old AND entity_type = v_type AND entity_id = v_id;
+      UPDATE private.username_registry
+         SET is_active = false
+       WHERE username = v_old
+         AND entity_type = v_type
+         AND entity_id = v_id
+         AND is_active;
     END IF;
   END IF;
 
@@ -91,16 +107,25 @@ BEGIN
         USING ERRCODE = '22023';
     END IF;
 
-    INSERT INTO private.username_registry(username, entity_type, entity_id)
-    VALUES (v_new, v_type, v_id)
-    ON CONFLICT (username) DO UPDATE
-      SET username = EXCLUDED.username
-      WHERE private.username_registry.entity_type = EXCLUDED.entity_type
-        AND private.username_registry.entity_id = EXCLUDED.entity_id;
+    UPDATE private.username_registry
+       SET is_active = true
+     WHERE username = v_new
+       AND entity_type = v_type
+       AND entity_id = v_id
+       AND NOT is_active;
 
     IF NOT FOUND THEN
-      RAISE EXCEPTION 'Этот юзернейм уже занят человеком или сообществом'
-        USING ERRCODE = '23505';
+      INSERT INTO private.username_registry(username, entity_type, entity_id, is_active)
+      VALUES (v_new, v_type, v_id, true)
+      ON CONFLICT (username) WHERE is_active DO UPDATE
+        SET username = EXCLUDED.username
+        WHERE private.username_registry.entity_type = EXCLUDED.entity_type
+          AND private.username_registry.entity_id = EXCLUDED.entity_id;
+
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'Этот юзернейм уже занят человеком или сообществом'
+          USING ERRCODE = '23505';
+      END IF;
     END IF;
   END IF;
 
