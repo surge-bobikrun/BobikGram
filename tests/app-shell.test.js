@@ -236,8 +236,8 @@ test('desktop navigation remains a vertical side rail without covering the full-
 
 test('empty optional image URLs never resolve to the application root', () => {
   const start = app.indexOf('function httpUrl(value)');
-  const end = app.indexOf('\\n', start);
+  const end = app.indexOf('\n', start);
   const helper = app.slice(start, end < 0 ? start + 400 : end);
-  assert.match(helper, /String\\(value\\?\\?''\\)\\.trim\\(\\)/);
-  assert.match(helper, /if\\(!raw\\)return ''/);
+  assert.match(helper, /String\(value\?\?''\)\.trim\(\)/);
+  assert.match(helper, /if\(!raw\)return ''/);
 });
