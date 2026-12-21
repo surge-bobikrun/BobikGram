@@ -227,9 +227,9 @@ test('desktop navigation remains a vertical side rail without covering the full-
   const correction = styles.slice(styles.lastIndexOf(marker));
   assert.ok(correction.length > 0, 'desktop navigation correction is appended after mobile defaults');
   assert.match(correction, /@media \(min-width: 1024px\)/);
-  assert.match(correction, /flex-direction:column!important/);
-  assert.match(correction, /left:14px!important/);
-  assert.match(correction, /top:50%!important/);
-  assert.match(correction, /margin-left:90px!important/);
+  assert.match(correction, /flex-direction:\s*column\s*!important/);
+  assert.match(correction, /left:\s*14px\s*!important/);
+  assert.match(correction, /top:\s*50%\s*!important/);
+  assert.match(correction, /margin-left:\s*90px\s*!important/);
   assert.match(correction, /width:calc\(100% - 90px\)!important/);
 });
