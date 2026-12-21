@@ -377,7 +377,7 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261221-stage20/);
+  assert.match(html, /app\.js\?v=20261221-stage21/);
 });
 
 
