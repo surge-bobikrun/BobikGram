@@ -346,3 +346,40 @@ test('all People pickers use the same @username and underscore-aware matching', 
   assert.equal((app.match(/people\.filter\(p=>matchesPersonSearch\(p,q\)\)/g) || []).length, 3);
   assert.match(app, /Поиск по имени или @username/);
 });
+
+
+test('личный список чатов обновляется при появлении или выходе участника', () => {
+  const listSubscription = app.slice(app.indexOf('function subscribeConversationList()'), app.indexOf('function subscribeChat('));
+  assert.match(listSubscription, /table:'conversation_members',filter:'user_id=eq\.'\+ownerId/);
+  assert.match(listSubscription, /void loadConversations\(\)/);
+});
+
+test('ошибки отправки личных сообщений остаются в истории с повторной отправкой', () => {
+  const sender = app.slice(app.indexOf('async function sendMessage('), app.indexOf("$('sendBtn').onclick", app.indexOf('async function sendMessage(')));
+  assert.match(sender, /row\.failed=true/);
+  assert.match(sender, /row\.send_error=/);
+  assert.match(app, /data-retry-message/);
+  assert.match(sender, /retryRow/);
+});
+
+test('информация о собеседнике загружает свежий публичный профиль по ID', () => {
+  const profile = app.slice(app.indexOf('async function openDirectProfile()'), app.indexOf('function updateComposerControls()', app.indexOf('async function openDirectProfile()')));
+  assert.match(profile, /from\('public_profiles'\)/);
+  assert.match(profile, /eq\('id',peerId\)\.maybeSingle\(\)/);
+  assert.match(profile, /signProfileRows\(\[data\]\)/);
+  assert.match(profile, /direct-avatar-fallback/);
+});
+
+test('сохранение профиля подтверждается возвращённой строкой', () => {
+  assert.match(app, /update\(patch\)\.eq\('id',user\.id\)\.select\([^\n]+\)\.maybeSingle\(\)/);
+  assert.match(app, /if\(!savedProfile\)throw new Error\('Профиль не обновлён/);
+});
+
+test('диагностика Supabase доступна через debug=1 и хранит максимум 20 ошибок', () => {
+  assert.match(app, /new URLSearchParams\(location\.search\)\.get\('debug'\)==='1'/);
+  assert.match(app, /supabaseDebugEntries\.length>20/);
+  assert.match(app, /error\.code/);
+  assert.match(app, /error\.details/);
+  assert.match(app, /error\.hint/);
+  assert.match(html, /app\.js\?v=20261221-stage20/);
+});
