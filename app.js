@@ -2,7 +2,7 @@
 const SUPABASE_URL='https://kjcmgughjqpurumljpbu.supabase.co';
 const SUPABASE_KEY='sb_publishable_mAg6up1SHNJuOE4T9m6N5w_OAKHVOf5';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
-let user=null,profile=null,current=null,conversations=[],people=[],messages=[],messageCache=new Map(),messageCacheAt=new Map(),directMessageChanges=new Map(),channel=null,activeTab='chats',presenceTimer=null,directTypingTimer=null,directTypingAt=0,hasMoreMessages=false,loadingOlderMessages=false,directMessageLoadSeq=0,conversationLoadError=null,settings={theme:'dark',mode:'dark',colorTheme:'classic',font:'onest',messageSize:'normal',wallpaper:'bobik',wallpaperIntensity:.12,wallpaperPatternOff:false,wallpaperOverrides:{},customWallpaperData:'',sound:true,chatPreview:'on',compactChats:'on',animations:'on'};
+let user=null,profile=null,current=null,conversations=[],people=[],messages=[],messageCache=new Map(),messageCacheAt=new Map(),directMessageChanges=new Map(),channel=null,conversationListChannel=null,conversationListOwnerId='',activeTab='chats',presenceTimer=null,directTypingTimer=null,directTypingAt=0,hasMoreMessages=false,loadingOlderMessages=false,directMessageLoadSeq=0,conversationLoadError=null,settings={theme:'dark',mode:'dark',colorTheme:'classic',font:'onest',messageSize:'normal',wallpaper:'bobik',wallpaperIntensity:.12,wallpaperPatternOff:false,wallpaperOverrides:{},customWallpaperData:'',sound:true,chatPreview:'on',compactChats:'on',animations:'on'};
 let wallpaperEditScope='global',localAppearanceTimestamp=0;
 let chatListFilter='all',unreadBoundaryId=null,selectedMessageIds=new Set(),globalSearchScope='all',globalSearchTimer=null,globalSearchSeq=0;
 let shellGeometryObserver=null;
@@ -159,7 +159,7 @@ function clearSignedInState(){
  if(fullPage){fullPage.dirty=false;fullPage.onClose?.();fullPage.element.remove();fullPage=null}$('app')?.classList.remove('has-full-page');const pageUrl=new URL(location.href);pageUrl.searchParams.delete('bgPage');pageUrl.searchParams.delete('bgReturnTab');pageUrl.searchParams.delete('bgReturnCommunity');history.replaceState({},'',pageUrl);
  directMessageLoadSeq++;conversationLoadSeq++;communityPreviewSeq++;communityListLoadSeq++;communityOpenSeq++;communityCommentsSeq++;
  clearTimeout(globalSearchTimer);chatListFilter='all';globalSearchScope='all';selectedMessageIds.clear();unreadBoundaryId=null;
- if(channel){void sb.removeChannel(channel);channel=null}stopPresence();stopCommunityPresence();
+ if(channel){void sb.removeChannel(channel);channel=null}stopConversationListSubscription();stopPresence();stopCommunityPresence();
  if(directTypingTimer){clearTimeout(directTypingTimer);directTypingTimer=null}directTypingAt=0;
  if(recorderInstance){recorderInstance.ondataavailable=null;recorderInstance.onstop=null;try{if(recorderInstance.state!=='inactive')recorderInstance.stop()}catch(_){}recorderInstance=null}recorderTarget=null;recorderChunks=[];recorderStream?.getTracks().forEach(track=>track.stop());recorderStream=null;stopCameraStream();
  user=null;profile=null;current=null;activeCommunity=null;activeTab='chats';conversationLoadError=null;conversations=[];people=[];messages=[];myCommunities=[];communityPosts=[];communityMembers=[];communityPolls=[];
@@ -197,7 +197,7 @@ async function bootProfile(u){
  if(!profile){$('chatList').innerHTML='<div class="card stack"><b>Не удалось загрузить профиль</b><p class="muted">Чаты пока недоступны. Проверь соединение и повтори загрузку.</p><button type="button" class="btn primary" id="profileLoadRetry">Повторить</button></div>';$('profileLoadRetry').onclick=()=>void bootProfile(u);return}
  const initialRoute=new URLSearchParams(location.search).get('bgPage');
  if(!profile.profile_complete){if(initialRoute==='profile-setup')restoreFullPageFromState(history.state);else openProfileSetup();return}
- const initialParentTab=new URLSearchParams(location.search).get('bgReturnTab');showTab(['chats','profile','settings','communities'].includes(initialParentTab)?initialParentTab:'chats');startPresence();void Promise.all([refreshAll(),loadCommunities()]).then(()=>renderLists()).catch(error=>{console.error('Initial data load failed:',error);toast(friendlyUserError(error,'загрузить данные'))});
+ const initialParentTab=new URLSearchParams(location.search).get('bgReturnTab');showTab(['chats','profile','settings','communities'].includes(initialParentTab)?initialParentTab:'chats');subscribeConversationList();startPresence();void Promise.all([refreshAll(),loadCommunities()]).then(()=>renderLists()).catch(error=>{console.error('Initial data load failed:',error);toast(friendlyUserError(error,'загрузить данные'))});
  if(initialRoute)restoreFullPageFromState(history.state);
  const inv=new URLSearchParams(location.search).get('invite');if(inv){const url=new URL(location.href);url.searchParams.delete('invite');history.replaceState(history.state,'',url);void joinInvite(inv)}
 }
@@ -367,10 +367,11 @@ function matchesPersonSearch(person,raw){const q=normalizePersonSearch(raw);if(!
 function normalizeDirectConversationId(value){const row=Array.isArray(value)?value[0]:value,candidate=row&&typeof row==='object'?(row.conversation_id??row.chat_id??row.start_direct_chat??row.id):row;if(typeof candidate!=='string'&&typeof candidate!=='number')return '';const id=String(candidate).trim();return id.length>0&&id.length<=128?id:''}
 async function fetchPublicPerson(userId){
  const id=String(userId??'').trim();if(!id)throw new Error('Не удалось определить пользователя.');
- const cached=people.find(person=>String(person.id)===id);if(cached)return cached;
+ const cached=people.find(person=>String(person.id)===id);
  const {data,error}=await sb.from('public_profiles').select('id,username,name,bio,avatar_url,badge,channel,show_online,last_seen').eq('id',id).maybeSingle();
- if(error)throw error;if(!data)throw new Error('Публичный профиль собеседника не найден.');
- const signed=await signProfileRows([data]);return signed[0]||data;
+ if(error){if(cached)return cached;throw error}
+ if(!data){if(cached)return cached;throw new Error('Публичный профиль собеседника не найден.')}
+ const signed=await signProfileRows([data]);return signed[0]||cached||data;
 }
 function renderLists(){
  if(activeTab!=='chats'||$('app')?.classList.contains('conversation-mode')||$('layout')?.classList.contains('hidden'))return;
@@ -406,7 +407,7 @@ async function startChat(id){
   let chat=conversations.find(row=>String(row.id)===conversationId);
   if(chat)chat.person={...(chat.person||{}),...person};
   else{chat={id:conversationId,person,last:null,last_message_at:null,last_read_at:null};conversations=[chat,...conversations.filter(row=>String(row.id)!==conversationId)];}
-  conversationLoadError=null;renderLists();await openChat(chat);
+  renderLists();await openChat(chat);
  }catch(error){console.error('Could not start direct chat:',error);toast(friendlyUserError(error,'открыть чат'))}
 }
 async function openChat(c){directMessageLoadSeq++;unreadBoundaryId=null;selectedMessageIds.clear();if(current&&String(current.id)!==String(c.id))messageCacheAt.set(String(current.id),0);if(channel){void sb.removeChannel(channel);channel=null}current=c;const cached=messageCache.get(String(c.id));messages=cached?cached.slice():[];hasMoreMessages=messages.length>=50;unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(c.last_read_at||0))?.id||null;$('welcome').classList.add('hidden');$('chatScreen').classList.remove('hidden');$('layout').classList.add('inchat');$('chatTitle').textContent=c.person.name;$('chatStatus').textContent=presenceBaseText(c.person);setAvatar($('chatAvatar'),c.person.avatar_url,c.person.name);renderMessages();if(!cached?.length)$('messages').innerHTML='<div class="chat-loading"><span></span><b>Загружаем сообщения…</b></div>';subscribeChat(c.id);renderLists();return loadMessages();}
@@ -491,6 +492,35 @@ function openForwardChooser(items){
 
 function presenceBaseText(person){const lastSeen=Date.parse(person?.last_seen||'');return person?.show_online&&Number.isFinite(lastSeen)&&Date.now()-lastSeen<120000?'В сети':'Был(а) недавно'}
 function publishDirectTyping(){if(!channel||!current)return;const now=Date.now();if(now-directTypingAt>900){directTypingAt=now;void channel.track({user_id:user.id,name:profile?.name||'Участник',typing:true,at:now})}clearTimeout(directTypingTimer);directTypingTimer=setTimeout(()=>{if(channel)void channel.track({user_id:user.id,name:profile?.name||'Участник',typing:false,at:Date.now()})},1500)}
+function stopConversationListSubscription(){
+ if(conversationListChannel){void sb.removeChannel(conversationListChannel);conversationListChannel=null}
+ conversationListOwnerId='';
+}
+function subscribeConversationList(){
+ const ownerId=String(user?.id||'');if(!ownerId)return;
+ if(conversationListChannel&&conversationListOwnerId===ownerId)return;
+ stopConversationListSubscription();conversationListOwnerId=ownerId;
+ conversationListChannel=sb.channel('direct-conversation-list-'+ownerId)
+  .on('postgres_changes',{event:'*',schema:'public',table:'messages'},payload=>{
+   const row=payload.eventType==='DELETE'?payload.old:payload.new;
+   const conversationId=row?.conversation_id;if(!conversationId)return;
+   const key=String(conversationId);if(String(current?.id)===key)return;
+   const existing=conversations.find(item=>String(item.id)===key);
+   if(payload.eventType==='INSERT'&&payload.new){
+    if(existing){
+     const previousTime=Date.parse(existing.last?.created_at||0),nextTime=Date.parse(payload.new.created_at||0);
+     if(!existing.last||nextTime>=previousTime)setConversationLast(key,payload.new);
+    }else void loadConversations();
+   }else if(payload.eventType==='UPDATE'&&payload.new){
+    if(existing&&String(existing.last?.id)===String(payload.new.id))setConversationLast(key,payload.new);
+   }else if(payload.eventType==='DELETE'&&payload.old){
+    if(existing&&String(existing.last?.id)===String(payload.old.id))void loadConversations();
+   }
+  })
+  .subscribe(status=>{
+   if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Direct chat list realtime unavailable:',status);
+  });
+}
 function subscribeChat(chatId){
  if(!chatId||current?.id!==chatId)return;
  if(channel)void sb.removeChannel(channel);
