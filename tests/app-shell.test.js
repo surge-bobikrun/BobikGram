@@ -15,6 +15,7 @@ const directChatSecurityMigration = fs.readFileSync(path.join(root, 'supabase', 
 const communityPermissionsMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221140000_fix_community_permissions.sql'), 'utf8');
 const globalUsernameMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221150000_global_username_registry.sql'), 'utf8');
 const tablePrivilegesMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221160000_revoke_unneeded_table_privileges.sql'), 'utf8');
+const communityReadMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221170000_sync_community_read_state.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
@@ -381,12 +382,12 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261221-stage23/);
+  assert.match(html, /app\.js\?v=20261221-stage24/);
 });
 
 
 test('панель отладки подключается после app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('app.js?v=20261221-stage23') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
+  assert.ok(html.indexOf('app.js?v=20261221-stage24') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
   assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
 });
 
@@ -468,4 +469,14 @@ test('клиентским ролям не выдаются TRUNCATE, TRIGGER и
   assert.ok(tablePrivilegesMigration.includes('ALTER DEFAULT PRIVILEGES FOR ROLE postgres'));
   assert.ok(tablePrivilegesMigration.includes('ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin'));
   assert.equal(/\\b(TRUNCATE|DELETE)\\s+(TABLE|FROM)\\b/i.test(tablePrivilegesMigration), false);
+});
+
+
+test('прочтение сообществ сохраняется на сервере и синхронизируется Realtime', () => {
+  assert.ok(app.includes("rpc('mark_community_read',{p_community_id:id,p_last_read_at:last.created_at})"));
+  assert.ok(app.includes("last_read_at').eq('user_id',ownerId)"));
+  assert.ok(app.includes("table:'community_members',filter:'user_id=eq.'+ownerId"));
+  assert.ok(communityReadMigration.includes('ADD COLUMN IF NOT EXISTS last_read_at'));
+  assert.ok(communityReadMigration.includes('public.mark_community_read'));
+  assert.ok(communityReadMigration.includes('ALTER PUBLICATION supabase_realtime ADD TABLE public.community_members'));
 });
