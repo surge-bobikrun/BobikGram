@@ -339,7 +339,7 @@ async function checkViewport(browser, viewport) {
       id: 'audit-message', conversation_id: 'audit-conversation', sender: 'other',
       body: 'Входящее сообщение обновило список', kind: 'text', created_at: new Date().toISOString()
     };
-    subscription?.handlers[0]?.({ eventType: 'INSERT', new: incoming });
+    subscription?.handlers.at(-1)?.({ eventType: 'INSERT', new: incoming });
     const result = {
       subscribed: !!subscription?.name?.startsWith('direct-conversation-list-'),
       previewUpdated: chat.last?.body === incoming.body,
