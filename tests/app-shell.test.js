@@ -252,3 +252,56 @@ test('theme previews keep their mode and palette classes alongside live color to
   assert.match(styles, /\.theme-dark\{/);
   assert.match(styles, /\.theme-light\{/);
 });
+
+test('person search accepts an optional @ prefix and preserves valid underscores', () => {
+  assert.match(app, /function normalizePersonSearch\(raw\).*replace\(\/\^@\+\//);
+  assert.match(app, /function matchesPersonSearch\(person,raw\)/);
+  assert.match(app, /function escapeIlikePattern\(value\).*replace\(\/\[\\\\%_\]\//);
+  assert.match(app, /\.ilike\('username',usernamePattern\)/);
+  assert.match(app, /people\.filter\(p=>matchesPersonSearch\(p,q\)\)/);
+  assert.doesNotMatch(app, /q\.replace\(\/\[%_,\(\)\]\/g/);
+});
+
+test('starting a direct chat fetches the full public profile and validates the RPC response', () => {
+  const start = app.indexOf('async function startChat(id)');
+  const end = app.indexOf('\nasync function openChat', start);
+  const block = app.slice(start, end);
+  assert.match(block, /await fetchPublicPerson\(targetId\)/);
+  assert.match(block, /normalizeDirectConversationId\(data\)/);
+  assert.match(block, /await loadConversations\(\)/);
+  assert.match(block, /await openChat\(chat\)/);
+  assert.doesNotMatch(block, /name:'Чат'/);
+  assert.match(app, /function normalizeDirectConversationId\(value\)/);
+});
+
+test('direct chat profile screen renders the counterpart identity fields from the loaded profile', () => {
+  const start = app.indexOf('function openDirectProfile(){');
+  const end = app.indexOf('\nfunction updateComposerControls', start);
+  const block = app.slice(start, end);
+  assert.match(block, /avatar\(p\.avatar_url,name\)/);
+  assert.match(block, /esc\(name\)/);
+  assert.match(block, /usernameCard\(p\.username\)/);
+  assert.match(block, /descriptionMarkup\(p\.bio/);
+  assert.match(block, /esc\(p\.badge\|\|''\)/);
+});
+
+test('sending a direct message rolls back failed optimistic inserts and updates the chat list on success', () => {
+  const start = app.indexOf('async function sendMessage(body,kind=\'text\',file=null)');
+  const end = app.indexOf("\n$('sendBtn')", start);
+  const block = app.slice(start, end);
+  assert.match(block, /from\('messages'\)\.insert\(\{conversation_id:target\.id,sender:user\.id,body,kind/);
+  assert.match(block, /\.select\('\*'\)\.single\(\)/);
+  assert.match(block, /messages=messages\.filter\(m=>m\.id!==tempId\)/);
+  assert.match(block, /setConversationLast\(target\.id,data\)/);
+  assert.match(app, /\.on\('postgres_changes',\{event:'\*',schema:'public',table:'messages',filter:'conversation_id=eq\.'/);
+});
+
+test('active or recently opened direct chats survive membership-list refreshes', () => {
+  const start = app.indexOf('async function loadConversations(){');
+  const end = app.indexOf('\nfunction isConversationUnread', start);
+  const block = app.slice(start, end);
+  assert.match(block, /if\(!ids\.length\)\{conversationLoadError=null;conversations=current\?\.id\?\[current\]:\[\]/);
+  assert.match(block, /person:person\|\|previousById\.get\(key\)\?\.person/);
+  assert.match(block, /if\(current\?\.id&&!conversations\.some\(row=>String\(row\.id\)===String\(current\.id\)\)\)conversations\.unshift\(current\)/);
+  assert.match(app, /if\(!c&&String\(current\?\.id\)===key\)\{c=current;conversations\.unshift\(c\)\}/);
+});
