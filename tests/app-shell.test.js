@@ -384,12 +384,12 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261221-stage27/);
+  assert.match(html, /app\.js\?v=20261221-stage28/);
 });
 
 
 test('панель отладки подключается после app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('app.js?v=20261221-stage27') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
+  assert.ok(html.indexOf('app.js?v=20261221-stage28') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
   assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
 });
 
@@ -502,4 +502,15 @@ test('настройки пользователя синхронизируютс
   assert.ok(app.includes('remoteAt<=localAppearanceTimestamp'));
   assert.ok(app.includes('settings={...settings,...row.preferences}'));
   assert.ok(userSettingsRealtimeMigration.includes('ALTER PUBLICATION supabase_realtime ADD TABLE public.user_settings'));
+});
+
+
+test('уведомления сообщества отделены от модераторского мута', () => {
+  assert.ok(app.includes('notifications_muted_until'));
+  assert.ok(app.includes("rpc('set_community_notification_mute'"));
+  assert.ok(communityPermissionsMigration.includes('ADD COLUMN IF NOT EXISTS notifications_muted_until'));
+  assert.ok(communityPermissionsMigration.includes('SET notifications_muted_until = p_muted_until'));
+  assert.ok(app.includes('muted=!!m.muted_until'));
+  assert.ok(communityPermissionsMigration.includes('DROP POLICY IF EXISTS community_comments_add'));
+  assert.ok(communityPermissionsMigration.includes('DROP POLICY IF EXISTS community_polls_create'));
 });
