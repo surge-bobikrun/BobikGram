@@ -108,10 +108,6 @@ html body[data-color-theme],html body[data-color-theme] *{font-family:var(--font
  html body .app:not(.conversation-mode)>.layout{position:absolute!important;inset:0!important;height:100%!important}
  html body .app:not(.conversation-mode) .layout:not(.inchat) .sidebar{padding-top:calc(66px + env(safe-area-inset-top))!important}
 }
-body .chat-create-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:7px 11px;border:1px solid var(--glass-stroke);border-radius:var(--radius-pill);background:var(--glass-fill);color:var(--accent-brand);font-size:12px;font-weight:700;white-space:nowrap;transition:transform var(--motion-fast) var(--ease-snappy),background-color var(--motion-fast) var(--ease-soft)}
-body .chat-create-link .icon-svg{width:17px;height:17px}
-body .chat-create-link:hover{background:color-mix(in srgb,var(--accent-brand) 12%,var(--glass-fill))}
-body .chat-create-link:active{transform:scale(.97)}
 
 /* Области прокрутки занимают экран; отступы учитывают фактическую высоту шапки и навигации. */
 @media (max-width: 1023px), (hover: none), (pointer: coarse){:root{--shell-header-height:calc(66px + env(safe-area-inset-top))}}
@@ -195,3 +191,32 @@ body .boot-splash>i{width:26px;height:26px;border:3px solid color-mix(in srgb,va
 html[data-appearance-cached="yes"][data-mode="dark"] body .boot-splash{background:#263744;color:#F0F5F8}
 html[data-appearance-cached="yes"][data-mode="dark"] body .boot-splash-dog{background:#2C3D4B;border-color:rgba(215,232,241,.14)}
 @media(prefers-reduced-motion:reduce){body .boot-splash>i{animation:none}}
+
+
+/* Mobile refinements: chats and people share the sidebar scroll surface. */
+@media (max-width: 1023px), (hover: none), (pointer: coarse) {
+ body #app:not(.conversation-mode) .layout:not(.inchat) .sidebar {
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+ }
+ body #app:not(.conversation-mode) .layout:not(.inchat) .sidebar>#chatList,
+ body #app:not(.conversation-mode) .layout:not(.inchat) .sidebar>#suggestions {
+  flex:0 0 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  overscroll-behavior:initial!important;
+  padding-bottom:10px!important;
+ }
+ body #app:not(.conversation-mode) .layout:not(.inchat) .sidebar::after {
+  display:none!important;
+ }
+ body #app:not(.conversation-mode)>#screen:has(.settings-page),
+ body #app:not(.conversation-mode)>#screen:has(>.community-page) {
+  padding-left:0!important;
+  padding-right:0!important;
+ }
+}
