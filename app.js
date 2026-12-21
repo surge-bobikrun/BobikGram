@@ -508,7 +508,7 @@ function subscribeConversationList(){
  conversationListChannel=sb.channel('direct-conversation-list-'+ownerId)
    .on('postgres_changes',{event:'*',schema:'public',table:'conversation_members',filter:'user_id=eq.'+ownerId},payload=>{const row=payload.eventType==='DELETE'?payload.old:payload.new;if(String(row?.user_id||'')===ownerId)void loadConversations()})
   .on('postgres_changes',{event:'*',schema:'public',table:'user_settings',filter:'user_id=eq.'+ownerId},payload=>{const row=payload.eventType==='DELETE'?payload.old:payload.new;if(!row||String(row.user_id)!==ownerId||!row.preferences)return;const remoteAt=Date.parse(row.updated_at||'')||0;if(remoteAt<=localAppearanceTimestamp)return;settings={...settings,...row.preferences};normalizeSettings();localAppearanceTimestamp=remoteAt;persistAppearanceSettings(remoteAt);applySettings();if(activeTab==='chats')renderLists()})
-  .on('postgres_changes',{event:'*',schema:'public',table:'community_members',filter:'user_id=eq.'+ownerId},payload=>{const row=payload.eventType==='DELETE'?payload.old:payload.new;if(!row?.community_id)return;const key=String(row.community_id);if(payload.eventType==='DELETE'){communityReadAt.delete(key);void loadCommunities(true);return}if(row.last_read_at)communityReadAt.set(key,row.last_read_at);const community=myCommunities.find(item=>String(item.id)===key);if(community){community.myRole=row.role||null;community.muted_until=row.muted_until;community.banned=row.banned}persistCommunityReadState();if(activeTab==='chats')renderLists()})
+  .on('postgres_changes',{event:'*',schema:'public',table:'community_members',filter:'user_id=eq.'+ownerId},payload=>{const row=payload.eventType==='DELETE'?payload.old:payload.new;if(!row?.community_id)return;const key=String(row.community_id);if(payload.eventType==='DELETE'){communityReadAt.delete(key);void loadCommunities(true);return}if(row.last_read_at)communityReadAt.set(key,row.last_read_at);const community=myCommunities.find(item=>String(item.id)===key);if(community){community.myRole=row.role||null;community.muted_until=row.muted_until;community.notifications_muted_until=row.notifications_muted_until;community.banned=row.banned}persistCommunityReadState();if(activeTab==='chats')renderLists()})
   .on('postgres_changes',{event:'*',schema:'public',table:'messages'},payload=>{
    const row=payload.eventType==='DELETE'?payload.old:payload.new;
    const conversationId=row?.conversation_id;if(!conversationId)return;
@@ -984,7 +984,7 @@ async function loadCommunities(force=false){
  const seq=++communityListLoadSeq,ownerId=String(user?.id||'');
  if(!ownerId)return false;
  let membershipResult;
- try{membershipResult=await sb.from('community_members').select('community_id,role,muted_until,banned,last_read_at').eq('user_id',ownerId).eq('banned',false)}
+ try{membershipResult=await sb.from('community_members').select('community_id,role,muted_until,notifications_muted_until,banned,last_read_at').eq('user_id',ownerId).eq('banned',false)}
  catch(error){if(seq===communityListLoadSeq&&String(user?.id)===ownerId)toast(friendlyUserError(error,'загрузить сообщества'));return false}
  if(seq!==communityListLoadSeq||String(user?.id)!==ownerId)return false;
  const {data:members,error:memberError}=membershipResult;
@@ -1005,7 +1005,7 @@ async function loadCommunities(force=false){
  try{signed=await signCommunityRows([...byId.values()])}
  catch(error){if(seq===communityListLoadSeq&&String(user?.id)===ownerId)toast(friendlyUserError(error,'загрузить сообщества'));return false}
  if(seq!==communityListLoadSeq||String(user?.id)!==ownerId)return false;
- const map=new Map();signed.forEach(community=>map.set(community.id,{...community,myRole:members?.find(row=>String(row.community_id)===String(community.id))?.role||null}));
+ const map=new Map();signed.forEach(community=>map.set(community.id,{...community,myRole:members?.find(row=>String(row.community_id)===String(community.id))?.role||null,muted_until:members?.find(row=>String(row.community_id)===String(community.id))?.muted_until||null,notifications_muted_until:members?.find(row=>String(row.community_id)===String(community.id))?.notifications_muted_until||null}));
  myCommunities=[...map.values()];communityListLoadedAt=Date.now();void loadCommunityPreviews(ids);
  return true;
 }
@@ -1668,7 +1668,7 @@ async function openCommunity(id){
    if(sameCommunity){communityResult={data:activeCommunity,error:null};memberResult={data:communityMembers,error:null};postResult={data:communityPosts.slice().reverse(),error:null};pollResult={data:communityPolls,error:null}}
    else [communityResult,memberResult,postResult,pollResult]=await Promise.all([
     sb.from('communities').select('*').eq('id',id).single(),
-    sb.from('community_members').select('user_id,role,muted_until,banned').eq('community_id',id),
+    sb.from('community_members').select('user_id,role,muted_until,notifications_muted_until,banned').eq('community_id',id),
     sb.from('messages').select('*').eq('community_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(250),
     sb.from('community_polls').select('*').eq('community_id',id).order('created_at',{ascending:false})
    ]);
@@ -1779,7 +1779,7 @@ function openCommunityProfile(c,members,admin){
 }
 
 function openCommunityMenu(c,admin,joined){
- const self=communityMembers.find(m=>String(m.user_id)===String(user.id)),muted=!!self?.muted_until&&new Date(self.muted_until)>new Date(),anchor=$('communityDetailsMenu')||$('communityMore');
+ const self=communityMembers.find(m=>String(m.user_id)===String(user.id)),muted=!!self?.notifications_muted_until&&new Date(self.notifications_muted_until)>new Date(),anchor=$('communityDetailsMenu')||$('communityMore');
  const action=(key,label,ic,cls='')=>'<button class="'+cls+'" type="button" data-pop-action="'+key+'">'+icon(ic)+' '+label+'</button>';
   let html=joined?action('notifications','Уведомления','bell')+action('search','Найти сообщение','search')+action('leave','Покинуть сообщество','close','danger'):action('join','Вступить','group');
  if(admin)html+=action('invite','Создать ссылку приглашения','send')+action('manage','Настроить сообщество','settings');
@@ -1795,9 +1795,9 @@ function openCommunityMenu(c,admin,joined){
  });
 }
 function openCommunityNotificationSettings(c,self,muted){
- const options=[['on','Включены',null],['1','На 1 час',1],['8','На 8 часов',8],['24','На сутки',24],['forever','Пока не включу',87600]],active=!muted?'on':(new Date(self.muted_until)-Date.now()>3000*86400000?'forever':'');
+ const options=[['on','Включены',null],['1','На 1 час',1],['8','На 8 часов',8],['24','На сутки',24],['forever','Пока не включу',87600]],active=!muted?'on':(new Date(self.notifications_muted_until)-Date.now()>3000*86400000?'forever':'');
  openModal('<div class="dialog-head"><div><span class="eyebrow">УВЕДОМЛЕНИЯ</span><h3>'+esc(c.title)+'</h3></div><button class="iconbtn" id="communityNotifyClose" aria-label="Закрыть">'+icon('close')+'</button></div><p class="muted small">Настройка действует только для этого чата.</p><div class="notification-options">'+options.map(([key,label])=>'<button type="button" class="notification-option '+(key===active?'selected':'')+'" data-notify-hours="'+key+'"><span>'+esc(label)+'</span>'+icon(key===active?'check':'next',16)+'</button>').join('')+'</div>');
- $('communityNotifyClose').onclick=closeModal;$('modalContent').onclick=async e=>{const button=e.target.closest('[data-notify-hours]');if(!button)return;button.disabled=true;const value=button.dataset.notifyHours,hours=options.find(x=>x[0]===value)?.[2],until=hours===null?null:new Date(Date.now()+hours*3600000).toISOString(),{data:savedUntil,error}=await sb.rpc('set_community_notification_mute',{p_community_id:c.id,p_muted_until:until});if(error){button.disabled=false;toast(friendlyUserError(error,'изменить уведомления'));return}if(self)self.muted_until=savedUntil;closeModal();toast(savedUntil?'Уведомления временно выключены':'Уведомления включены')};
+ $('communityNotifyClose').onclick=closeModal;$('modalContent').onclick=async e=>{const button=e.target.closest('[data-notify-hours]');if(!button)return;button.disabled=true;const value=button.dataset.notifyHours,hours=options.find(x=>x[0]===value)?.[2],until=hours===null?null:new Date(Date.now()+hours*3600000).toISOString(),{data:savedUntil,error}=await sb.rpc('set_community_notification_mute',{p_community_id:c.id,p_muted_until:until});if(error){button.disabled=false;toast(friendlyUserError(error,'изменить уведомления'));return}if(self)self.notifications_muted_until=savedUntil;closeModal();toast(savedUntil?'Уведомления временно выключены':'Уведомления включены')};
 }
 async function createCommunityInvite(c){
  const value=await openCustomText('Срок приглашения','Укажи число дней. 0 — без срока.','7','Число дней');
