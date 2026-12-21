@@ -241,3 +241,14 @@ test('empty optional image URLs never resolve to the application root', () => {
   assert.match(helper, /String\(value\?\?''\)\.trim\(\)/);
   assert.match(helper, /if\(!raw\)return ''/);
 });
+
+test('theme previews keep their mode and palette classes alongside live color tokens', () => {
+  assert.match(app, /art='<span class="theme-art '\+\(key==='mode'\?o\[3\]:'theme-'\+o\[0\]\)\+'" data-preview="true" style="'\+previewStyle/);
+  assert.match(styles, /\.theme-art\.theme-violet/);
+  assert.match(styles, /\.theme-art\.theme-mint/);
+  assert.match(styles, /\.theme-art\.theme-ocean/);
+  assert.match(styles, /\.theme-art\.theme-rose/);
+  assert.match(styles, /\.theme-art\.theme-graphite/);
+  assert.match(styles, /\.theme-dark\{/);
+  assert.match(styles, /\.theme-light\{/);
+});
