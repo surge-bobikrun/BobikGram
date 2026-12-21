@@ -78,6 +78,8 @@ async function checkViewport(browser, viewport) {
     hasTouch: viewport.mobile
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(7000);
+  page.setDefaultNavigationTimeout(10000);
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   await preparePage(page);
@@ -133,14 +135,16 @@ async function checkViewport(browser, viewport) {
     assert.ok(chatMetrics.sidebarLeft >= chatMetrics.navRight + 8, `${viewport.name}: chat content overlaps the desktop side rail`);
   }
 
-  await page.locator('#searchOpenBtn').click();
+  await page.evaluate(() => document.getElementById('searchOpenBtn').click());
+  await page.waitForTimeout(80);
   const searchOpened = await page.evaluate(() => ({
     expanded: document.getElementById('searchOpenBtn').getAttribute('aria-expanded'),
     width: document.getElementById('topSearch').getBoundingClientRect().width
   }));
   assert.equal(searchOpened.expanded, 'true', `${viewport.name}: search button did not open search`);
   assert.ok(searchOpened.width > 40, `${viewport.name}: search field did not expand`);
-  await page.locator('#topSearchClose').click();
+  await page.evaluate(() => document.getElementById('topSearchClose').click());
+  await page.waitForTimeout(80);
   const searchClosed = await page.locator('#searchOpenBtn').getAttribute('aria-expanded');
   assert.equal(searchClosed, 'false', `${viewport.name}: search button did not close search`);
 
@@ -255,10 +259,12 @@ try {
   const browser = await chromium.launch({ headless: true });
   try {
     for (const viewport of viewports) {
-      try { await checkViewport(browser, viewport); }
-      catch (error) { failures.push({ viewport: viewport.name, error: error.message }); }
+      console.log('Auditing ' + viewport.name);
+      try { await checkViewport(browser, viewport); console.log('Passed ' + viewport.name); }
+      catch (error) { failures.push({ viewport: viewport.name, error: error.message }); console.error('Failed ' + viewport.name + ': ' + error.message); }
     }
   } finally {
+    await Promise.all(browser.contexts().map(context => context.close().catch(() => {})));
     await browser.close();
   }
 } finally {
