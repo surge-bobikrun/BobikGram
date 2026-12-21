@@ -305,3 +305,32 @@ test('active or recently opened direct chats survive membership-list refreshes',
   assert.match(block, /if\(current\?\.id&&!conversations\.some\(row=>String\(row\.id\)===String\(current\.id\)\)\)conversations\.unshift\(current\)/);
   assert.match(app, /if\(!c&&String\(current\?\.id\)===key\)\{c=current;conversations\.unshift\(c\)\}/);
 });
+
+test('direct chat list receives realtime messages even when that conversation is not open', () => {
+  const start = app.indexOf('function subscribeConversationList(){');
+  const end = app.indexOf('\nfunction subscribeChat', start);
+  const block = app.slice(start, end);
+  assert.match(block, /table:'messages'/);
+  assert.match(block, /if\(String\(current\?\.id\)===key\)return/);
+  assert.match(block, /setConversationLast\(key,payload\.new\)/);
+  assert.match(block, /else void loadConversations\(\)/);
+  assert.match(app, /subscribeConversationList\(\);startPresence\(\)/);
+  assert.match(app, /stopConversationListSubscription\(\);stopPresence\(\)/);
+});
+
+test('counterpart profile lookup refreshes server data and only uses the People cache as fallback', () => {
+  const start = app.indexOf('async function fetchPublicPerson(userId){');
+  const end = app.indexOf('\nfunction renderLists', start);
+  const block = app.slice(start, end);
+  assert.match(block, /from\('public_profiles'\)\.select\('id,username,name,bio,avatar_url,badge,channel,show_online,last_seen'\)/);
+  assert.match(block, /if\(error\)\{if\(cached\)return cached;throw error\}/);
+  assert.match(block, /if\(!data\)\{if\(cached\)return cached;throw new Error/);
+});
+
+test('direct chat startup does not swallow a failed membership refresh state', () => {
+  const start = app.indexOf('async function startChat(id)');
+  const end = app.indexOf('\nasync function openChat', start);
+  const block = app.slice(start, end);
+  assert.match(block, /await loadConversations\(\)/);
+  assert.doesNotMatch(block, /conversationLoadError=null/);
+});
