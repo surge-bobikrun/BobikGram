@@ -233,3 +233,11 @@ test('desktop navigation remains a vertical side rail without covering the full-
   assert.match(correction, /margin-left:\s*90px\s*!important/);
   assert.match(correction, /width:\s*calc\(100% - 90px\)\s*!important/);
 });
+
+test('empty optional image URLs never resolve to the application root', () => {
+  const start = app.indexOf('function httpUrl(value)');
+  const end = app.indexOf('\\n', start);
+  const helper = app.slice(start, end < 0 ? start + 400 : end);
+  assert.match(helper, /String\\(value\\?\\?''\\)\\.trim\\(\\)/);
+  assert.match(helper, /if\\(!raw\\)return ''/);
+});
