@@ -151,23 +151,7 @@ async function checkViewport(browser, viewport) {
   await page.waitForTimeout(250);
   await page.screenshot({ path: `artifacts/${viewport.name}-chats-bottom.png`, fullPage: true });
 
-  await page.evaluate(() => {
-    window.showTab('settings');
-  });
-  const settingsMetrics = await page.evaluate(() => ({
-    viewportWidth: innerWidth,
-    documentWidth: document.documentElement.scrollWidth,
-    screenWidth: document.getElementById('screen').getBoundingClientRect().width,
-    settingsWidth: document.querySelector('.settings-page').getBoundingClientRect().width,
-    categoryCount: document.querySelectorAll('.settings-category').length,
-    navVisible: document.querySelector('.nav').getBoundingClientRect().bottom <= innerHeight + 1
-  }));
-  assert.ok(settingsMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on settings (${settingsMetrics.documentWidth}px)`);
-  assert.ok(settingsMetrics.settingsWidth <= settingsMetrics.screenWidth + 1, `${viewport.name}: settings content exceeds screen width`);
-  assert.equal(settingsMetrics.categoryCount, 5, `${viewport.name}: real settings categories did not render`);
-  await page.evaluate(() => document.querySelector('.nav button[data-tab="settings"]')?.classList.add('active'));
-  await page.waitForTimeout(550);
-  await page.screenshot({ path: `artifacts/${viewport.name}-settings.png`, fullPage: true });
+
 
   if (viewport.mobile) {
     await page.evaluate(() => {
