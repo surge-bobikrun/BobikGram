@@ -14,12 +14,12 @@ const secureCommunityMetricsMigration = fs.readFileSync(path.join(root, 'databas
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
-    html.indexOf('styles.css?v=20261220-stage4'),
-    html.indexOf('design-tokens.css?v=20261220-stage4'),
-    html.indexOf('design-system.js?v=20261220-stage4'),
-    html.indexOf('app.js?v=20261220-stage4')
+    html.indexOf('./styles.css?v='),
+    html.indexOf('./design-tokens.css?v='),
+    html.indexOf('./design-system.js?v='),
+    html.indexOf('./app.js?v=')
   ];
-  assert.ok(positions.every(position => position >= 0));
+  assert.ok(positions.every(position => position >= 0), 'all application assets have cache-busting versions');
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
 });
 
@@ -64,7 +64,7 @@ test('theme styles override the legacy fixed light colors and keep wallpaper lay
   assert.ok(tokens.includes('-webkit-tap-highlight-color:transparent'));
   assert.ok(tokens.includes('--wallpaper-image'), 'appearance token registry feeds wallpaper layers');
   assert.ok(tokens.includes('html body .app:not(.conversation-mode)>.layout{position:absolute!important;inset:0!important'), 'mobile chat list extends behind the floating header');
-  assert.ok(tokens.includes('body .chat-create-link{'));
+  assert.doesNotMatch(tokens, /chat-create-link/, 'removed chat-create action has no leftover styles');
 });
 
 test('hidden chat list does not get rebuilt for every message event', () => {
@@ -141,11 +141,31 @@ test('profile descriptions wrap, link safely, and username cards copy in old emb
   assert.match(styles, /\.profile-username-card/);
 });
 
-test('new chat action stays in the chat header without a floating plus button', () => {
-  assert.match(html, /class="chat-create-link" id="newChat"[^>]*aria-label="Новое сообщение"/);
-  assert.doesNotMatch(html, /new-chat-fab/);
-  assert.doesNotMatch(tokens, /new-chat-fab/);
-  assert.match(app, /\$\('newChat'\)\.onclick=openNewChatPicker/);
+test('the chat header shows the count without an unused create-chat action', () => {
+  assert.match(html, /class="chat-section"><strong class="chat-section-title">Чаты<\/strong><span class="small muted" id="chatCount"><\/span><\/div>/);
+  assert.doesNotMatch(html, /id="newChat"/);
+  assert.doesNotMatch(app, /\$\('newChat'\)/);
+  assert.doesNotMatch(tokens, /chat-create-link/);
+});
+
+test('chat list and people suggestions share one mobile scroll surface', () => {
+  const start = app.indexOf('function renderLists(){');
+  const end = app.indexOf('\nlet previousChatListScroll', start);
+  const listRenderer = app.slice(start, end);
+  assert.match(listRenderer, /showPeople=!searching/);
+  assert.doesNotMatch(listRenderer, /showPeople=!searching&&/);
+  const mobileRules = tokens.slice(tokens.lastIndexOf('/* Mobile refinements: chats and people share the sidebar scroll surface. */'));
+  assert.match(mobileRules, /sidebar>#chatList,[\s\S]*sidebar>#suggestions/);
+  assert.match(mobileRules, /max-height:none!important/);
+  assert.match(mobileRules, /overflow:visible!important/);
+  assert.match(mobileRules, /padding-bottom:10px!important/);
+});
+
+test('settings and community pages use one intentional horizontal gutter on mobile', () => {
+  assert.match(tokens, /#screen:has\(\.settings-page\)[\s\S]*?padding-left:0!important;[\s\S]*?padding-right:0!important/);
+  assert.match(tokens, /#screen:has\(>\.community-page\)/);
+  assert.match(styles, /body #screen \.settings-page\{padding:16px 16px 24px\}/);
+  assert.match(styles, /body #screen:not\(\.community-screen\)>\.community-page/);
 });
 
 test('responsive mode is CSS-only and limited to wide pointer desktops', () => {
