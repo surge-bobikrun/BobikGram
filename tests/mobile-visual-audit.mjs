@@ -44,12 +44,25 @@ async function preparePage(page) {
   await page.route('https://fonts.gstatic.com/**', route => route.abort());
   await page.route('https://*.supabase.co/**', route => route.abort());
   await page.addInitScript(() => {
+    window.__mockRealtimeChannels = [];
     window.supabase = {
       createClient: () => ({
         auth: {
           onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
           getSession: async () => ({ data: { session: null }, error: null })
-        }
+        },
+        channel: name => {
+          const handlers = [];
+          const channel = {
+            on: (event, filter, callback) => { if (event === 'postgres_changes') handlers.push(callback); return channel; },
+            subscribe: callback => { callback?.('SUBSCRIBED'); return channel; },
+            track: async () => {},
+            presenceState: () => ({})
+          };
+          window.__mockRealtimeChannels.push({ name, handlers, channel });
+          return channel;
+        },
+        removeChannel: async () => ({ status: 'ok' })
       })
     };
   });
@@ -311,6 +324,35 @@ async function checkViewport(browser, viewport) {
   assert.equal(messengerMetrics.scalarRpcId, '123e4567-e89b-42d3-a456-426614174000');
   assert.equal(messengerMetrics.objectRpcId, '123e4567-e89b-42d3-a456-426614174000');
   assert.ok(messengerMetrics.nameVisible && messengerMetrics.usernameVisible && messengerMetrics.bioVisible && messengerMetrics.badgeVisible, `${viewport.name}: direct profile is missing counterpart identity fields`);
+
+  const inboxRealtimeMetrics = await page.evaluate(() => {
+    const previous = { user, current, conversations, activeTab };
+    user = { id: 'audit-inbox-user' };
+    current = null;
+    activeTab = 'communities';
+    const chat = { id: 'audit-conversation', person: { id: 'other', name: 'Мария', username: 'maria_test', avatar_url: null }, last: null };
+    conversations = [chat];
+    subscribeConversationList();
+    const subscription = window.__mockRealtimeChannels.at(-1);
+    const incoming = {
+      id: 'audit-message', conversation_id: 'audit-conversation', sender: 'other',
+      body: 'Входящее сообщение обновило список', kind: 'text', created_at: new Date().toISOString()
+    };
+    subscription?.handlers[0]?.({ eventType: 'INSERT', new: incoming });
+    const result = {
+      subscribed: !!subscription?.name?.startsWith('direct-conversation-list-'),
+      previewUpdated: chat.last?.body === incoming.body,
+      timestampUpdated: chat.last_message_at === incoming.created_at
+    };
+    stopConversationListSubscription();
+    user = previous.user;
+    current = previous.current;
+    conversations = previous.conversations;
+    activeTab = previous.activeTab;
+    return result;
+  });
+  assert.ok(inboxRealtimeMetrics.subscribed, `${viewport.name}: direct inbox did not subscribe to message changes`);
+  assert.ok(inboxRealtimeMetrics.previewUpdated && inboxRealtimeMetrics.timestampUpdated, `${viewport.name}: incoming message did not update its chat-list preview`);
 
   assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
   results.push({ viewport: viewport.name, chatMetrics, settingsMetrics, communityMetrics });
