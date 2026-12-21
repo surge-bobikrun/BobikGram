@@ -334,3 +334,10 @@ test('direct chat startup does not swallow a failed membership refresh state', (
   assert.match(block, /await loadConversations\(\)/);
   assert.doesNotMatch(block, /conversationLoadError=null/);
 });
+
+test('the local direct-message preview cache is declared before load and realtime handlers use it', () => {
+  assert.match(app, /conversationLocalLast=new Map\(\)/);
+  assert.match(app, /conversationLocalLast\.get\(key\)/);
+  assert.match(app, /conversationLocalLast\.set\(key,/);
+  assert.match(app, /conversationLocalLast\.clear\(\)/);
+});
