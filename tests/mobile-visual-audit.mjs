@@ -147,6 +147,13 @@ async function checkViewport(browser, viewport) {
   await page.waitForTimeout(80);
   const searchClosed = await page.locator('#searchOpenBtn').getAttribute('aria-expanded');
   assert.equal(searchClosed, 'false', `${viewport.name}: search button did not close search`);
+  await page.evaluate(({ chatRows, peopleRows }) => {
+    document.getElementById('chatList').innerHTML = chatRows;
+    document.getElementById('suggestions').innerHTML = peopleRows;
+    document.getElementById('peopleSection').classList.remove('hidden');
+    document.getElementById('suggestions').classList.remove('hidden');
+    document.getElementById('chatCount').textContent = '18';
+  }, { chatRows, peopleRows });
 
   await page.evaluate(() => { document.querySelector('.sidebar').scrollTop = 0; });
   await page.waitForTimeout(450);
@@ -218,6 +225,27 @@ async function checkViewport(browser, viewport) {
   assert.ok(profileMetrics.avatarFallback && profileMetrics.avatarImageCount === 0 && profileMetrics.emptyAvatarUrl === '', `${viewport.name}: empty profile avatar does not use the built-in fallback`);
   await page.waitForTimeout(250);
   await page.screenshot({ path: `artifacts/${viewport.name}-profile.png`, fullPage: true });
+  if (viewport.mobile) {
+    await page.evaluate(() => {
+      const screen = document.getElementById('screen');
+      screen.scrollTop = screen.scrollHeight;
+    });
+    const profileBottomMetrics = await page.evaluate(() => {
+      const screen = document.getElementById('screen');
+      const section = document.querySelector('.owned-section');
+      const nav = document.querySelector('.nav').getBoundingClientRect();
+      const sectionRect = section.getBoundingClientRect();
+      return {
+        scrollTop: screen.scrollTop,
+        maxScrollTop: screen.scrollHeight - screen.clientHeight,
+        sectionBottom: sectionRect.bottom,
+        navTop: nav.top
+      };
+    });
+    assert.ok(profileBottomMetrics.scrollTop >= profileBottomMetrics.maxScrollTop - 1, `${viewport.name}: profile page cannot reach its bottom`);
+    assert.ok(profileBottomMetrics.sectionBottom <= profileBottomMetrics.navTop + 1, `${viewport.name}: profile content is hidden behind bottom navigation`);
+    await page.screenshot({ path: `artifacts/${viewport.name}-profile-bottom.png`, fullPage: true });
+  }
 
   await page.evaluate(() => window.showTab('settings'));
   const settingsMetrics = await page.evaluate(() => ({
