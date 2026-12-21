@@ -282,6 +282,36 @@ async function checkViewport(browser, viewport) {
   await page.waitForTimeout(450);
   await page.screenshot({ path: `artifacts/${viewport.name}-communities.png`, fullPage: true });
 
+  const messengerMetrics = await page.evaluate(() => {
+    const currentBefore = current;
+    const id = '123e4567-e89b-42d3-a456-426614174000';
+    current = { id: 'audit-direct-chat', person: {
+      id, name: 'Мария Петрова', username: 'maria_test', bio: 'Проверочное описание собеседника',
+      avatar_url: null, badge: 'Проверенный профиль', channel: null
+    }};
+    openDirectProfile();
+    const card = document.querySelector('.direct-info-card');
+    const result = {
+      atPrefixMatches: matchesPersonSearch({ name: 'Мария Петрова', username: 'maria_test' }, '@MARIA_TEST'),
+      underscoreMatches: matchesPersonSearch({ name: 'Мария Петрова', username: 'maria_test' }, 'maria_test'),
+      escapedHandle: escapeIlikePattern('maria_test%'),
+      scalarRpcId: normalizeDirectConversationId(id),
+      objectRpcId: normalizeDirectConversationId({ conversation_id: id }),
+      nameVisible: !!card?.querySelector('.direct-info-hero h2')?.textContent.includes('Мария Петрова'),
+      usernameVisible: !!card?.querySelector('.profile-username-card')?.textContent.includes('@maria_test'),
+      bioVisible: !!card?.textContent.includes('Проверочное описание собеседника'),
+      badgeVisible: !!card?.textContent.includes('Проверенный профиль')
+    };
+    current = currentBefore;
+    return result;
+  });
+  assert.ok(messengerMetrics.atPrefixMatches, `${viewport.name}: username search with @ prefix failed`);
+  assert.ok(messengerMetrics.underscoreMatches, `${viewport.name}: username search lost underscores`);
+  assert.equal(messengerMetrics.escapedHandle, 'maria\\_test\\%');
+  assert.equal(messengerMetrics.scalarRpcId, '123e4567-e89b-42d3-a456-426614174000');
+  assert.equal(messengerMetrics.objectRpcId, '123e4567-e89b-42d3-a456-426614174000');
+  assert.ok(messengerMetrics.nameVisible && messengerMetrics.usernameVisible && messengerMetrics.bioVisible && messengerMetrics.badgeVisible, `${viewport.name}: direct profile is missing counterpart identity fields`);
+
   assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
   results.push({ viewport: viewport.name, chatMetrics, settingsMetrics, communityMetrics });
   await context.close();
