@@ -114,34 +114,19 @@ async function checkViewport(browser, viewport) {
   await page.screenshot({ path: `artifacts/${viewport.name}-chats-bottom.png`, fullPage: true });
 
   await page.evaluate(() => {
-    document.getElementById('layout').classList.add('hidden');
-    const screen = document.getElementById('screen');
-    screen.classList.remove('hidden', 'community-screen');
-    screen.innerHTML = `
-      <section class="settings-page">
-        <header class="settings-page-heading"><h2>Настройки</h2><p class="muted">Настрой BobikGram под себя</p></header>
-        <div class="settings-categories">
-          <section class="settings-category"><h3>Внешний вид</h3><div class="settings-choice-grid">
-            <button class="settings-choice">Тёмная тема</button><button class="settings-choice">Светлая тема</button>
-          </div></section>
-          <section class="settings-group"><h3>Уведомления</h3>
-            <div class="settings-row"><span class="settings-row-icon">🔔</span><span class="settings-row-copy">Звуки сообщений и уведомления</span><span class="settings-row-value">Включено</span></div>
-            <div class="settings-row"><span class="settings-row-icon">👁</span><span class="settings-row-copy">Предпросмотр сообщений на экране</span><span class="settings-row-value">Включено</span></div>
-          </section>
-        </div>
-      </section>`;
+    window.showTab('settings');
   });
   const settingsMetrics = await page.evaluate(() => ({
     viewportWidth: innerWidth,
     documentWidth: document.documentElement.scrollWidth,
     screenWidth: document.getElementById('screen').getBoundingClientRect().width,
     settingsWidth: document.querySelector('.settings-page').getBoundingClientRect().width,
-    choiceCount: document.querySelectorAll('.settings-choice').length,
+    categoryCount: document.querySelectorAll('.settings-category').length,
     navVisible: document.querySelector('.nav').getBoundingClientRect().bottom <= innerHeight + 1
   }));
   assert.ok(settingsMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on settings (${settingsMetrics.documentWidth}px)`);
   assert.ok(settingsMetrics.settingsWidth <= settingsMetrics.screenWidth + 1, `${viewport.name}: settings content exceeds screen width`);
-  assert.equal(settingsMetrics.choiceCount, 2);
+  assert.equal(settingsMetrics.categoryCount, 5, `${viewport.name}: real settings categories did not render`);
   await page.evaluate(() => document.querySelector('.nav button[data-tab="settings"]')?.classList.add('active'));
   await page.waitForTimeout(550);
   await page.screenshot({ path: `artifacts/${viewport.name}-settings.png`, fullPage: true });
