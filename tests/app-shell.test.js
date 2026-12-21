@@ -377,12 +377,12 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261221-stage21/);
+  assert.match(html, /app\.js\?v=20261221-stage22/);
 });
 
 
 test('панель отладки подключается после app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('app.js?v=20261221-stage21') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
+  assert.ok(html.indexOf('app.js?v=20261221-stage22') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
   assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
 });
 
@@ -392,4 +392,23 @@ test('обновление профиля требует подтверждён�
   assert.match(app, /from\('profiles'\)\.update\(patch\)\.eq\('id',user\.id\)/);
   assert.match(fs.readFileSync(path.join(root, 'profile-save-guard.js'), 'utf8'), /filtered\.select\('id'\)/);
   assert.match(fs.readFileSync(path.join(root, 'profile-save-guard.js'), 'utf8'), /BG_ZERO_ROWS/);
+});
+
+
+test('отметка прочтения личного чата выполняется защищённой RPC-функцией', () => {
+  const start = app.indexOf('function markCurrentConversationRead(chatId)');
+  const end = app.indexOf('\\nasync function loadOlderMessages', start);
+  const block = app.slice(start, end);
+  assert.ok(block.includes("sb.rpc('mark_conversation_read',{p_conversation_id:chatId})"));
+  assert.equal(block.includes("sb.from('messages').update"), false);
+  assert.equal(block.includes("sb.from('conversation_members').update"), false);
+  assert.ok(block.includes("recordSupabaseError('Отметить чат прочитанным'"));
+});
+
+test('клиент не создаёт участников и личные чаты прямыми INSERT', () => {
+  assert.equal(app.includes("from('conversation_members').insert"), false);
+  assert.equal(app.includes("from('conversation_members').upsert"), false);
+  assert.equal(app.includes("from('conversations').insert"), false);
+  assert.equal(app.includes("from('conversations').upsert"), false);
+  assert.ok(app.includes("rpc('start_direct_chat',{p_other_user:targetId})"));
 });
