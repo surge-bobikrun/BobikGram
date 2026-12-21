@@ -226,7 +226,7 @@ test('desktop navigation remains a vertical side rail without covering the full-
   const marker = '/* Desktop correction: keep the navigation as a side rail, not a mobile bottom bar. */';
   const correction = styles.slice(styles.lastIndexOf(marker));
   assert.ok(correction.length > 0, 'desktop navigation correction is appended after mobile defaults');
-  assert.match(correction, /@media \(min-width: 1024px\)/);
+  assert.match(correction, /@media \(min-width: 1024px\) and \(hover: hover\) and \(pointer: fine\)/);
   assert.match(correction, /flex-direction:\s*column\s*!important/);
   assert.match(correction, /left:\s*14px\s*!important/);
   assert.match(correction, /top:\s*50%\s*!important/);
