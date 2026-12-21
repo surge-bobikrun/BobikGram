@@ -16,6 +16,7 @@ const communityPermissionsMigration = fs.readFileSync(path.join(root, 'supabase'
 const globalUsernameMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221150000_global_username_registry.sql'), 'utf8');
 const tablePrivilegesMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221160000_revoke_unneeded_table_privileges.sql'), 'utf8');
 const communityReadMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221170000_sync_community_read_state.sql'), 'utf8');
+const communityReactionMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221180000_enforce_community_reaction_settings.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
@@ -382,12 +383,12 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261221-stage24/);
+  assert.match(html, /app\.js\?v=20261221-stage25/);
 });
 
 
 test('панель отладки подключается после app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('app.js?v=20261221-stage24') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
+  assert.ok(html.indexOf('app.js?v=20261221-stage25') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
   assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
 });
 
@@ -479,4 +480,16 @@ test('прочтение сообществ сохраняется на серв
   assert.ok(communityReadMigration.includes('ADD COLUMN IF NOT EXISTS last_read_at'));
   assert.ok(communityReadMigration.includes('public.mark_community_read'));
   assert.ok(communityReadMigration.includes('ALTER PUBLICATION supabase_realtime ADD TABLE public.community_members'));
+});
+
+
+test('реакции сообщества ограничены настройками и одинаково проверяются сервером', () => {
+  assert.ok(app.includes('function communityAllowedReactions(community)'));
+  assert.ok(app.includes('data-community-reaction'));
+  assert.ok(app.includes("rpc('toggle_community_comment_reaction'"));
+  assert.ok(communityReactionMigration.includes('v_reactions_enabled'));
+  assert.ok(communityReactionMigration.includes('v_allowed_reactions'));
+  assert.ok(communityReactionMigration.includes('Эта реакция отключена в сообществе'));
+  const directMenu = app.slice(app.indexOf('function openMessageActionBubble'), app.indexOf('function ', app.indexOf('function openMessageActionBubble') + 10));
+  assert.ok(directMenu.includes('QUICK_REACTIONS.map'));
 });
