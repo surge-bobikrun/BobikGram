@@ -223,6 +223,13 @@ test('search uses one animated logo control and a single expandable search field
   assert.match(styles, /\.app>\.top\.searching \.top-search\{flex:1 1 auto/);
 });
 
+test('people search is available from a dedicated magnifier in the top-right header', () => {
+  assert.match(html, /id="peopleSearchOpen"/);
+  assert.match(html, /aria-label="Найти людей"/);
+  assert.doesNotMatch(html, /id="discoverPeople"/);
+  assert.match(app, /\$\('peopleSearchOpen'\)\.onclick=\(\)=>showDiscover\(\)/);
+});
+
 test('shared SVG icons use one rounded stroke style and the pin has a recognizable shape', () => {
   assert.match(app, /function icon\(name,size=20\).*stroke-width="1\.85" stroke-linecap="round" stroke-linejoin="round"/);
   assert.match(app, /pin:'<path d="m16 3 5 5-4 1-3 3v5l-2 2-2-6-4-4 2-2h5l3-3Z"/);
@@ -274,6 +281,8 @@ test('starting a direct chat fetches the full public profile and validates the R
   const end = app.indexOf('\nasync function openChat', start);
   const block = app.slice(start, end);
   assert.match(block, /await fetchPublicPerson\(targetId\)/);
+  assert.ok(block.indexOf("rpc('start_direct_chat'") < block.indexOf('await fetchPublicPerson(targetId)'));
+  assert.match(block, /Could not refresh direct chat profile/);
   assert.match(block, /normalizeDirectConversationId\(data\)/);
   assert.match(block, /await loadConversations\(\)/);
   assert.match(block, /await openChat\(chat\)/);
