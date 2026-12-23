@@ -94,7 +94,9 @@ async function checkViewport(browser, viewport) {
   page.setDefaultTimeout(7000);
   page.setDefaultNavigationTimeout(10000);
   const pageErrors = [];
+  const browserConsoleErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') browserConsoleErrors.push(message.text()); });
   await preparePage(page);
 
   const chatMetrics = await page.evaluate(() => {
@@ -154,7 +156,7 @@ async function checkViewport(browser, viewport) {
     expanded: document.getElementById('searchOpenBtn').getAttribute('aria-expanded'),
     width: document.getElementById('topSearch').getBoundingClientRect().width
   }));
-  assert.equal(searchOpened.expanded, 'true', `${viewport.name}: search button did not open search`);
+  assert.equal(searchOpened.expanded, 'true', `${viewport.name}: search button did not open search (top=${await page.locator('#appTop').getAttribute('class')}; onclick=${await page.locator('#searchOpenBtn').evaluate(el => typeof el.onclick)}; pageErrors=${pageErrors.join(' | ')}; consoleErrors=${browserConsoleErrors.slice(-5).join(' | ')})`);
   assert.ok(searchOpened.width > 40, `${viewport.name}: search field did not expand`);
   await page.evaluate(() => document.getElementById('topSearchClose').click());
   await page.waitForTimeout(80);
