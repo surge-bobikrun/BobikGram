@@ -640,6 +640,17 @@ test('large JPEG uploads are resized/compressed before direct and community stor
   assert.ok(app.includes("return file;"));
 });
 
+test('community polls render the creator name and avatar and keep their original poll wrapper when results refresh', () => {
+  const start = app.indexOf('function communityPollHtml(p,results){');
+  const end = app.indexOf('\\nasync function refreshCommunityPoll', start);
+  const block = app.slice(start, end);
+  assert.ok(block.includes('authorProfile?.name||communityMemberName(p.created_by)'));
+  assert.ok(block.includes('community-poll-author-avatar'));
+  assert.ok(block.includes("mine?'mine':''"));
+  assert.ok(block.includes('data-community-poll='));
+  assert.ok(block.includes("host.outerHTML=communityPollHtml(p,data||[])"));
+});
+
 test('community poll results refresh through safe poll-row Realtime signals without exposing vote identities', () => {
   assert.ok(communityPollRealtimeMigration.includes('ADD COLUMN IF NOT EXISTS results_updated_at'));
   assert.ok(communityPollRealtimeMigration.includes('UPDATE public.community_polls'));
