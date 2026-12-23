@@ -216,6 +216,13 @@ test('profile and community forms are full-screen routes instead of modals', () 
   assert.match(styles, /\.full-page-content\{flex:1;min-height:0;overflow:auto/);
 });
 
+test('chat and community information back transitions use 250ms and respect reduced motion', () => {
+  assert.ok(app.includes("duration:250,easing:'cubic-bezier(.2,.8,.25,1)'"));
+  assert.ok(app.includes("duration:250,easing:'cubic-bezier(.22,.8,.24,1)'"));
+  assert.ok(app.includes("matchMedia('(prefers-reduced-motion: reduce)').matches"));
+  assert.ok(app.includes("page.animate([{transform:'translateX(0)',opacity:1},{transform:'translateX(24px)',opacity:0}]"));
+});
+
 test('full-page back transition is 250ms and respects reduced motion', () => {
   assert.ok(app.includes("matchMedia('(prefers-reduced-motion: reduce)').matches"));
   assert.ok(app.includes('setTimeout(remove,320)'));
