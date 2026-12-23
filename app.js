@@ -1522,7 +1522,7 @@ async function compressJpegForUpload(file){
   context.drawImage(bitmap,0,0,canvas.width,canvas.height);
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.82));
   if(!blob||blob.size>=file.size*.97)return file;
-  const name=String(file.name||'photo.jpg').replace(/\\.[^.]+$/,'')+'.jpg';
+  const name=String(file.name||'photo.jpg').replace(/\.[^.]+$/,'')+'.jpg';
   return new File([blob],name,{type:'image/jpeg',lastModified:file.lastModified||Date.now()});
  }catch(error){
   console.warn('JPEG compression skipped; original will be uploaded:',error?.message||error);
