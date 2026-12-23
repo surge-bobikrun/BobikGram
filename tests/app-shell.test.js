@@ -216,6 +216,13 @@ test('profile and community forms are full-screen routes instead of modals', () 
   assert.match(styles, /\.full-page-content\{flex:1;min-height:0;overflow:auto/);
 });
 
+test('full-page back transition is 250ms and respects reduced motion', () => {
+  assert.ok(app.includes("matchMedia('(prefers-reduced-motion: reduce)').matches"));
+  assert.ok(app.includes('setTimeout(remove,320)'));
+  assert.ok(styles.includes('transition:transform .25s cubic-bezier(.22,.8,.24,1)'));
+  assert.ok(styles.includes('transition:opacity .25s cubic-bezier(.2,.8,.2,1),transform .25s cubic-bezier(.2,.8,.2,1)'));
+});
+
 test('full-page routes survive reload and browser back while guarding unsaved forms', () => {
   assert.match(app, /url\.searchParams\.set\('bgPage',route\)/);
   assert.match(app, /window\.addEventListener\('popstate'/);
