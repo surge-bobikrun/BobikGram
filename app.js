@@ -421,7 +421,7 @@ async function startChat(id){
   renderLists();stage='открытие чата';await openChat(chat);
  }catch(error){console.error('Could not start direct chat at '+stage+':',error);toast(friendlyUserError(error,'открыть чат'))}
 }
-async function openChat(c){directMessageLoadSeq++;unreadBoundaryId=null;selectedMessageIds.clear();if(current&&String(current.id)!==String(c.id))messageCacheAt.set(String(current.id),0);if(channel){void sb.removeChannel(channel);channel=null}current=c;const cached=messageCache.get(String(c.id));messages=cached?cached.slice():[];hasMoreMessages=messages.length>=50;unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(c.last_read_at||0))?.id||null;$('welcome').classList.add('hidden');$('chatScreen').classList.remove('hidden');$('layout').classList.add('inchat');$('chatTitle').textContent=c.person.name;$('chatStatus').textContent=presenceBaseText(c.person);setAvatar($('chatAvatar'),c.person.avatar_url,c.person.name);renderMessages();if(!cached?.length)$('messages').innerHTML='<div class="chat-loading"><span></span><b>Загружаем сообщения…</b></div>';subscribeChat(c.id);void loadSharedMessagePin(String(c.id)).then(()=>{if(String(current?.id)===String(c.id))renderPinnedMessage('pinnedBar',String(c.id),messages)});renderLists();return loadMessages();}
+async function openChat(c){directMessageLoadSeq++;unreadBoundaryId=null;selectedMessageIds.clear();if(current&&String(current.id)!==String(c.id))messageCacheAt.set(String(current.id),0);if(channel){void sb.removeChannel(channel);channel=null}current=c;const cached=messageCache.get(String(c.id));messages=cached?cached.slice():[];hasMoreMessages=messages.length>=50;unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(c.last_read_at||0))?.id||null;$('welcome').classList.add('hidden');$('chatScreen').classList.remove('hidden');$('layout').classList.add('inchat');$('chatTitle').textContent=c.person.name;$('chatStatus').textContent=presenceBaseText(c.person);setAvatar($('chatAvatar'),c.person.avatar_url,c.person.name);renderMessages();if(!cached?.length)$('messages').innerHTML='<div class="chat-loading"><span></span><b>Загружаем сообщения…</b></div>';subscribeChat(c.id);renderLists();await loadSharedMessagePin(String(c.id));if(String(current?.id)!==String(c.id))return;renderPinnedMessage('pinnedBar',String(c.id),messages);return loadMessages();}
 async function loadMessages(){
  const chatId=current?.id;if(!chatId)return;
  const lastReadAt=current.last_read_at||null;
@@ -1174,11 +1174,11 @@ async function loadSharedMessagePin(key){
  const legacyId=settings.pinnedMessages?.[String(key)];
  if(legacyId){
   const migrated=await setPinnedMessage(String(key),legacyId);
-  if(migrated){const legacy={...(settings.pinnedMessages||{})};delete legacy[String(key)];settings.pinnedMessages=legacy;void saveSettings();return sharedMessagePins.get(String(key))||null}
+  if(migrated)return sharedMessagePins.get(String(key))||null
  }
  return null;
 }
-async function renderPinnedMessage(containerId,key,rows){
+function renderPinnedMessage(containerId,key,rows){
  const bar=$(containerId);if(!bar)return;
  const pinnedId=sharedMessagePins.get(String(key))?.message_id??settings.pinnedMessages?.[key];
  const item=(rows||[]).find(m=>String(m.id)===String(pinnedId));
@@ -1222,8 +1222,9 @@ async function setPinnedMessage(key,id){
   }
  }catch(error){recordSupabaseError('Сохранить закреплённое сообщение',error);toast(friendlyUserError(error,'закрепить сообщение'));return false}
  if(result?.error){recordSupabaseError('Сохранить закреплённое сообщение',result.error);toast(friendlyUserError(result.error,'закрепить сообщение'));return false}
- const legacy={...(settings.pinnedMessages||{})};delete legacy[pinKey];settings.pinnedMessages=legacy;
+ const legacy={...(settings.pinnedMessages||{})},hadLegacy=Object.prototype.hasOwnProperty.call(legacy,pinKey);delete legacy[pinKey];settings.pinnedMessages=legacy;
  if(id===null||id===undefined||!result?.data)sharedMessagePins.delete(pinKey);else sharedMessagePins.set(pinKey,result.data);
+ if(hadLegacy&&!await saveSettings())console.warn('Legacy personal pin setting could not be cleared after shared pin migration:',pinKey);
  return true;
 }
 function renderDirectPoll(m){
