@@ -343,7 +343,7 @@ async function loadConversations(){
   catch(error){profileError=error}
  }
  if(seq!==conversationLoadSeq)return;
-  if(profileError){setConversationLoadError(profileError);return}
+ if(profileError)console.warn('Chat profile details unavailable:',profileError?.message||profileError);
  try{profiles=await signProfileRows(profiles)}catch(error){console.warn('Chat avatar signing failed:',error?.message||error)}
  if(seq!==conversationLoadSeq)return;
  const latestById=new Map((latest||[]).map(row=>[String(row.conversation_id),row]));
@@ -409,19 +409,46 @@ async function startChat(id){
   stage='создание личного чата';
   const {data,error}=await sb.rpc('start_direct_chat',{p_other_user:targetId});if(error)throw error;
   const conversationId=normalizeDirectConversationId(data);if(!conversationId)throw new Error('Сервер не вернул идентификатор личного чата. Чат не был открыт.');
-  stage='загрузка профиля собеседника';
   let person=people.find(row=>String(row.id)===targetId)||null;
-  try{const fetched=await fetchPublicPerson(targetId);if(fetched)person={...(person||{}),...fetched}}
-  catch(profileError){console.warn('Could not refresh direct chat profile; opening without blocking on profile:',profileError)}
-  stage='обновление списка чатов';
-  await loadConversations();
   let chat=conversations.find(row=>String(row.id)===conversationId);
   if(chat)chat.person={...(chat.person||{}),...(person||{}),id:targetId};
   else{chat={id:conversationId,person:{id:targetId,name:person?.name||'Собеседник',username:person?.username||'',avatar_url:person?.avatar_url||'builtin:dog',bio:person?.bio||'',badge:person?.badge||'',show_online:person?.show_online,last_seen:person?.last_seen},last:null,last_message_at:null,last_read_at:null};conversations=[chat,...conversations.filter(row=>String(row.id)!==conversationId)];}
-  renderLists();stage='открытие чата';await openChat(chat);
+  renderLists();stage='открытие чата';const opening=openChat(chat);
+  void fetchPublicPerson(targetId).then(fetched=>{
+   if(!fetched)return;
+   chat.person={...(chat.person||{}),...fetched,id:targetId};
+   if(String(current?.id)===conversationId){
+    $('chatTitle').textContent=chat.person.name||'Собеседник';
+    setAvatar($('chatAvatar'),chat.person.avatar_url,chat.person.name);
+   }
+   renderLists();
+  }).catch(error=>console.warn('Chat profile refresh:',error?.message||error));
+  void loadConversations().catch(error=>console.warn('Chat list refresh:',error?.message||error));
+  await opening;
  }catch(error){console.error('Could not start direct chat at '+stage+':',error);toast(friendlyUserError(error,'открыть чат'))}
 }
-async function openChat(c){directMessageLoadSeq++;unreadBoundaryId=null;selectedMessageIds.clear();if(current&&String(current.id)!==String(c.id))messageCacheAt.set(String(current.id),0);if(channel){void sb.removeChannel(channel);channel=null}current=c;const cached=messageCache.get(String(c.id));messages=cached?cached.slice():[];hasMoreMessages=messages.length>=50;unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(c.last_read_at||0))?.id||null;$('welcome').classList.add('hidden');$('chatScreen').classList.remove('hidden');$('layout').classList.add('inchat');$('chatTitle').textContent=c.person.name;$('chatStatus').textContent=presenceBaseText(c.person);setAvatar($('chatAvatar'),c.person.avatar_url,c.person.name);renderMessages();if(!cached?.length)$('messages').innerHTML='<div class="chat-loading"><span></span><b>Загружаем сообщения…</b></div>';subscribeChat(c.id);renderLists();return loadMessages();}
+async function openChat(c){
+ if(!c?.id||!user?.id)return;
+ directMessageLoadSeq++;unreadBoundaryId=null;selectedMessageIds.clear();
+ if(current&&String(current.id)!==String(c.id))messageCacheAt.set(String(current.id),0);
+ if(channel){const previous=channel;channel=null;void Promise.resolve(sb.removeChannel(previous)).catch(()=>{})}
+ current=c;const person=c.person||{name:'Собеседник',avatar_url:'builtin:dog'};
+ const cached=messageCache.get(String(c.id));messages=cached?cached.slice():[];hasMoreMessages=messages.length>=50;
+ unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(c.last_read_at||0))?.id||null;
+ $('welcome').classList.add('hidden');$('chatScreen').classList.remove('hidden');$('layout').classList.add('inchat');
+ $('chatTitle').textContent=person.name||'Собеседник';$('chatStatus').textContent=presenceBaseText(person);setAvatar($('chatAvatar'),person.avatar_url,person.name);
+ if(!c.person)c.person=person;
+ renderMessages();if(!cached?.length)$('messages').innerHTML='<div class="chat-loading"><span></span><b>Загружаем сообщения…</b></div>';
+ // Loading history must work even if the live connection cannot start.
+ const history=loadMessages();
+ try{subscribeChat(c.id)}catch(error){console.warn('Chat live connection unavailable:',error?.message||error)}
+ renderLists();
+ try{await history}catch(error){
+  if(String(current?.id)!==String(c.id))return;
+  console.error('Chat history failed:',error?.message||error);
+  $('messages').innerHTML='<div class="chat-loading chat-loading-error"><b>Не удалось загрузить сообщения</b><button type="button" class="btn" data-chat-retry>Повторить</button></div>';
+ }
+}
 async function loadMessages(){
  const chatId=current?.id;if(!chatId)return;
  const lastReadAt=current.last_read_at||null;
@@ -1757,7 +1784,8 @@ async function openCommunity(id){
     sb.from('communities').select('*').eq('id',id).single(),
     sb.from('community_members').select('user_id,role,muted_until,notifications_muted_until,banned').eq('community_id',id),
     sb.from('messages').select('*').eq('community_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(250),
-    sb.from('community_polls').select('*').eq('community_id',id).order('created_at',{ascending:false})
+    Promise.resolve(sb.from('community_polls').select('*').eq('community_id',id).order('created_at',{ascending:false}))
+      .catch(error=>({data:[],error}))
    ]);
   }catch(error){if(request!==communityOpenSeq)return;const message=friendlyUserError(error,'загрузить сообщество');console.error('Community open failed:',error);toast(message);showCommunityOpenError(id,message);return}
   if(request!==communityOpenSeq)return;
@@ -1765,7 +1793,7 @@ async function openCommunity(id){
  let c=sameCommunity?activeCommunity:communityResult.data;if(!sameCommunity){try{c=await signCommunityAssets(c)}catch(error){console.warn('Community image signing failed:',error?.message||error)}}if(request!==communityOpenSeq)return;activeCommunity=c;
   if(memberResult.error){const message=friendlyUserError(memberResult.error,'загрузить участников');toast(message);showCommunityOpenError(id,message);return}
   if(postResult.error){const message=friendlyUserError(postResult.error,'загрузить сообщения');toast(message);showCommunityOpenError(id,message);return}
-  if(pollResult.error){const message=friendlyUserError(pollResult.error,'загрузить опросы');toast(message);showCommunityOpenError(id,message);return}
+  if(pollResult.error){console.warn('Community polls unavailable:',pollResult.error?.message||pollResult.error);pollResult={data:[],error:null}}
   communityMembers=(memberResult.data||[]).filter(m=>!m.banned);
  const my=communityMembers.find(m=>String(m.user_id)===String(user.id)),joined=!!my&&!my.banned,admin=['owner','admin'].includes(my?.role);
  communityPosts=(postResult.data||[]).reverse();const mediaRefresh=refreshSignedMediaUrls(communityPosts);communityPolls=pollResult.data||[];
@@ -2084,7 +2112,7 @@ openModal=function(html){openModalBaseWithSelects(html);enhanceSelectInputs($('m
 /* Full-screen conversation mode on mobile. */
 const openChatBaseForMode=openChat;
 let chatBackPending=false;
-openChat=async function(c){chatBackPending=false;$('chatScreen').classList.remove('is-leaving');$('app').classList.add('conversation-mode');const pending=openChatBaseForMode(c);applyWallpaperSettings();await pending;applyWallpaperSettings()};
+openChat=async function(c){chatBackPending=false;$('chatScreen').classList.remove('is-leaving');$('app').classList.add('conversation-mode');const pending=openChatBaseForMode(c);try{applyWallpaperSettings()}catch(error){console.warn('Chat wallpaper:',error?.message||error)}await pending;try{applyWallpaperSettings()}catch(error){console.warn('Chat wallpaper:',error?.message||error)}};
 const directBackBase=$('back').onclick;
   $('back').onclick=async function(e){if(chatBackPending)return;chatBackPending=true;const view=$('chatScreen'),animation=view&&!view.classList.contains('hidden')?view.animate?.([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(22px)'}],{duration:145,easing:'cubic-bezier(.2,.8,.25,1)'}):null;if(animation)await animation.finished.catch(()=>{});if(directBackBase)await directBackBase.call(this,e);$('app').classList.remove('conversation-mode');renderLists();applyWallpaperSettings();chatBackPending=false};
 
