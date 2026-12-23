@@ -261,19 +261,26 @@ async function checkViewport(browser, viewport) {
   }
 
   await page.evaluate(() => window.showTab('settings'));
-  const settingsMetrics = await page.evaluate(() => ({
-    viewportWidth: innerWidth,
-    documentWidth: document.documentElement.scrollWidth,
-    screenWidth: document.getElementById('screen').getBoundingClientRect().width,
-    settingsWidth: document.querySelector('.settings-page').getBoundingClientRect().width,
-    categoryCount: document.querySelectorAll('.settings-category').length,
-    avatarFallback: !!document.querySelector('.settings-user-avatar .dog-face'),
-    navVisible: document.querySelector('.nav').getBoundingClientRect().bottom <= innerHeight + 1
-  }));
+  const settingsMetrics = await page.evaluate(() => {
+    const header = document.getElementById('appTop').getBoundingClientRect();
+    const heading = document.querySelector('.settings-page-heading').getBoundingClientRect();
+    return {
+      viewportWidth: innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      screenWidth: document.getElementById('screen').getBoundingClientRect().width,
+      settingsWidth: document.querySelector('.settings-page').getBoundingClientRect().width,
+      categoryCount: document.querySelectorAll('.settings-category').length,
+      avatarFallback: !!document.querySelector('.settings-user-avatar .dog-face'),
+      navVisible: document.querySelector('.nav').getBoundingClientRect().bottom <= innerHeight + 1,
+      headerBottom: header.bottom,
+      headingTop: heading.top
+    };
+  });
   assert.ok(settingsMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on settings (${settingsMetrics.documentWidth}px)`);
   assert.ok(settingsMetrics.settingsWidth <= settingsMetrics.screenWidth + 1, `${viewport.name}: settings content exceeds screen width`);
   assert.equal(settingsMetrics.categoryCount, 5, `${viewport.name}: real settings categories did not render`);
   assert.ok(settingsMetrics.avatarFallback, `${viewport.name}: settings avatar fallback is missing`);
+  assert.ok(settingsMetrics.headingTop >= settingsMetrics.headerBottom - 1, `${viewport.name}: settings heading is hidden behind the app header`);
   await page.waitForTimeout(350);
   await page.screenshot({ path: `artifacts/${viewport.name}-settings.png`, fullPage: true });
 
