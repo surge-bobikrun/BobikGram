@@ -15,6 +15,7 @@ const directChatSecurityMigration = fs.readFileSync(path.join(root, 'supabase', 
 const communityPermissionsMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221140000_fix_community_permissions.sql'), 'utf8');
 const globalUsernameMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221150000_global_username_registry.sql'), 'utf8');
 const tablePrivilegesMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221160000_revoke_unneeded_table_privileges.sql'), 'utf8');
+const messageKindsMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223100000_support_direct_poll_and_contact_message_kinds.sql'), 'utf8');
 const communityReadMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221170000_sync_community_read_state.sql'), 'utf8');
 const communityReactionMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221180000_enforce_community_reaction_settings.sql'), 'utf8');
 const userSettingsRealtimeMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221190000_realtime_user_settings.sql'), 'utf8');
@@ -481,6 +482,23 @@ test('клиентским ролям не выдаются TRUNCATE, TRIGGER и
   assert.ok(tablePrivilegesMigration.includes('ALTER DEFAULT PRIVILEGES FOR ROLE postgres'));
   assert.ok(tablePrivilegesMigration.includes('ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin'));
   assert.equal(/\\b(TRUNCATE|DELETE)\\s+(TABLE|FROM)\\b/i.test(tablePrivilegesMigration), false);
+});
+
+test('direct polls and shared contact cards use database-approved message kinds', () => {
+  assert.match(messageKindsMigration, /'poll'::text/);
+  assert.match(messageKindsMigration, /'contact'::text/);
+  assert.match(messageKindsMigration, /ADD CONSTRAINT messages_kind_check/);
+  assert.match(app, /sendMessage\\(body,'contact'\\)/);
+  assert.match(app, /sendMessage\\(JSON\\.stringify\\(poll\\),'poll'\\)/);
+});
+
+test('message actions open from the bubble and support long-press selection and desktop context menus', () => {
+  assert.doesNotMatch(app, /class="message-more-button"/);
+  assert.match(app, /function openMessageActionBubble\\(m\\)[\\s\\S]*?const mine=String\\(m\\.sender\\)===String\\(user\\.id\\),anchor=document\\.querySelector\\('\.bubble/);
+  assert.match(app, /messagePressTimer=setTimeout\\(/);
+  assert.match(app, /toggleMessageSelection\\(messagePressOrigin\\.id\\)/);
+  assert.match(app, /addEventListener\\('contextmenu'/);
+  assert.match(app, /if\\(selectedMessageIds\\.size&&!e\\.target\\.closest/);
 });
 
 
