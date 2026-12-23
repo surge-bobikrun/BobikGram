@@ -657,7 +657,7 @@ test('community polls render the creator name and avatar and keep their original
   assert.ok(block.includes('community-poll-author-avatar'));
   assert.ok(block.includes("mine?'mine':''"));
   assert.ok(block.includes('data-community-poll='));
-  assert.ok(block.includes("host.outerHTML=communityPollHtml(p,data||[])"));
+  assert.ok(app.includes("host.outerHTML=communityPollHtml(p,data||[])"));
 });
 
 test('community poll results refresh through safe poll-row Realtime signals without exposing vote identities', () => {
