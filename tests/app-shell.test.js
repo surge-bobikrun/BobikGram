@@ -141,6 +141,10 @@ test('community metric RPCs expose invoker wrappers and deny direct view table a
   assert.match(secureCommunityMetricsMigration, /community_comments_reply_scope_idx/);
 });
 
+test('own profile shows a copyable username', () => {
+  assert.ok(app.includes('class="profile-username profile-username-copy"'));
+  assert.ok(app.includes("data-copy-username=\"'+esc('@'+profile.username)+'\""));
+});
 test('profile descriptions wrap, link safely, and username cards copy in old embedded browsers', () => {
   assert.match(app, /function descriptionMarkup\(/);
   assert.match(app, /target="_blank" rel="noopener noreferrer"/);
