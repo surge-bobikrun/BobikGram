@@ -292,13 +292,14 @@ async function checkViewport(browser, viewport) {
     communityWidth: document.querySelector('.community-page').getBoundingClientRect().width,
     screenWidth: document.getElementById('screen').getBoundingClientRect().width,
     hasSearch: !!document.querySelector('.community-search input'),
+    hasFilterStrip: !!document.querySelector('.community-page .community-filter-row'),
     hasCreate: !!document.getElementById('createCommunity'),
     hasRealContent: !!document.getElementById('communityContent')
   }));
   assert.ok(communityMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on communities (${communityMetrics.documentWidth}px)`);
   assert.ok(communityMetrics.communityWidth > 0 && communityMetrics.communityWidth <= communityMetrics.screenWidth + 1, `${viewport.name}: community page exceeds screen width`);
   assert.ok(communityMetrics.hasSearch && communityMetrics.hasCreate && communityMetrics.hasRealContent, `${viewport.name}: real community screen did not render its controls`);
-  assert.equal(document.querySelector('.community-page .community-filter-row'), null, `${viewport.name}: obsolete community filters should not render`);
+  assert.equal(communityMetrics.hasFilterStrip, false, `${viewport.name}: obsolete community filters should not render`);
   await page.waitForTimeout(450);
   await page.screenshot({ path: `artifacts/${viewport.name}-communities.png`, fullPage: true });
 
