@@ -573,6 +573,15 @@ test('прочтение сообществ сохраняется на серв
 });
 
 
+test('user-facing chat and community category filters are removed while search remains', () => {
+  assert.doesNotMatch(html, /data-chat-filter|id="chatFilters"/);
+  assert.doesNotMatch(app, /chatFilterAllows|chatListFilter|data-chat-filter/);
+  assert.doesNotMatch(app, /data-ct|communityFilters|setCommunityFilter|community-filter-row/);
+  assert.match(app, /function drawCommunityList\(\)/);
+  assert.match(app, /communitySearch.*drawCommunityList\(\)/);
+  assert.match(app, /function normalizePersonSearch\(raw\)/);
+});
+
 test('community reactions are unrestricted by community preferences but remain member-authenticated', () => {
   assert.ok(app.includes('function communityAllowedReactions(){return [...new Set([...QUICK_REACTIONS,\'😮\',...EXTRA_REACTIONS])]}'));
   assert.doesNotMatch(app, /data-community-reaction|commReactions|allowed_reactions/);
