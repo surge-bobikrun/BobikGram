@@ -615,6 +615,16 @@ test('direct messages support single-message replies and copy selected messages'
   assert.ok(app.includes("selectedMessageIds.size===1&&selectedMessageIds.has(String(m.id))"));
 });
 
+test('community messages use the message surface for actions instead of adjacent three-dot buttons', () => {
+  const start = app.indexOf('function communityPostHtml(m,c,options={})');
+  const end = app.indexOf('\\nfunction updateCommunityPostViewCount', start);
+  const post = app.slice(start, end);
+  assert.doesNotMatch(post, /community-post-more|data-community-post-menu/);
+  assert.ok(app.includes("anchor=document.querySelector('[data-community-message='"));
+  assert.ok(app.includes("timeline.oncontextmenu=e=>"));
+  assert.ok(app.includes("if(e.target.closest('a,button,img,video,audio,[data-vote],[data-comments]')"));
+});
+
 test('message actions open from the bubble and support long-press selection and desktop context menus', () => {
   assert.doesNotMatch(app, /class="message-more-button"/);
   assert.ok(app.includes("function openMessageActionBubble(m,expanded=false){"));
