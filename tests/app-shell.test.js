@@ -504,6 +504,14 @@ test('pinned messages are shared through a participant-protected Supabase table 
   assert.ok(app.includes('sharedMessagePins.get(String(key))'));
 });
 
+test('reaction picker starts with five reactions and exposes an animated expand/collapse control', () => {
+  assert.ok(app.includes('visibleReactions=expanded?allReactions:allReactions.slice(0,5)'));
+  assert.ok(app.includes('data-pop-action="toggle-reactions"'));
+  assert.ok(app.includes("openMessageActionBubble(m,value==='expand')"));
+  assert.ok(app.includes("openCommunityMessageActions(m,c,admin,communityId,value==='expand')"));
+  assert.ok(tokens.includes('reaction-expand') || styles.includes('reaction-expand'));
+});
+
 test('message text renders safe links and clickable usernames without trusting raw HTML', () => {
   assert.ok(app.includes('function messageTextMarkup(value){'));
   assert.ok(app.includes('httpUrl(clean)'));
