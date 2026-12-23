@@ -1178,19 +1178,25 @@ function updateComposerControls(){
 }
 function updateCommunityComposerControls(){const input=$('communityComposer'),send=$('communitySend'),voice=$('communityVoiceBtn');if(!input||!send||!voice)return;const hasText=!!input.value.trim(),recording=recorderInstance?.state==='recording'&&recorderTarget?.type==='community'&&String(recorderTarget.id)===String(activeCommunity?.id);send.dataset.empty=hasText?'0':'1';send.classList.toggle('composer-action-active',hasText&&!recording);voice.classList.toggle('composer-action-active',!hasText||recording)}
 async function loadSharedMessagePin(key){
- const isCommunity=String(key).startsWith('community:'),scopeId=isCommunity?String(key).slice(10):String(key);
- let query=sb.from('message_pins').select('conversation_id,community_id,message_id,pinned_by,created_at');
- query=isCommunity?query.eq('community_id',scopeId):query.eq('conversation_id',scopeId);
- const {data,error}=await query.maybeSingle();
- if(error){recordSupabaseError('Загрузить закреплённое сообщение',error);console.warn('Shared pin load failed:',error.message);return null}
- if(data){sharedMessagePins.set(String(key),data);return data}
- sharedMessagePins.delete(String(key));
- const legacyId=settings.pinnedMessages?.[String(key)];
- if(legacyId){
-  const migrated=await setPinnedMessage(String(key),legacyId);
-  if(migrated)return sharedMessagePins.get(String(key))||null
+ const pinKey=String(key),isCommunity=pinKey.startsWith('community:'),scopeId=isCommunity?pinKey.slice(10):pinKey;
+ try{
+  let query=sb.from('message_pins').select('conversation_id,community_id,message_id,pinned_by,created_at');
+  query=isCommunity?query.eq('community_id',scopeId):query.eq('conversation_id',scopeId);
+  const {data,error}=await query.maybeSingle();
+  if(error){recordSupabaseError('Загрузить закреплённое сообщение',error);console.warn('Shared pin load failed:',error.message);return sharedMessagePins.get(pinKey)||null}
+  if(data){sharedMessagePins.set(pinKey,data);return data}
+  sharedMessagePins.delete(pinKey);
+  const legacyId=settings.pinnedMessages?.[pinKey];
+  if(legacyId){
+   const migrated=await setPinnedMessage(pinKey,legacyId);
+   if(migrated)return sharedMessagePins.get(pinKey)||null;
+  }
+  return null;
+ }catch(error){
+  recordSupabaseError('Загрузить закреплённое сообщение',error);
+  console.warn('Shared pin load failed; continuing without pin data:',error?.message||error);
+  return sharedMessagePins.get(pinKey)||null;
  }
- return null;
 }
 function renderPinnedMessage(containerId,key,rows){
  const bar=$(containerId);if(!bar)return;
