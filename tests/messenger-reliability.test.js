@@ -67,7 +67,7 @@ test('normal message tap opens its action menu and date separators stay at the t
 
 test('chat previews render semantic labels for contacts, polls, and attachments', () => {
   const preview = app.slice(app.indexOf('function messagePreviewMarkup('), app.indexOf('\n  $(\'chatList\')', app.indexOf('function messagePreviewMarkup(')));
-  assert.match(preview, /return '<b>'\+esc\(label\)\+'<\\/b>'/);
+  assert.ok(preview.includes("return '<b>'+esc(label)+'</b>'"));
   assert.match(app, /contact:'Контакт',album:'Фото и видео'/);
   assert.match(app, /poll:'Опрос'/);
 });
