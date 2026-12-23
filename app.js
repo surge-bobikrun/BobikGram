@@ -8,7 +8,7 @@ const supabaseDebugEnabled=new URLSearchParams(location.search).get('debug')==='
 let supabaseDebugEntries=[],directProfileLoadSeq=0;
 function renderSupabaseDebugPanel(){if(!supabaseDebugEnabled)return;let panel=document.getElementById('supabaseDebugPanel');if(!panel){panel=document.createElement('section');panel.id='supabaseDebugPanel';panel.className='supabase-debug-panel';panel.innerHTML='<header><b>Диагностика Supabase</b><button type="button" data-debug-copy>Копировать</button><button type="button" data-debug-close aria-label="Скрыть">×</button></header><pre></pre>';document.body.appendChild(panel);panel.addEventListener('click',async event=>{if(event.target.closest('[data-debug-close]')){panel.classList.add('is-collapsed');return}if(event.target.closest('[data-debug-copy]')){const copied=await copyTextWithFallback(JSON.stringify(supabaseDebugEntries,null,2));toast(copied?'Ошибки скопированы':'Не удалось скопировать ошибки')}})}panel.querySelector('pre').textContent=supabaseDebugEntries.length?supabaseDebugEntries.map((item,index)=>`${index+1}. ${item.time} · ${item.operation}\nКод: ${item.code||'—'}\n${item.message}\nDetails: ${item.details||'—'}\nHint: ${item.hint||'—'}`).join('\n\n'):'Ошибок Supabase пока нет.';panel.classList.remove('is-collapsed')}
 function recordSupabaseError(operation,error){if(!error)return;const entry={time:new Date().toLocaleString('ru-RU'),operation:String(operation||'Supabase'),code:error.code||error.statusCode||'',message:String(error.message||error),details:error.details||'',hint:error.hint||''};supabaseDebugEntries.push(entry);if(supabaseDebugEntries.length>20)supabaseDebugEntries=supabaseDebugEntries.slice(-20);console.error('[BobikGram Supabase]',entry);renderSupabaseDebugPanel()}
-let chatListFilter='all',unreadBoundaryId=null,selectedMessageIds=new Set(),globalSearchScope='all',globalSearchTimer=null,globalSearchSeq=0;
+let chatListFilter='all',unreadBoundaryId=null,selectedMessageIds=new Set(),selectedMessageScope='',globalSearchScope='all',globalSearchTimer=null,globalSearchSeq=0;
 let shellGeometryObserver=null;
 function updateShellGeometry(){
  const header=document.getElementById('appTop'),nav=document.querySelector('.nav'),root=document.documentElement;
@@ -526,7 +526,7 @@ function renderMessageSelectionBar(bar,rows,scope){
  if(!bar)return;
  const selected=selectedMessageScope===scope?[...selectedMessageIds].map(id=>(rows||[]).find(item=>String(item.id)===id)).filter(Boolean):[];
  const isCommunity=scope.startsWith('community:'),member=communityMembers.find(row=>String(row.user_id)===String(user?.id));
- const canDelete=selected.length>0&&selected.every(item=>String(item.sender)===String(user.id)||(isCommunity&&['owner','admin'].includes(member?.role)));
+ const canDelete=selected.length>0&&selected.every(item=>String(item.sender)===String(user.id)||(isCommunity&&(['owner','admin'].includes(member?.role)||String(activeCommunity?.created_by)===String(user?.id))));
  bar.classList.toggle('hidden',!selected.length);
  bar.innerHTML=selected.length?'<span>'+selected.length+' выбрано</span><button type="button" data-selection-copy>'+icon('text',16)+' Копировать</button><button type="button" data-selection-forward>'+icon('send',16)+' Переслать</button><button type="button" data-selection-delete '+(canDelete?'':'disabled')+'>'+icon('close',16)+' Удалить</button><button type="button" data-selection-clear aria-label="Снять выделение">Готово</button>':'';
 }
@@ -560,7 +560,7 @@ async function handleMessageSelectionAction(event,scope,rows){
  if(event.target.closest('[data-selection-forward]')){if(selected.length)openForwardChooser(selected);return true}
  if(event.target.closest('[data-selection-delete]')){
   if(!selected.length)return true;const isCommunity=scope.startsWith('community:'),member=communityMembers.find(row=>String(row.user_id)===String(user?.id));
-  const permitted=selected.every(item=>String(item.sender)===String(user.id)||(isCommunity&&['owner','admin'].includes(member?.role)));
+  const permitted=selected.every(item=>String(item.sender)===String(user.id)||(isCommunity&&(['owner','admin'].includes(member?.role)||String(activeCommunity?.created_by)===String(user?.id))));
   if(!permitted){toast('Недостаточно прав для удаления выбранных сообщений.');return true}
   if(!await openCustomConfirm('Удалить выбранные сообщения?','Будут удалены '+selected.length+' сообщений.','Удалить'))return true;
   for(const item of selected)if(!await deleteMessagePermanently(item))break;
@@ -1455,6 +1455,12 @@ function bindCustomMediaPlayers(root){
 function renderBody(m){
  const mediaUrl=httpUrl(m.file_url);
  if(m.kind==='poll')return renderDirectPoll(m);
+ if(m.kind==='album'){
+  const album=parseAlbumPayload(m.body),items=(album?.items||[]).slice(0,9);
+  if(!items.length)return mediaUrl?'<img src="'+esc(mediaUrl)+'" alt="Фото">':'<div class="muted">Альбом недоступен</div>';
+  const tiles=items.map((item,index)=>{const url=httpUrl(item.url);if(!url)return '<div class="media-album-item media-album-missing">Медиа недоступно</div>';const type=String(item.type||'').toLowerCase();return '<div class="media-album-item">'+(type.startsWith('video/')?'<video src="'+esc(url)+'" controls playsinline preload="metadata"></video>':'<img src="'+esc(url)+'" alt="'+esc(item.name||'Фото '+(index+1))+'" loading="lazy">')+'</div>'}).join('');
+  return '<div class="media-album media-album-'+items.length+'">'+tiles+'</div>'+(album?.caption?'<div class="body">'+esc(album.caption)+'</div>':'');
+ }
  if(m.kind==='contact'){
   let p={};try{p=JSON.parse(m.body||'{}')}catch(_){}
   return '<div class="contact-share"><div class="contact-share-avatar">'+(httpUrl(p.avatar)?'<img src="'+esc(httpUrl(p.avatar))+'" alt="">':'🐶')+'</div><div><b>'+esc(p.name||'Контакт')+'</b><small>@'+esc(p.username||'')+'</small></div><button type="button" data-open-contact="'+esc(p.id||'')+'">Открыть</button></div>';
@@ -1950,7 +1956,9 @@ async function openCommunity(id){
   if(activeTab!=='communities'){activeTab='communities';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='communities'));$('layout').classList.add('hidden');$('screen').classList.remove('hidden');if(typeof moveNavBubble==='function')moveNavBubble('communities')}
   $('app').classList.add('conversation-mode');
   communityCommentsSeq++;
-  const sameCommunity=String(activeCommunity?.id)===String(id),sameDraft=String(communityDraftCommunityId)===String(id),request=++communityOpenSeq,draft=sameDraft?($('communityComposer')?.value??communityComposerDraft):'';
+  const sameCommunity=String(activeCommunity?.id)===String(id);
+  if(selectedMessageScope&&selectedMessageScope!=='community:'+String(id)){selectedMessageIds.clear();selectedMessageScope=''}
+  const sameDraft=String(communityDraftCommunityId)===String(id),request=++communityOpenSeq,draft=sameDraft?($('communityComposer')?.value??communityComposerDraft):'';
   if(!sameCommunity)stopCommunityPresence();
   if(!sameDraft){communityComposerDraft='';communityDraftCommunityId=String(id)}
   $('screen').classList.add('community-screen');$('screen').innerHTML='<div class="loading-row"><i></i><span>Открываем сообщество</span></div>';
@@ -2030,7 +2038,6 @@ async function openCommunity(id){
   $('communityDocumentInput').onchange=()=>{openMediaPreview([...$('communityDocumentInput').files],'community','document');$('communityDocumentInput').value=''};
  }
  $('screen').onclick=async e=>{
-  if(e.target.closest('#communityMessageSelectionBar')){await handleMessageSelectionAction(e,key,communityPosts);return}
   const jump=e.target.closest('[data-jump-pin]');if(jump){$('communityTimeline').querySelector('[data-community-message="'+jump.dataset.jumpPin+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
    const unpin=e.target.closest('[data-unpin-key]');if(unpin){await setPinnedMessage(key,null);renderPinnedMessage('communityPinned',key,communityPosts);return}
    const closePoll=e.target.closest('[data-close-community-poll]');if(closePoll){const poll=communityPolls.find(x=>String(x.id)===String(closePoll.dataset.closeCommunityPoll));if(!poll)return;closePoll.disabled=true;const {data:closedAt,error}=await sb.rpc('close_community_poll',{p_poll:poll.id});if(error||!closedAt){closePoll.disabled=false;toast(friendlyUserError(error||new Error('Сервер не подтвердил закрытие опроса.'),'закрыть опрос'));return}poll.closes_at=closedAt;await refreshCommunityPoll(poll.id);return}
