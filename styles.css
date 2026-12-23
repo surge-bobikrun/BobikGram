@@ -2610,3 +2610,8 @@ body .direct-reply-quote span{overflow:hidden;color:var(--muted);font-size:10px;
 
 body .profile-username-copy{display:inline-flex;align-items:center;gap:6px}
 body .profile-username-copy .iconbtn{width:27px;height:27px;min-width:27px;padding:4px;border-radius:8px;color:var(--muted)}
+
+/* Info cards grow with long names, handles and descriptions. */
+body .community-details-card,body .direct-info-card{height:auto;min-height:0;max-height:none}
+body .community-profile-top,body .community-profile-copy,body .direct-info-hero{height:auto;min-height:0;max-height:none;overflow:visible}
+body .community-profile-copy .profile-username-card,body .direct-info-hero .profile-username-card{width:100%;white-space:normal;overflow-wrap:anywhere}
