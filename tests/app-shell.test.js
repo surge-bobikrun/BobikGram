@@ -494,11 +494,11 @@ test('direct polls and shared contact cards use database-approved message kinds'
 
 test('message actions open from the bubble and support long-press selection and desktop context menus', () => {
   assert.doesNotMatch(app, /class="message-more-button"/);
-  assert.match(app, /function openMessageActionBubble\\(m\\)[\\s\\S]*?const mine=String\\(m\\.sender\\)===String\\(user\\.id\\),anchor=document\\.querySelector\\('\.bubble/);
-  assert.match(app, /messagePressTimer=setTimeout\\(/);
-  assert.match(app, /toggleMessageSelection\\(messagePressOrigin\\.id\\)/);
-  assert.match(app, /addEventListener\\('contextmenu'/);
-  assert.match(app, /if\\(selectedMessageIds\\.size&&!e\\.target\\.closest/);
+  assert.ok(app.includes("function openMessageActionBubble(m){\\n const mine=String(m.sender)===String(user.id),anchor=document.querySelector('.bubble"));
+  assert.ok(app.includes('messagePressTimer=setTimeout('));
+  assert.ok(app.includes('toggleMessageSelection(messagePressOrigin.id)'));
+  assert.ok(app.includes("addEventListener('contextmenu'"));
+  assert.ok(app.includes('if(selectedMessageIds.size&&!e.target.closest'));
 });
 
 
