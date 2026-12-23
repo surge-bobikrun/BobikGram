@@ -20,6 +20,7 @@ const sharedPinsMigration = fs.readFileSync(path.join(root, 'supabase', 'migrati
 const communityReadMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221170000_sync_community_read_state.sql'), 'utf8');
 const communityReactionMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221180000_enforce_community_reaction_settings.sql'), 'utf8');
 const userSettingsRealtimeMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221190000_realtime_user_settings.sql'), 'utf8');
+const reactionRemovalMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223105000_remove_community_reaction_restrictions.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
@@ -569,6 +570,14 @@ test('community reactions are unrestricted by community preferences but remain m
   assert.ok(app.includes("community_members"));
 });
 
+
+test('reaction RPCs keep authentication and membership checks but ignore community reaction preferences', () => {
+  assert.ok(reactionRemovalMigration.includes('private.is_google_oauth_session()'));
+  assert.ok(reactionRemovalMigration.includes('public.is_community_member(v_message.community_id)'));
+  assert.ok(reactionRemovalMigration.includes('Community membership required'));
+  assert.doesNotMatch(reactionRemovalMigration, /reactions_enabled|allowed_reactions|DROP POLICY|DISABLE ROW LEVEL SECURITY/i);
+  assert.doesNotMatch(app, /data-community-reaction|commReactions|allowed_reactions/);
+});
 
 test('настройки пользователя синхронизируются через Realtime на других устройствах', () => {
   assert.ok(app.includes("table:'user_settings',filter:'user_id=eq.'+ownerId"));
