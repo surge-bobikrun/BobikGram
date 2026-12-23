@@ -528,36 +528,36 @@ async function copyForwardMedia(m,target){
  const album=m?.kind==='album'?parseAlbumPayload(m):null;
  const sourceItems=album?.items?.length?album.items:null;
  const uploads=[];
+ let sourceBucket=null;
  const copyOne=async(sourcePath,name,mime)=>{
   if(!sourcePath)throw new Error('У вложения отсутствует путь к файлу.');
-  const {data:blob,error:downloadError}=await sb.storage.from(sourceItems?'chat-media':sourceBucket).download(sourcePath);
+  const {data:blob,error:downloadError}=await sb.storage.from(sourceBucket).download(sourcePath);
   if(downloadError||!blob)throw downloadError||new Error('Не удалось загрузить исходное вложение.');
-  const safeName=String(name||'attachment').replace(/[\\/\\\\]/g,'_').slice(0,120)||'attachment';
+  const safeName=String(name||'attachment').replace(/[\/\\]/g,'_').slice(0,120)||'attachment';
   const path=prefix+'-'+crypto.randomUUID()+'-'+safeName;
   const {error:uploadError}=await sb.storage.from(bucket).upload(path,blob,{contentType:mime||blob.type||'application/octet-stream'});
   if(uploadError)throw uploadError;
   uploads.push({path,name:name||safeName,mime:mime||blob.type||'application/octet-stream',size:blob.size||0});
  };
- let sourceBucket=null;
  try{
   if(sourceItems){
    const first=sourceItems[0];
    const firstUrl=httpUrl(first?.url||m.file_url),parsed=firstUrl?new URL(firstUrl):null;
-   const match=parsed?.pathname.match(/\\/storage\\/v1\\/object\\/(?:public|sign|authenticated)\\/([^/]+)\\/(.+)$/);
+   const match=parsed?.pathname.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/);
    sourceBucket=match?.[1]||'chat-media';
    if(!['chat-media','community-media'].includes(sourceBucket))throw new Error('Не удалось определить хранилище альбома.');
    for(const item of sourceItems){
     let path=String(item.path||'');
     if(!path){
      const url=httpUrl(item.url);const parsedUrl=url?new URL(url):null;
-     const pathMatch=parsedUrl?.pathname.match(/\\/storage\\/v1\\/object\\/(?:public|sign|authenticated)\\/[^/]+\\/(.+)$/);
+     const pathMatch=parsedUrl?.pathname.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/[^/]+\/(.+)$/);
      if(pathMatch){try{path=decodeURIComponent(pathMatch[1])}catch(_){path=pathMatch[1]}}
     }
     await copyOne(path,item.name,item.mime);
    }
   }else{
    const sourceUrl=httpUrl(m?.file_url);if(!sourceUrl)throw new Error('У вложения нет доступной ссылки.');
-   const parsed=new URL(sourceUrl),match=parsed.pathname.match(/\\/storage\\/v1\\/object\\/(?:public|sign|authenticated)\\/([^/]+)\\/(.+)$/);
+   const parsed=new URL(sourceUrl),match=parsed.pathname.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/);
    if(!match||!['chat-media','community-media'].includes(match[1]))throw new Error('Не удалось подготовить вложение к пересылке.');
    sourceBucket=match[1];let sourcePath;try{sourcePath=decodeURIComponent(match[2])}catch(_){throw new Error('Ссылка на вложение повреждена.')}
    await copyOne(sourcePath,m.file_name,m.file_mime);
