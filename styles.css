@@ -2622,3 +2622,6 @@ body .message-reply-bar{margin:0 3px 7px;max-width:100%}
 body .direct-reply-quote{display:grid;max-width:100%;margin:0 0 6px;padding:5px 8px;border:0;border-left:2px solid var(--accent);border-radius:5px 9px 9px 5px;background:rgba(116,179,207,.09);text-align:left;color:var(--text);cursor:pointer}
 body .direct-reply-quote b{color:var(--accent);font-size:10px}
 body .direct-reply-quote span{overflow:hidden;color:var(--muted);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+
+body .profile-username-copy{display:inline-flex;align-items:center;gap:6px}
+body .profile-username-copy .iconbtn{width:27px;height:27px;min-width:27px;padding:4px;border-radius:8px;color:var(--muted)}
