@@ -273,12 +273,13 @@ test('starting a direct chat fetches the full public profile and validates the R
   const start = app.indexOf('async function startChat(id)');
   const end = app.indexOf('\nasync function openChat', start);
   const block = app.slice(start, end);
-  assert.match(block, /await fetchPublicPerson\(targetId\)/);
-  assert.ok(block.indexOf("rpc('start_direct_chat'") < block.indexOf('await fetchPublicPerson(targetId)'));
-  assert.match(block, /Could not refresh direct chat profile/);
+  assert.match(block, /void fetchPublicPerson\(targetId\)\.then/);
+  assert.ok(block.indexOf("rpc('start_direct_chat'") < block.indexOf('fetchPublicPerson(targetId)'));
+  assert.match(block, /Chat profile refresh/);
   assert.match(block, /normalizeDirectConversationId\(data\)/);
-  assert.match(block, /await loadConversations\(\)/);
-  assert.match(block, /await openChat\(chat\)/);
+  assert.match(block, /void loadConversations\(\)\.catch/);
+  assert.match(block, /const opening=openChat\(chat\)/);
+  assert.match(block, /await opening/);
   assert.doesNotMatch(block, /name:'Чат'/);
   assert.match(app, /function normalizeDirectConversationId\(value\)/);
 });
@@ -341,7 +342,7 @@ test('direct chat startup does not swallow a failed membership refresh state', (
   const start = app.indexOf('async function startChat(id)');
   const end = app.indexOf('\nasync function openChat', start);
   const block = app.slice(start, end);
-  assert.match(block, /await loadConversations\(\)/);
+  assert.match(block, /void loadConversations\(\)\.catch/);
   assert.doesNotMatch(block, /conversationLoadError=null/);
 });
 
@@ -386,7 +387,7 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261222-chatfix1/);
+  assert.match(html, /app\.js\?v=20261223-albums1/);
 });
 
 
@@ -426,7 +427,7 @@ test('клиент не создаёт участников и личные ча
 test('the chat list restores communities from memberships and creator ownership after reload', () => {
   assert.ok(app.includes("from('community_members').select('community_id,role,muted_until,notifications_muted_until,banned,last_read_at')"));
   assert.ok(app.includes(".eq('created_by',ownerId)"));
-  assert.ok(app.includes("row.role||(String(community.created_by)===ownerId?'owner':null)"));
+  assert.ok(app.includes("member?.role||(String(community.created_by)===ownerId?'owner':null)"));
   assert.ok(app.includes("if(payload.eventType==='INSERT'){void loadCommunities(true);return}"));
 });
 
@@ -453,7 +454,7 @@ test('photos and videos selected together are sent as one album message with at 
 
 test('reselecting recent media uses the new caption instead of the original message body', () => {
   assert.ok(app.includes("const caption=$('recentMediaCaption')?.value.trim()||''"));
-  assert.ok(app.includes("body:album?JSON.stringify({__bobikAlbum:1,caption,items}):caption"));
+  assert.ok(app.includes("const album=items.length>1,body=album?JSON.stringify({__bobikAlbum:1,caption,items}):caption"));
   assert.ok(!app.includes("body:m.body||''"));
 });
 
