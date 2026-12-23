@@ -2024,7 +2024,13 @@ function openCommunityProfile(c,members,admin){
  const banner=c.banner_url?'<img src="'+esc(httpUrl(c.banner_url))+'" alt="">':'';
  const rows=(members||[]).map(m=>{const p=communityProfileMap[String(m.user_id)]||(String(m.user_id)===String(user.id)?profile:null),name=String(m.user_id)===String(user.id)?'Ты':p?.name||'Участник';return '<button type="button" class="community-profile-member" data-profile-member="'+esc(m.user_id)+'"><span class="avatar">'+avatar(p?.avatar_url,name)+'</span><span><b>'+esc(name)+'</b><small>'+esc(m.role==='owner'?'Владелец':m.role==='admin'?'Администратор':'Участник')+'</small></span></button>'}).join('');
  screen.insertAdjacentHTML('beforeend','<div class="community-details-page"><div class="community-details-head"><button class="iconbtn" id="communityDetailsBack" aria-label="Назад">'+icon('back')+'</button><b>Информация</b><button class="iconbtn" id="communityDetailsMenu" aria-label="Меню">'+icon('more')+'</button></div><section class="community-details-card"><div class="community-profile-cover">'+banner+'</div><div class="community-profile-top"><div class="community-profile-avatar">'+avatar(c.avatar_url,c.title)+'</div><div class="community-profile-copy"><h2>'+esc(c.title)+'</h2><small>'+(c.kind==='channel'?'Канал':'Группа')+' · '+members.length+' участников</small>'+descriptionMarkup(c.description)+' '+usernameCard(c.username)+'</div></div></section><div class="community-profile-section"><b>Участники</b><span>'+members.length+'</span></div><div class="community-profile-members">'+rows+'</div>'+(admin?'<button class="btn" id="communityDetailsEdit">'+icon('edit')+' Настроить сообщество</button>':'')+'</div>');
- $('communityDetailsBack').onclick=()=>{screen.querySelector('.community-details-page')?.remove();previousView?.classList.remove('hidden');if(!previousView)void openCommunity(c.id)};$('communityDetailsMenu').onclick=()=>openCommunityMenu(c,admin,true);if($('communityDetailsEdit'))$('communityDetailsEdit').onclick=()=>manageCommunityDialog(c,members);
+ $('communityDetailsBack').onclick=()=>{
+  const page=screen.querySelector('.community-details-page');if(!page)return;
+  const finish=()=>{page.remove();previousView?.classList.remove('hidden');if(!previousView)void openCommunity(c.id)};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}
+  const animation=page.animate([{transform:'translateX(0)',opacity:1},{transform:'translateX(24px)',opacity:0}],{duration:250,easing:'cubic-bezier(.22,.8,.24,1)'});
+  animation.finished.then(finish).catch(finish);
+ };$('communityDetailsMenu').onclick=()=>openCommunityMenu(c,admin,true);if($('communityDetailsEdit'))$('communityDetailsEdit').onclick=()=>manageCommunityDialog(c,members);
  screen.querySelectorAll('[data-profile-member]').forEach(el=>el.onclick=async()=>{if(String(el.dataset.profileMember)===String(user.id))return;await startChat(el.dataset.profileMember)});
 }
 
@@ -2256,7 +2262,7 @@ const openChatBaseForMode=openChat;
 let chatBackPending=false;
 openChat=async function(c){chatBackPending=false;$('chatScreen').classList.remove('is-leaving');$('app').classList.add('conversation-mode');const pending=openChatBaseForMode(c);applyWallpaperSettings();await pending;applyWallpaperSettings()};
 const directBackBase=$('back').onclick;
-  $('back').onclick=async function(e){if(chatBackPending)return;chatBackPending=true;const view=$('chatScreen'),animation=view&&!view.classList.contains('hidden')?view.animate?.([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(22px)'}],{duration:145,easing:'cubic-bezier(.2,.8,.25,1)'}):null;if(animation)await animation.finished.catch(()=>{});if(directBackBase)await directBackBase.call(this,e);$('app').classList.remove('conversation-mode');renderLists();applyWallpaperSettings();chatBackPending=false};
+  $('back').onclick=async function(e){if(chatBackPending)return;chatBackPending=true;const view=$('chatScreen'),animation=view&&!view.classList.contains('hidden')&&!matchMedia('(prefers-reduced-motion: reduce)').matches?view.animate?.([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(22px)'}],{duration:250,easing:'cubic-bezier(.2,.8,.25,1)'}):null;if(animation)await animation.finished.catch(()=>{});if(directBackBase)await directBackBase.call(this,e);$('app').classList.remove('conversation-mode');renderLists();applyWallpaperSettings();chatBackPending=false};
 
 const openCommunityBaseForMode=openCommunity;
  openCommunity=async function(id){if(String(activeCommunity?.id)!==String(id))communityReturnTab=activeTab==='chats'?'chats':activeTab==='profile'?'profile':'communities';$('app').classList.add('conversation-mode');await openCommunityBaseForMode(id);applyWallpaperSettings()};
