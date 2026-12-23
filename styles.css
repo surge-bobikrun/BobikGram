@@ -2610,3 +2610,16 @@ body #screen:not(.community-screen)>.community-page{
 .top-people-search:hover{background:var(--surface-2)}
 .top-people-search:active{transform:scale(.94)}
 .top.searching .top-people-search{display:none!important}
+
+/* Compact one-message albums and selection styling across direct and community chats. */
+body .media-album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-width:min(100%,430px);overflow:hidden;border-radius:15px;margin:2px 0}
+body .media-album-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+body .media-album-1{grid-template-columns:minmax(0,1fr)}
+body .media-album-item{min-width:0;min-height:92px;aspect-ratio:1/1;overflow:hidden;background:var(--surface-2,#263746);border-radius:9px}
+body .media-album-item img,body .media-album-item video{display:block;width:100%;height:100%;object-fit:cover}
+body .media-album-missing{display:grid;place-items:center;color:var(--muted);font-size:11px;padding:8px}
+body .community-message.is-selected .community-message-main{outline:2px solid var(--accent);outline-offset:3px;border-radius:16px}
+body .community-message.is-selected{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:17px}
+body #communityMessageSelectionBar{position:relative;z-index:25;margin:0 10px 8px}
+body #communityMessageSelectionBar.hidden{display:none}
+@media(max-width:520px){body .media-album{max-width:100%;gap:3px}body .media-album-item{min-height:74px;border-radius:7px}body #communityMessageSelectionBar{margin:0 8px 6px}}
