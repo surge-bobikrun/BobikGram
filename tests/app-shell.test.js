@@ -529,6 +529,17 @@ test('contact cards navigate to a profile instead of silently opening a chat', (
   assert.ok(app.includes("await openPublicProfileCard(contact.dataset.openContact);return"));
 });
 
+test('direct messages support single-message replies and copy selected messages', () => {
+  assert.ok(app.includes('function setDirectReply(message)'));
+  assert.ok(app.includes("reply_to:directReplyTarget?.id||null"));
+  assert.ok(app.includes('reply_to:row.reply_to'));
+  assert.ok(app.includes("data-jump-reply="));
+  assert.ok(app.includes("action('reply','Ответить','chat')"));
+  assert.ok(app.includes('data-selection-reply'));
+  assert.ok(app.includes('data-selection-copy'));
+  assert.ok(app.includes("selectedMessageIds.size===1&&selectedMessageIds.has(String(m.id))"));
+});
+
 test('message actions open from the bubble and support long-press selection and desktop context menus', () => {
   assert.doesNotMatch(app, /class="message-more-button"/);
   assert.ok(app.includes("function openMessageActionBubble(m,expanded=false){"));
