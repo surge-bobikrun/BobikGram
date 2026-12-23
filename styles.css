@@ -2615,3 +2615,9 @@ body .profile-username-copy .iconbtn{width:27px;height:27px;min-width:27px;paddi
 body .community-details-card,body .direct-info-card{height:auto;min-height:0;max-height:none}
 body .community-profile-top,body .community-profile-copy,body .direct-info-hero{height:auto;min-height:0;max-height:none;overflow:visible}
 body .community-profile-copy .profile-username-card,body .direct-info-hero .profile-username-card{width:100%;white-space:normal;overflow-wrap:anywhere}
+
+body .poll-option-editor-list{display:grid;gap:7px;margin:7px 0}
+body .poll-option-editor-row{display:flex;align-items:center;gap:7px;min-width:0}
+body .poll-option-editor-row .field{flex:1;min-width:0}
+body .poll-option-editor-row .iconbtn{flex:0 0 34px;width:34px;height:34px;border-radius:10px;color:var(--muted)}
+body #directPollAddOption:disabled,body #communityPollAddOption:disabled{opacity:.45}
