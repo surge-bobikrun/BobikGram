@@ -527,7 +527,7 @@ test('contact cards navigate to a profile instead of silently opening a chat', (
 
 test('message actions open from the bubble and support long-press selection and desktop context menus', () => {
   assert.doesNotMatch(app, /class="message-more-button"/);
-  assert.ok(app.includes("function openMessageActionBubble(m){"));
+  assert.ok(app.includes("function openMessageActionBubble(m,expanded=false){"));
   assert.ok(app.includes("anchor=document.querySelector('.bubble"));
   assert.ok(app.includes('messagePressTimer=setTimeout('));
   assert.ok(app.includes('toggleMessageSelection(messagePressOrigin.id)'));
@@ -554,7 +554,9 @@ test('реакции сообщества ограничены настройк�
   assert.ok(communityReactionMigration.includes('v_allowed_reactions'));
   assert.ok(communityReactionMigration.includes('Эта реакция отключена в сообществе'));
   const directMenu = app.slice(app.indexOf('function openMessageActionBubble'), app.indexOf('function ', app.indexOf('function openMessageActionBubble') + 10));
-  assert.ok(directMenu.includes('QUICK_REACTIONS.map'));
+  assert.ok(directMenu.includes('visibleReactions.map'));
+  assert.ok(directMenu.includes('allReactions.slice(0,5)'));
+  assert.ok(directMenu.includes('data-pop-action=\"toggle-reactions\"'));
 });
 
 
