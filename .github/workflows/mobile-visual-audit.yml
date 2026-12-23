@@ -24,6 +24,12 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check design-system.js
+          node --check profile-save-guard.js
+          node --check supabase-debug-start.js
       - name: Run Node.js regression tests
         run: node --test tests/*.test.js
       - name: Run responsive browser audit
