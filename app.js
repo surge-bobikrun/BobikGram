@@ -92,6 +92,26 @@ document.addEventListener('click',async event=>{
 });
 document.addEventListener('error',event=>{const image=event.target;if(!image?.matches?.('.community-message-content img'))return;const placeholder=document.createElement('div');placeholder.className='community-media-placeholder';placeholder.setAttribute('role','img');placeholder.textContent='Не удалось загрузить медиа';image.replaceWith(placeholder)},true);
 
+function parseAlbumPayload(message){
+ try{const payload=JSON.parse(message?.body||'{}');return Array.isArray(payload.items)?payload:null}catch(_){return null}
+}
+function openAlbumPreview(payload,index=0){
+ const items=Array.isArray(payload?.items)?payload.items.filter(item=>httpUrl(item?.url)):[];if(!items.length){toast('Фотографии альбома недоступны');return}
+ let active=Math.max(0,Math.min(items.length-1,Number(index)||0));
+ const overlay=document.createElement('div');overlay.className='image-lightbox album-lightbox';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Альбом фотографий');
+ const previousOverflow=document.body.style.overflow;let closed=false,startX=0;
+ overlay.innerHTML='<div class="lightbox-top"><div class="lightbox-heading"><span class="lightbox-mark">BG</span><span><b class="lightbox-title">Фотоальбом</b><small class="album-counter"></small></span></div><div class="lightbox-tools"><button type="button" class="lightbox-tool album-prev" aria-label="Предыдущее фото">‹</button><button type="button" class="lightbox-tool album-next" aria-label="Следующее фото">›</button><button type="button" class="lightbox-close" aria-label="Закрыть">'+icon('close')+'</button></div></div><div class="lightbox-stage album-stage"><img class="lightbox-image album-image" alt=""><div class="lightbox-error hidden">Не удалось загрузить изображение.</div></div><div class="lightbox-caption album-caption"></div>';
+ const img=overlay.querySelector('.album-image'),counter=overlay.querySelector('.album-counter'),caption=overlay.querySelector('.album-caption'),stage=overlay.querySelector('.album-stage');
+ const render=()=>{img.src=httpUrl(items[active].url);img.alt=items[active].name||'Фото '+(active+1);counter.textContent=(active+1)+' из '+items.length;caption.textContent=payload.caption||'';overlay.querySelector('.album-prev').disabled=active===0;overlay.querySelector('.album-next').disabled=active===items.length-1;overlay.querySelector('.lightbox-error').classList.add('hidden');img.classList.remove('hidden')};
+ const close=()=>{if(closed)return;closed=true;overlay.remove();document.body.style.overflow=previousOverflow;document.removeEventListener('keydown',onKey)};
+ const move=delta=>{const next=active+delta;if(next<0||next>=items.length)return;active=next;render()};
+ const onKey=e=>{if(e.key==='Escape')close();else if(e.key==='ArrowLeft')move(-1);else if(e.key==='ArrowRight')move(1)};
+ overlay.querySelector('.lightbox-close').onclick=close;overlay.querySelector('.album-prev').onclick=()=>move(-1);overlay.querySelector('.album-next').onclick=()=>move(1);
+ stage.addEventListener('touchstart',e=>{startX=e.changedTouches[0]?.clientX||0},{passive:true});
+ stage.addEventListener('touchend',e=>{const delta=(e.changedTouches[0]?.clientX||0)-startX;if(Math.abs(delta)>45)move(delta<0?1:-1)},{passive:true});
+ img.addEventListener('error',()=>{overlay.querySelector('.lightbox-error').classList.remove('hidden');img.classList.add('hidden')});
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close()});document.body.append(overlay);document.body.style.overflow='hidden';document.addEventListener('keydown',onKey);render();
+}
 function openImagePreview(source,title='Просмотр изображения'){
  if(!source){toast('Изображение ещё не загружено');return}
  const isBlob=typeof Blob!=='undefined'&&source instanceof Blob;
@@ -442,6 +462,26 @@ async function refreshSignedMediaUrls(rows){
  for(const m of rows||[]){if(!m.file_url)continue;try{const u=new URL(m.file_url,location.origin),match=u.pathname.match(/\/storage\/v1\/object\/(?:sign|authenticated|public)\/([^/]+)\/(.+)$/);if(!match)continue;const bucket=match[1],path=decodeURIComponent(match[2]),token=u.searchParams.get('token');if(token){try{const payload=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(Number(payload.exp)>now+3600)continue}catch(_){}}const key=bucket+'|'+path;if(!groups.has(key))groups.set(key,{bucket,path,rows:[]});groups.get(key).rows.push(m)}catch(e){console.warn('Media URL parsing failed:',e.message)}}
  const byBucket=new Map();for(const item of groups.values()){if(!byBucket.has(item.bucket))byBucket.set(item.bucket,[]);byBucket.get(item.bucket).push(item)}
  await Promise.all([...byBucket].map(async([bucket,items])=>{const {data,error}=await sb.storage.from(bucket).createSignedUrls(items.map(x=>x.path),604800);if(error){console.warn('Media URL refresh failed:',error.message);return}const signed=new Map((data||[]).filter(x=>x.signedUrl).map(x=>[x.path,x.signedUrl]));for(const item of items){const url=signed.get(item.path);if(!url)continue;for(const m of item.rows)m.file_url=url}}));
+ const albumGroups=new Map();
+ for(const message of rows||[]){
+  if(message.kind!=='album')continue;
+  const payload=parseAlbumPayload(message);if(!payload)continue;
+  const bucket=message.community_id?'community-media':'chat-media';
+  for(const item of payload.items||[]){
+   if(!item.path)continue;
+   const key=bucket+'|'+item.path;if(!albumGroups.has(key))albumGroups.set(key,{bucket,path:item.path,refs:[]});
+   albumGroups.get(key).refs.push({message,item});
+  }
+ }
+ const albumByBucket=new Map();for(const item of albumGroups.values()){if(!albumByBucket.has(item.bucket))albumByBucket.set(item.bucket,[]);albumByBucket.get(item.bucket).push(item)}
+ await Promise.all([...albumByBucket].map(async([bucket,items])=>{
+  const {data,error}=await sb.storage.from(bucket).createSignedUrls(items.map(x=>x.path),604800);
+  if(error){console.warn('Album URL refresh failed:',error.message);return}
+  const signed=new Map((data||[]).filter(x=>x.signedUrl).map(x=>[x.path,x.signedUrl]));
+  const changed=new Set();
+  for(const group of items){const url=signed.get(group.path);if(!url)continue;for(const ref of group.refs){ref.item.url=url;changed.add(ref.message)}}
+  for(const message of changed){const payload=parseAlbumPayload(message);if(payload){message.body=JSON.stringify(payload);if(payload.items?.[0]?.url)message.file_url=payload.items[0].url}}
+ }));
 }
 
 const QUICK_REACTIONS=['❤️','👍','🔥','😂','😢','🤮','💩','😡'];
@@ -1391,6 +1431,12 @@ function renderBody(m){
  if(m.kind==='music')return renderCustomAudio(m,'Музыка');
  if(m.kind==='audio'||m.kind==='voice')return renderCustomAudio(m,m.kind==='voice'?'Голосовое сообщение':'Аудио');
  if(m.kind==='video'||m.kind==='circle')return renderCustomVideo(m);
+ if(m.kind==='album'){
+  const album=parseAlbumPayload(m),items=album?.items||[];
+  if(!items.length)return '<div class="muted">Альбом недоступен</div>';
+  const tiles=items.slice(0,9).map((item,index)=>{const url=httpUrl(item.url);return url?'<button type="button" class="album-tile" data-album-open="'+esc(m.id)+'" data-album-index="'+index+'" aria-label="Открыть фото '+(index+1)+'"><img src="'+esc(url)+'" alt="'+esc(item.name||'Фото '+(index+1))+'" loading="lazy">'+(index===8&&items.length>9?'<span class="album-more">+'+(items.length-9)+'</span>':'')+'</button>':''}).join('');
+  return '<div class="album-message"><div class="album-grid album-count-'+Math.min(items.length,4)+'">'+tiles+'</div>'+(album.caption?'<div class="body album-caption-text">'+messageTextMarkup(album.caption)+'</div>':'')+'</div>';
+ }
  if(m.kind==='image'||m.kind==='gif')return mediaUrl?'<img src="'+esc(mediaUrl)+'" alt="Изображение">'+(m.body?'<div class="body">'+esc(m.body)+'</div>':''):'<div class="muted">Изображение недоступно</div>';
   if(m.kind==='document')return mediaUrl?'<a class="document-message" href="'+esc(mediaUrl)+'" target="_blank" rel="noopener noreferrer"><span>'+icon('file')+'</span><span><b>'+esc(m.file_name||'Документ')+'</b><small>Открыть файл</small></span></a>':'<div class="muted">Файл недоступен</div>';
  if(m.kind==='sticker')return '<div class="sticker-message">'+esc(m.body||'🐶')+'</div>';
