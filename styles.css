@@ -1560,10 +1560,7 @@ body.light .panel,body.light .profile-card,body.light .community-list-row{box-sh
 .community-edit{margin-left:auto}.community-chat-header .community-edit{font-size:18px}
 
 
-/* Floating message actions inspired by Telegram's compact context bubble. */
-.bubble{position:relative;padding-right:38px}
-.message-more-button{position:absolute;right:5px;top:6px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--muted);opacity:.7;font-size:20px;line-height:1}
-.message-more-button:active{background:var(--surface-3)}
+/* Message action popovers now open from the message surface itself. */
 .message-action-dialog{display:grid;gap:9px}
 .message-action-reactions{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;padding:7px;border-radius:15px;background:var(--surface-2)}
 .message-action-emoji{border:0;border-radius:10px;background:transparent;padding:7px 1px;font-size:21px}
@@ -2610,3 +2607,8 @@ body #screen:not(.community-screen)>.community-page{
 .top-people-search:hover{background:var(--surface-2)}
 .top-people-search:active{transform:scale(.94)}
 .top.searching .top-people-search{display:none!important}
+
+/* Safe clickable text inside chat messages. */
+.bubble{touch-action:pan-y}
+.bubble .body a,.community-message-content .body a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.message-mention{display:inline;vertical-align:baseline;border:0;background:transparent;color:var(--accent);padding:0;margin:0;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
