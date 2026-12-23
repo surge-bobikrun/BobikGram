@@ -218,7 +218,10 @@ function normalizeSettings(){
  if(settings.colorTheme==='midnight'||!design?.COLOR_THEMES?.[settings.colorTheme])settings.colorTheme='classic';if(!design?.WALLPAPERS?.[settings.wallpaper])settings.wallpaper='bobik';
  const intensity=Number(settings.wallpaperIntensity??design?.WALLPAPERS?.[settings.wallpaper]?.intensity??.12);settings.wallpaperIntensity=Number.isFinite(intensity)?Math.max(0,Math.min(.22,intensity)):(design?.WALLPAPERS?.[settings.wallpaper]?.intensity??.12);
  settings.wallpaperPatternOff=settings.wallpaperPatternOff===true;settings.wallpaperOverrides=settings.wallpaperOverrides&&typeof settings.wallpaperOverrides==='object'?settings.wallpaperOverrides:{};
- settings.compactChats=settings.compactChats==='off'?'off':'on';return settings;
+ settings.compactChats=settings.compactChats==='off'?'off':'on';
+ settings.pinnedChats=Array.isArray(settings.pinnedChats)?[...new Set(settings.pinnedChats.map(String).filter(Boolean))]:[];
+ settings.pinnedMessages=settings.pinnedMessages&&typeof settings.pinnedMessages==='object'&&!Array.isArray(settings.pinnedMessages)?settings.pinnedMessages:{};
+ return settings;
 }
 function appearanceSettingsSnapshot(){return {mode:settings.mode||settings.theme||'dark',theme:settings.mode||settings.theme||'dark',colorTheme:settings.colorTheme||'classic',wallpaper:settings.wallpaper||'bobik',wallpaperIntensity:settings.wallpaperIntensity??.12,wallpaperPatternOff:!!settings.wallpaperPatternOff,wallpaperOverrides:settings.wallpaperOverrides||{},customWallpaperData:settings.customWallpaperData||''}}
 function persistAppearanceSettings(savedAt=Date.now()){if(!user?.id)return;localAppearanceTimestamp=savedAt;try{const appearance=appearanceSettingsSnapshot();localStorage.setItem('bg-appearance-v2:'+String(user.id),JSON.stringify({appearance,savedAt}));localStorage.setItem('bg-appearance-bootstrap-v1',JSON.stringify({mode:appearance.mode,colorTheme:appearance.colorTheme,wallpaper:appearance.wallpaper}))}catch(error){console.warn('Local appearance cache unavailable:',error?.message||error)}}
@@ -1346,10 +1349,10 @@ async function loadPinnedMessage(key){
   const {data,error}=await sb.from('message_pins').select('message_id').eq(field,targetId).maybeSingle();
   if(error)throw error;
   const pins={...(settings.pinnedMessages||{})};
+  // The database is authoritative: a missing row means the message is not pinned.
   if(data?.message_id!==undefined&&data?.message_id!==null)pins[rawKey]=String(data.message_id);
-  else if(!pins[rawKey])delete pins[rawKey];
+  else delete pins[rawKey];
   settings.pinnedMessages=pins;
-  if(!data?.message_id&&pins[rawKey])void setPinnedMessage(rawKey,pins[rawKey]);
   return true;
  }catch(error){console.warn('Pinned message load failed:',error?.message||error);return false}
 }
@@ -1965,7 +1968,20 @@ async function openCommunity(id){
   if(pollResult.error){console.warn('Community polls unavailable:',pollResult.error?.message||pollResult.error);pollResult={data:[],error:null}}
   communityMembers=(memberResult.data||[]).filter(m=>!m.banned);
  const my=communityMembers.find(m=>String(m.user_id)===String(user.id)),joined=!!my&&!my.banned,admin=['owner','admin'].includes(my?.role);
- communityPosts=(postResult.data||[]).reverse();const mediaRefresh=refreshSignedMediaUrls(communityPosts);communityPolls=pollResult.data||[];
+ communityPosts=(postResult.data||[]).reverse();
+ const communityPinKey='community:'+String(id);
+ await loadPinnedMessage(communityPinKey);
+ if(request!==communityOpenSeq||String(activeCommunity?.id)!==String(id))return;
+ const pinnedCommunityMessageId=settings.pinnedMessages?.[communityPinKey];
+ if(pinnedCommunityMessageId&&!communityPosts.some(message=>String(message.id)===String(pinnedCommunityMessageId))){
+  try{
+   const {data:pinnedMessage,error:pinnedError}=await sb.from('messages').select('*').eq('id',pinnedCommunityMessageId).eq('community_id',id).maybeSingle();
+   if(pinnedError)recordSupabaseError('Загрузить закреплённое сообщение сообщества',pinnedError);
+   else if(pinnedMessage)communityPosts.unshift({...pinnedMessage,pinnedContext:true});
+  }catch(error){recordSupabaseError('Загрузить закреплённое сообщение сообщества',error)}
+ }
+ communityPosts.sort((a,b)=>Date.parse(a.created_at||0)-Date.parse(b.created_at||0)||String(a.id).localeCompare(String(b.id)));
+ const mediaRefresh=refreshSignedMediaUrls(communityPosts);communityPolls=pollResult.data||[];
  const memberIds=[...new Set(communityMembers.map(m=>m.user_id))];
  if(memberIds.length&&!sameCommunity){
   let memberProfiles=[];try{const {data,error}=await sb.from('public_profiles').select('id,name,username,avatar_url,badge').in('id',memberIds);if(error)throw error;memberProfiles=data||[]}catch(error){if(request!==communityOpenSeq)return;console.warn('Community member profiles failed:',error?.message||error);toast(friendlyUserError(error,'загрузить участников'))}
