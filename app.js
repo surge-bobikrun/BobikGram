@@ -981,6 +981,10 @@ function connectCommunityPresence(id,c,members){
    if(payload.eventType==='DELETE')sharedMessagePins.delete(pinKey);else if(row?.message_id!==undefined)sharedMessagePins.set(pinKey,row);
    renderPinnedMessage('communityPinned',pinKey,communityPosts);
   })
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'community_polls',filter:'community_id=eq.'+key},payload=>{
+   if(String(activeCommunity?.id)!==key)return;
+   const pollId=payload.new?.id;if(pollId)void refreshCommunityPoll(pollId);
+  })
   .on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:'community_id=eq.'+key},payload=>{
    if(String(activeCommunity?.id)!==key)return;
    if(payload.eventType==='INSERT'&&payload.new){
