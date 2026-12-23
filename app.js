@@ -618,7 +618,7 @@ async function sendMessage(body,kind='text',file=null,retryRow=null){
  setConversationLast(target.id,data);if(String(current?.id)===String(target.id)&&String(directReplyTarget?.id||'')===String(row.reply_to||''))clearDirectReply();return true;
 }
 $('sendBtn').onclick=()=>{let v=$('messageInput').value.trim();if(v)sendMessage(v)};$('messageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('sendBtn').click()}});
-$('attachBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async()=>{const f=$('fileInput').files[0],target=current;if(!f||!target)return;try{const safeName=f.name.replace(/[\\/\\\\]/g,'_').slice(0,120),path=`${target.id}/${user.id}/${crypto.randomUUID()}-${safeName}`;const {error}=await sb.storage.from('chat-media').upload(path,f,{contentType:f.type||'application/octet-stream'});if(error)throw error;const {data,error:signedError}=await sb.storage.from('chat-media').createSignedUrl(path,604800);if(signedError||!data?.signedUrl)throw signedError||new Error('Не удалось получить ссылку на файл');const kind=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':f.type.startsWith('audio/')?'audio':'document';if(current?.id!==target.id){await sb.storage.from('chat-media').remove([path]);toast('Чат уже закрыт — файл не отправлен.');return}await sendMessage('',kind,{url:data.signedUrl,name:f.name,type:f.type,size:f.size})}catch(e){toast('Не удалось отправить файл: '+(e.message||e))}finally{$('fileInput').value=''}};
+$('attachBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async()=>{const original=$('fileInput').files[0],target=current;if(!original||!target)return;let storedPath='';try{const f=await compressJpegForUpload(original);if(current?.id!==target.id){toast('Чат уже закрыт — файл не отправлен.');return}const safeName=f.name.replace(/[\\/\\\\]/g,'_').slice(0,120),path=`${target.id}/${user.id}/${crypto.randomUUID()}-${safeName}`;storedPath=path;const {error}=await sb.storage.from('chat-media').upload(path,f,{contentType:f.type||'application/octet-stream'});if(error)throw error;const {data,error:signedError}=await sb.storage.from('chat-media').createSignedUrl(path,604800);if(signedError||!data?.signedUrl)throw signedError||new Error('Не удалось получить ссылку на файл');const kind=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':f.type.startsWith('audio/')?'audio':'document';if(current?.id!==target.id){await sb.storage.from('chat-media').remove([path]);storedPath='';toast('Чат уже закрыт — файл не отправлен.');return}const sent=await sendMessage('',kind,{url:data.signedUrl,name:f.name,type:f.type,size:f.size});if(sent)storedPath='';else void sb.storage.from('chat-media').remove([path])}catch(e){if(storedPath)void sb.storage.from('chat-media').remove([storedPath]);toast('Не удалось отправить файл: '+(e.message||e))}finally{$('fileInput').value=''}};
 if($('emojiBtn'))$('emojiBtn').onclick=()=>openModal(`<h3>Эмодзи</h3><div class="emoji-grid">${'😀 😃 😄 😁 😆 😅 😂 🙂 🙃 😉 😊 😍 🥰 😎 🤔 🫡 😭 😡 🤨 🥹 ❤️ 💙 💜 🔥 ✨ 🐶 🐕 🐱 🍌 🚛'.split(' ').map(e=>`<button data-emoji="${e}">${e}</button>`).join('')}</div><p class="small muted">Нажми на эмодзи, чтобы отправить.</p>`);$('modalContent').onclick=e=>{let b=e.target.closest('[data-emoji]');if(b){sendMessage(b.dataset.emoji,'text');closeModal()}};
 $('messages').onclick=async e=>{const retry=e.target.closest('[data-retry-message]');if(retry){const failed=messages.find(item=>String(item.id)===String(retry.dataset.retryMessage)&&item.failed);if(failed){retry.disabled=true;const file=failed.file_url?{url:failed.file_url,name:failed.file_name||'Вложение',type:failed.file_mime||'',size:failed.file_size||0}:null;await sendMessage(failed.body||'',failed.kind||'text',file,failed)}return}if(e.target.closest('#loadOlderMessages')){await loadOlderMessages();return}const closePoll=e.target.closest('[data-close-direct-poll]');if(closePoll){const m=messages.find(x=>String(x.id)===String(closePoll.dataset.closeDirectPoll));if(m&&await openCustomConfirm('Закрыть опрос?','Участники больше не смогут голосовать. Результаты останутся в чате.','Закрыть'))await closeDirectPoll(m);return}let art=e.target.closest('.bubble');if(!art)return;let m=messages.find(x=>String(x.id)===String(art.dataset.id));if(!m)return;let act=e.target.closest('[data-act]')?.dataset.act;if(e.target.closest('[data-react]')){let emoji=e.target.closest('[data-react]').dataset.react;return toggleReaction(m,emoji)}if(act==='copy'){await navigator.clipboard.writeText(m.body||m.file_url||'');toast('Скопировано')}if(act==='delete'){if(await openCustomConfirm('Удалить сообщение?','Сообщение и вложение будут удалены из истории.','Удалить'))await deleteMessagePermanently(m)}if(act==='edit'){let body=await openCustomText('Изменить сообщение','Изменения увидит собеседник.',m.body||'','Сообщение');if(body!==null){let {data,error}=await sb.from('messages').update({body}).eq('id',m.id).select('body,edited_at').single();if(error)toast(error.message);else{Object.assign(m,data);cacheDirectMessages(current.id,messages);renderMessages()}}}if(act==='react'){let emoji='❤️';toggleReaction(m,emoji)}if(act==='forward')openForwardChooser(m)};
 function reactionToggleValue(source,emoji,uid=user?.id){const r=JSON.parse(JSON.stringify(source||{})),arr=Array.isArray(r[emoji])?r[emoji]:[];r[emoji]=arr.some(x=>String(x)===String(uid))?arr.filter(x=>String(x)!==String(uid)):[...arr,uid];if(!r[emoji].length)delete r[emoji];return r}
@@ -1509,8 +1509,29 @@ async function voteDirectPoll(messageId,option){
   const {data,error}=await sb.rpc('vote_direct_poll',{p_message_id:messageId,p_option:Number(option)});
     if(error){m.reactions=before;recordDirectMessageChange(m);if(current)cacheDirectMessages(current.id,messages);renderMessages();toast(error.message)}else{if(data&&typeof data==='object')m.reactions=data;recordDirectMessageChange(m);if(current)cacheDirectMessages(current.id,messages);renderMessages()}
 }
+async function compressJpegForUpload(file){
+ if(!(file instanceof File)||file.type!=='image/jpeg'||file.size<320*1024)return file;
+ let bitmap=null;
+ try{
+  if(typeof createImageBitmap!=='function')return file;
+  bitmap=await createImageBitmap(file);
+  const maxDimension=1920,scale=Math.min(1,maxDimension/Math.max(bitmap.width,bitmap.height));
+  if(scale>=1&&file.size<900*1024)return file;
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const context=canvas.getContext('2d',{alpha:false});if(!context)return file;
+  context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.82));
+  if(!blob||blob.size>=file.size*.97)return file;
+  const name=String(file.name||'photo.jpg').replace(/\\.[^.]+$/,'')+'.jpg';
+  return new File([blob],name,{type:'image/jpeg',lastModified:file.lastModified||Date.now()});
+ }catch(error){
+  console.warn('JPEG compression skipped; original will be uploaded:',error?.message||error);
+  return file;
+ }finally{bitmap?.close?.()}
+}
 async function sendDirectFile(file,forcedKind=null,caption=''){
  const target=current;if(!target||!file)return false;
+ file=await compressJpegForUpload(file);
  const clean=file.name.replace(/[\/\\]/g,'_').slice(0,120),path=target.id+'/'+user.id+'/'+crypto.randomUUID()+'-'+clean;
   let stored=false;
  try{
@@ -1525,6 +1546,7 @@ async function sendDirectFile(file,forcedKind=null,caption=''){
 }
 async function sendCommunityFile(file,communityId,forcedKind=null,caption=''){
  if(!file||!communityId)return false;
+ file=await compressJpegForUpload(file);
  const clean=file.name.replace(/[\/\\]/g,'_').slice(0,120),path=communityId+'/'+user.id+'/'+crypto.randomUUID()+'-'+clean;
   let stored=false;
  try{
