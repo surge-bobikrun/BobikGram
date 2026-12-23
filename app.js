@@ -523,14 +523,58 @@ function openMessageActionBubble(m,expanded=false){
  });
 }
 async function copyForwardMedia(m,target){
- const sourceUrl=httpUrl(m?.file_url);if(!sourceUrl)throw new Error('У вложения нет доступной ссылки.');
- const parsed=new URL(sourceUrl),match=parsed.pathname.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/);
- if(!match||!['chat-media','community-media'].includes(match[1]))throw new Error('Не удалось подготовить вложение к пересылке.');
- let sourcePath;try{sourcePath=decodeURIComponent(match[2])}catch(_){throw new Error('Ссылка на вложение повреждена.')}
- const {data:blob,error:downloadError}=await sb.storage.from(match[1]).download(sourcePath);if(downloadError||!blob)throw downloadError||new Error('Не удалось загрузить исходное вложение.');
- const bucket=target.type==='chat'?'chat-media':'community-media',name=String(m.file_name||'attachment').replace(/[\/\\]/g,'_').slice(0,120)||'attachment',path=target.id+'/'+user.id+'/'+crypto.randomUUID()+'-'+name;
- const {error:uploadError}=await sb.storage.from(bucket).upload(path,blob,{contentType:m.file_mime||blob.type||'application/octet-stream'});if(uploadError)throw uploadError;
- try{const {data,error}=await sb.storage.from(bucket).createSignedUrl(path,604800);if(error||!data?.signedUrl)throw error||new Error('Не удалось подготовить ссылку на копию.');return {file_url:data.signedUrl,file_name:m.file_name||name,file_mime:m.file_mime||blob.type||'application/octet-stream',file_size:m.file_size??blob.size,cleanup:()=>sb.storage.from(bucket).remove([path])}}catch(error){await sb.storage.from(bucket).remove([path]);throw error}
+ const bucket=target.type==='chat'?'chat-media':'community-media';
+ const prefix=target.id+'/'+user.id+'/'+crypto.randomUUID();
+ const album=m?.kind==='album'?parseAlbumPayload(m):null;
+ const sourceItems=album?.items?.length?album.items:null;
+ const uploads=[];
+ const copyOne=async(sourcePath,name,mime)=>{
+  if(!sourcePath)throw new Error('У вложения отсутствует путь к файлу.');
+  const {data:blob,error:downloadError}=await sb.storage.from(sourceItems?'chat-media':sourceBucket).download(sourcePath);
+  if(downloadError||!blob)throw downloadError||new Error('Не удалось загрузить исходное вложение.');
+  const safeName=String(name||'attachment').replace(/[\\/\\\\]/g,'_').slice(0,120)||'attachment';
+  const path=prefix+'-'+crypto.randomUUID()+'-'+safeName;
+  const {error:uploadError}=await sb.storage.from(bucket).upload(path,blob,{contentType:mime||blob.type||'application/octet-stream'});
+  if(uploadError)throw uploadError;
+  uploads.push({path,name:name||safeName,mime:mime||blob.type||'application/octet-stream',size:blob.size||0});
+ };
+ let sourceBucket=null;
+ try{
+  if(sourceItems){
+   const first=sourceItems[0];
+   const firstUrl=httpUrl(first?.url||m.file_url),parsed=firstUrl?new URL(firstUrl):null;
+   const match=parsed?.pathname.match(/\\/storage\\/v1\\/object\\/(?:public|sign|authenticated)\\/([^/]+)\\/(.+)$/);
+   sourceBucket=match?.[1]||'chat-media';
+   if(!['chat-media','community-media'].includes(sourceBucket))throw new Error('Не удалось определить хранилище альбома.');
+   for(const item of sourceItems){
+    let path=String(item.path||'');
+    if(!path){
+     const url=httpUrl(item.url);const parsedUrl=url?new URL(url):null;
+     const pathMatch=parsedUrl?.pathname.match(/\\/storage\\/v1\\/object\\/(?:public|sign|authenticated)\\/[^/]+\\/(.+)$/);
+     if(pathMatch){try{path=decodeURIComponent(pathMatch[1])}catch(_){path=pathMatch[1]}}
+    }
+    await copyOne(path,item.name,item.mime);
+   }
+  }else{
+   const sourceUrl=httpUrl(m?.file_url);if(!sourceUrl)throw new Error('У вложения нет доступной ссылки.');
+   const parsed=new URL(sourceUrl),match=parsed.pathname.match(/\\/storage\\/v1\\/object\\/(?:public|sign|authenticated)\\/([^/]+)\\/(.+)$/);
+   if(!match||!['chat-media','community-media'].includes(match[1]))throw new Error('Не удалось подготовить вложение к пересылке.');
+   sourceBucket=match[1];let sourcePath;try{sourcePath=decodeURIComponent(match[2])}catch(_){throw new Error('Ссылка на вложение повреждена.')}
+   await copyOne(sourcePath,m.file_name,m.file_mime);
+  }
+  const {data,error}=await sb.storage.from(bucket).createSignedUrls(uploads.map(item=>item.path),604800);
+  if(error)throw error;
+  const urls=new Map((data||[]).filter(item=>item.signedUrl).map(item=>[item.path,item.signedUrl]));
+  if(uploads.some(item=>!urls.has(item.path)))throw new Error('Не удалось подготовить ссылки на скопированные файлы.');
+  const signed=uploads.map(item=>({...item,url:urls.get(item.path)}));
+  const first=signed[0];
+  let body=m.body||'';
+  if(sourceItems)body=JSON.stringify({...album,items:signed});
+  return {body,file_url:first.url,file_name:first.name,file_mime:first.mime,file_size:signed.reduce((sum,item)=>sum+Number(item.size||0),0),cleanup:()=>sb.storage.from(bucket).remove(uploads.map(item=>item.path))};
+ }catch(error){
+  if(uploads.length)await sb.storage.from(bucket).remove(uploads.map(item=>item.path)).catch(()=>{});
+  throw error;
+ }
 }
 function openForwardChooser(items){
  const batch=(Array.isArray(items)?items:[items]).filter(Boolean),completed=new Set();let forwarding=false,cancelForward=false;if(!batch.length)return;
