@@ -1203,6 +1203,7 @@ async function deleteMessagePermanently(m){
   recordDirectMessageChange(m,true);messages=messages.filter(x=>String(x.id)!==String(m.id));if(current)cacheDirectMessages(current.id,messages);
  for(const [key,rows] of messageCache){messageCache.set(key,rows.filter(x=>String(x.id)!==String(m.id)));messageCacheAt.set(key,String(current?.id)===key?Date.now():0)}
   removeCommunityPost(m.id);
+ for(const [pinKey,pin] of [...sharedMessagePins])if(String(pin.message_id)===String(m.id)){sharedMessagePins.delete(pinKey);if(String(current?.id)===pinKey)renderPinnedMessage('pinnedBar',pinKey,messages);if('community:'+String(activeCommunity?.id||'')===pinKey)renderPinnedMessage('communityPinned',pinKey,communityPosts)}
   if(current){renderMessages();if(String(current.id)===String(m.conversation_id)){const latest=messages.filter(x=>!x.pinnedContext).slice().reverse().find(x=>String(x.conversation_id)===String(current.id));setConversationLast(current.id,latest)}}
  if(activeCommunity)renderPinnedMessage('communityPinned','community:'+String(activeCommunity.id),communityPosts);
  const pinned={...(settings.pinnedMessages||{})};let changed=false;for(const [key,id] of Object.entries(pinned))if(String(id)===String(m.id)){delete pinned[key];changed=true}if(changed){settings.pinnedMessages=pinned;void saveSettings()}
