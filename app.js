@@ -1287,6 +1287,25 @@ function bindCustomMediaPlayers(root){
   update();
  });
 }
+function messageTextMarkup(value){
+ const source=String(value??''),pattern=/https?:\\/\\/[^\\s<>"']+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|@[A-Za-z0-9_]{5,32}|\\+?\\d[\\d\\s().-]{6,}\\d/gi;
+ let html='',last=0;
+ for(const match of source.matchAll(pattern)){
+  const raw=match[0],index=match.index;html+=esc(source.slice(last,index));
+  if(raw.startsWith('@')){
+   html+='<button type="button" class="message-mention" data-open-username="'+esc(raw.slice(1))+'">'+esc(raw)+'</button>';
+  }else if(/^https?:\\/\\//i.test(raw)){
+   let clean=raw,tail='';while(/[),.!?;:]$/.test(clean)){tail=clean.slice(-1)+tail;clean=clean.slice(0,-1)}
+   const safe=httpUrl(clean);html+=safe?'<a href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer">'+esc(clean)+'</a>':esc(clean);html+=esc(tail);
+  }else if(raw.includes('@')){
+   html+='<a href="mailto:'+esc(raw)+'">'+esc(raw)+'</a>';
+  }else{
+   html+='<a href="tel:'+esc(raw.replace(/[^+\\d]/g,''))+'">'+esc(raw)+'</a>';
+  }
+  last=index+raw.length;
+ }
+ return (html+esc(source.slice(last))).replace(/\\n/g,'<br>');
+}
 function renderBody(m){
  const mediaUrl=httpUrl(m.file_url);
  if(m.kind==='poll')return renderDirectPoll(m);
@@ -1300,7 +1319,7 @@ function renderBody(m){
  if(m.kind==='image'||m.kind==='gif')return mediaUrl?'<img src="'+esc(mediaUrl)+'" alt="Изображение">'+(m.body?'<div class="body">'+esc(m.body)+'</div>':''):'<div class="muted">Изображение недоступно</div>';
   if(m.kind==='document')return mediaUrl?'<a class="document-message" href="'+esc(mediaUrl)+'" target="_blank" rel="noopener noreferrer"><span>'+icon('file')+'</span><span><b>'+esc(m.file_name||'Документ')+'</b><small>Открыть файл</small></span></a>':'<div class="muted">Файл недоступен</div>';
  if(m.kind==='sticker')return '<div class="sticker-message">'+esc(m.body||'🐶')+'</div>';
- return '<div class="body">'+esc(m.body||'')+'</div>';
+ return '<div class="body">'+messageTextMarkup(m.body||'')+'</div>';
 }
 function renderMessages(){
  const box=$('messages');if(!box)return;
@@ -1579,12 +1598,14 @@ $('messages').onclick=async e=>{
  const jumpUnread=e.target.closest('[data-jump-unread]');if(jumpUnread){document.querySelector('.bubble[data-id="'+CSS.escape(String(jumpUnread.dataset.jumpUnread))+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
  const jump=e.target.closest('[data-jump-pin]');if(jump){document.querySelector('[data-id="'+jump.dataset.jumpPin+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
  const unpin=e.target.closest('[data-unpin-key]');if(unpin){await setPinnedMessage(unpin.dataset.unpinKey,null);renderMessages();return}
+ const mention=e.target.closest('[data-open-username]');if(mention){await openUsernameProfile(mention.dataset.openUsername);return}
  const closePoll=e.target.closest('[data-close-direct-poll]');if(closePoll){const m=messages.find(x=>String(x.id)===String(closePoll.dataset.closeDirectPoll));if(m&&await openCustomConfirm('Закрыть опрос?','Участники больше не смогут голосовать. Результаты останутся в чате.','Закрыть'))await closeDirectPoll(m);return}
  const poll=e.target.closest('[data-direct-poll]');if(poll){await voteDirectPoll(poll.dataset.directPoll,Number(poll.dataset.option));return}
  const contact=e.target.closest('[data-open-contact]');if(contact){await openPublicProfileCard(contact.dataset.openContact);return}
  const art=e.target.closest('.bubble');if(!art)return;
  const m=messages.find(x=>String(x.id)===String(art.dataset.id));if(!m)return;
  const react=e.target.closest('[data-react]');if(react){await toggleReaction(m,react.dataset.react);return}
+ const photo=e.target.closest('.bubble img');if(photo){openImagePreview(photo.currentSrc||photo.src,'Просмотр изображения');return}
  if(selectedMessageIds.size&&!e.target.closest('button,a,video,audio,[data-direct-poll],[data-open-contact]')){toggleMessageSelection(m.id);return}
  if(e.target.closest('a,button,video,audio,[data-direct-poll],[data-open-contact]')||window.getSelection?.().toString())return;
  const act=e.target.closest('[data-act]')?.dataset.act;
@@ -1811,6 +1832,8 @@ async function openCommunity(id){
   $('communityDocumentInput').onchange=()=>{openMediaPreview([...$('communityDocumentInput').files],'community','document');$('communityDocumentInput').value=''};
  }
  $('screen').onclick=async e=>{
+  const mention=e.target.closest('[data-open-username]');if(mention){await openUsernameProfile(mention.dataset.openUsername);return}
+  const photo=e.target.closest('[data-community-message] img');if(photo){openImagePreview(photo.currentSrc||photo.src,'Просмотр изображения');return}
   const contact=e.target.closest('[data-open-contact]');if(contact){await openPublicProfileCard(contact.dataset.openContact);return}
   const jump=e.target.closest('[data-jump-pin]');if(jump){$('communityTimeline').querySelector('[data-community-message="'+jump.dataset.jumpPin+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
    const unpin=e.target.closest('[data-unpin-key]');if(unpin){await setPinnedMessage(key,null);renderPinnedMessage('communityPinned',key,communityPosts);return}
@@ -1885,6 +1908,15 @@ async function createCommunityInvite(c){
  try{await navigator.clipboard.writeText(link);toast('Приглашение скопировано')}catch(_){openModal('<div class="dialog-head"><h3>Ссылка-приглашение</h3><button class="iconbtn" id="inviteLinkClose">×</button></div><input class="field" readonly value="'+esc(link)+'">');$('inviteLinkClose').onclick=closeModal}
 }
 
+async function openUsernameProfile(raw){
+ const handle=String(raw??'').trim().replace(/^@/,'').toLowerCase();if(!handle)return;
+ const cached=people.find(person=>String(person.username||'').toLowerCase()===handle);
+ if(cached){await openPublicProfileCard(cached.id);return}
+ const {data,error}=await sb.from('public_profiles').select('id').eq('username',handle).maybeSingle();
+ if(error){toast(friendlyUserError(error,'найти профиль'));return}
+ if(!data?.id){toast('Пользователь @'+handle+' не найден.');return}
+ await openPublicProfileCard(data.id);
+}
 async function openPublicProfileCard(uid){
  const cached=communityProfileMap[String(uid)]||people.find(p=>String(p.id)===String(uid));
  let p=cached;
