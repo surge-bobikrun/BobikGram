@@ -573,7 +573,7 @@ function installMessageLongPressHandlers(){
  document.addEventListener('pointerdown',event=>{
   if(event.button!==undefined&&event.button!==0)return;
   const node=event.target.closest('.bubble[data-id],.community-message[data-community-message]');
-  if(!node||event.target.closest('button,a,input,textarea,select,audio,video,[data-player-play],[data-player-seek]'))return;
+  if(!node||event.target.closest('button,a,input,textarea,select,audio,[data-player-play],[data-player-seek]'))return;
   clearTimeout(messageLongPressTimer);
   const community=node.hasAttribute('data-community-message'),id=community?node.dataset.communityMessage:node.dataset.id;
   const scope=community?'community:'+String(activeCommunity?.id||''):'chat:'+String(current?.id||'');
@@ -1164,7 +1164,7 @@ async function loadCommunities(force=false){
  }catch(error){if(seq===communityListLoadSeq&&String(user?.id)===ownerId)toast(friendlyUserError(error,'загрузить сообщества'));return false}
  if(seq!==communityListLoadSeq||String(user?.id)!==ownerId)return false;
  const [own,pub,created]=results;
- if(own.error||pub.error){toast(friendlyUserError(own.error||pub.error,'загрузить сообщества'));return false}
+ if(own.error||pub.error||created.error){toast(friendlyUserError(own.error||pub.error||created.error,'загрузить сообщества'));return false}
  const byId=new Map();[...(own.data||[]),...(pub.data||[]),...(created.data||[])].forEach(community=>byId.set(String(community.id),community));
  let signed;
  try{signed=await signCommunityRows([...byId.values()])}
@@ -1581,7 +1581,7 @@ async function preparePhotoUpload(file,bucket,scopeId){
 function openMediaPreview(fileList,context='chat',forcedKind=null){
  let files=[...(fileList||[])].filter(f=>f instanceof File);if(!files.length)return;
  if(files.length>9){files=files.slice(0,9);toast('За один раз можно отправить не больше 9 файлов.')}
- const mediaOnly=context!=='comments'&&!['music','document'].includes(forcedKind);
+ const mediaOnly=context!=='comments'&&!['music','document'].includes(forcedKind)&&files.every(file=>file.type.startsWith('image/')||file.type.startsWith('video/'));
  mediaPreviewUrls=files.map(f=>URL.createObjectURL(f));
  const tiles=files.map((f,i)=>'<div class="media-preview-tile">'+(f.type.startsWith('image/')?'<img src="'+esc(mediaPreviewUrls[i])+'" alt="">':f.type.startsWith('video/')?'<video src="'+esc(mediaPreviewUrls[i])+'" controls muted playsinline></video>':'<span>'+icon(f.type.startsWith('audio/')?'music':'file',28)+'</span>')+'<small>'+esc(f.name)+' · '+Math.max(1,Math.round(f.size/1024))+' КБ</small></div>').join('');
  openModal('<div class="media-preview-sheet"><div class="dialog-head"><div><span class="eyebrow">ПРЕДПРОСМОТР</span><h3>'+files.length+' '+(files.length===1?'вложение':'вложения')+'</h3></div><button type="button" class="iconbtn" id="mediaPreviewClose" aria-label="Закрыть">'+icon('close')+'</button></div><div class="media-preview-grid">'+tiles+'</div><textarea class="field media-caption" id="mediaCaption" maxlength="2000" rows="3" placeholder="Подпись к медиа…"></textarea><progress class="media-queue-progress" id="mediaQueueProgress" max="'+files.length+'" value="0"></progress><div class="row between"><span class="small muted" id="mediaSendProgress">Можно добавить подпись и отправить.</span><span class="media-queue-actions"><button type="button" class="btn" id="mediaPreviewCancel">Отмена</button><button type="button" class="btn primary" id="mediaPreviewSend">Отправить</button></span></div></div>');
