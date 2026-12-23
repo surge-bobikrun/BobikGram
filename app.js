@@ -450,13 +450,16 @@ const QUICK_REACTIONS=['❤️','👍','🔥','😂','😢','🤮','💩','😡'
 const EXTRA_REACTIONS=['🥰','😍','😘','👏','🎉','✨','💯','🤔','😎','🥳','😭','😱','🤬','👎','🙏','🐶','🐱','💀','🤡','🫡'];
 function communityAllowedReactions(community){if(!community||community.reactions_enabled===false)return[];const allowed=Array.isArray(community.allowed_reactions)?community.allowed_reactions:['❤️','👍','🔥','😂','😮','😢'];return [...new Set([...QUICK_REACTIONS,'😮',...EXTRA_REACTIONS])].filter(emoji=>allowed.includes(emoji))}
 function toggleMessageSelection(id){const key=String(id);if(selectedMessageIds.has(key))selectedMessageIds.delete(key);else selectedMessageIds.add(key);renderMessages()}
-function openMessageActionBubble(m){
+function openMessageActionBubble(m,expanded=false){
  const mine=String(m.sender)===String(user.id),anchor=document.querySelector('.bubble[data-id="'+CSS.escape(String(m.id))+'"]');if(!anchor)return;
- const reactions=QUICK_REACTIONS.map(x=>'<button type="button" data-pop-action="react" data-value="'+esc(x)+'">'+esc(x)+'</button>').join('');
+ const allReactions=[...new Set([...QUICK_REACTIONS,...EXTRA_REACTIONS])],visibleReactions=expanded?allReactions:allReactions.slice(0,5);
+ const reactions=visibleReactions.map(x=>'<button type="button" data-pop-action="react" data-value="'+esc(x)+'" aria-label="Реакция '+esc(x)+'">'+esc(x)+'</button>').join('');
+ const expand='<button type="button" class="reaction-expand" data-pop-action="toggle-reactions" data-value="'+(expanded?'collapse':'expand')+'" aria-label="'+(expanded?'Свернуть реакции':'Все реакции')+'">'+(expanded?'⌃':'›')+'</button>';
  const action=(key,label,ic)=>'<button type="button" data-pop-action="'+key+'">'+icon(ic)+' '+label+'</button>';
  const isPinned=String(sharedMessagePins.get(String(current.id))?.message_id??settings.pinnedMessages?.[String(current.id)]??'')===String(m.id);
- const html='<div class="popover-reactions">'+reactions+'</div>'+action('select',selectedMessageIds.has(String(m.id))?'Снять выделение':'Выбрать сообщение','check')+action('pin',isPinned?'Открепить':'Закрепить',isPinned?'pinFilled':'pin')+action('copy','Копировать','text')+action('forward','Переслать','send')+(mine?action('edit','Изменить','edit')+action('delete','Удалить','close'):'');
+ const html='<div class="popover-reactions '+(expanded?'is-expanded':'')+'">'+reactions+expand+'</div>'+action('select',selectedMessageIds.has(String(m.id))?'Снять выделение':'Выбрать сообщение','check')+action('pin',isPinned?'Открепить':'Закрепить',isPinned?'pinFilled':'pin')+action('copy','Копировать','text')+action('forward','Переслать','send')+(mine?action('edit','Изменить','edit')+action('delete','Удалить','close'):'');
  openGlassPopover(anchor,html,async(key,value)=>{
+  if(key==='toggle-reactions'){openMessageActionBubble(m,value==='expand');return}
   if(key==='select'){toggleMessageSelection(m.id);return}
   if(key==='react'){await toggleReaction(m,value);return}
   if(key==='pin'){await setPinnedMessage(String(current.id),isPinned?null:m.id);renderMessages();return}
@@ -466,7 +469,6 @@ function openMessageActionBubble(m){
    if(key==='forward'){openForwardChooser(m);return}
  });
 }
-
 async function copyForwardMedia(m,target){
  const sourceUrl=httpUrl(m?.file_url);if(!sourceUrl)throw new Error('У вложения нет доступной ссылки.');
  const parsed=new URL(sourceUrl),match=parsed.pathname.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/);
@@ -1853,21 +1855,23 @@ async function openCommunity(id){
 }
 
 
-function openCommunityMessageActions(m,c,admin,communityId){
+function openCommunityMessageActions(m,c,admin,communityId,expanded=false){
  const mine=String(m.sender)===String(user.id),anchor=document.querySelector('[data-community-message="'+CSS.escape(String(m.id))+'"] [data-community-post-menu]');if(!anchor)return;
- const reactions=communityAllowedReactions(c).map(x=>'<button type="button" data-pop-action="react" data-value="'+esc(x)+'">'+esc(x)+'</button>').join('');
+ const allReactions=communityAllowedReactions(c),visibleReactions=expanded?allReactions:allReactions.slice(0,5);
+ const reactions=visibleReactions.map(x=>'<button type="button" data-pop-action="react" data-value="'+esc(x)+'" aria-label="Реакция '+esc(x)+'">'+esc(x)+'</button>').join('');
+ const expand='<button type="button" class="reaction-expand" data-pop-action="toggle-reactions" data-value="'+(expanded?'collapse':'expand')+'" aria-label="'+(expanded?'Свернуть реакции':'Все реакции')+'">'+(expanded?'⌃':'›')+'</button>';
  const action=(key,label,ic)=>'<button type="button" data-pop-action="'+key+'">'+icon(ic)+' '+label+'</button>';
  const isPinned=String(sharedMessagePins.get('community:'+String(communityId))?.message_id??settings.pinnedMessages?.['community:'+String(communityId)]??'')===String(m.id);
-  openGlassPopover(anchor,'<div class="popover-reactions">'+reactions+'</div>'+action('pin',isPinned?'Открепить':'Закрепить',isPinned?'pinFilled':'pin')+action('copy','Копировать','text')+action('forward','Переслать','send')+(mine?action('edit','Изменить','edit'):'')+((mine||admin)?action('delete','Удалить','close'):''),async(key,value)=>{
-   if(key==='react'){await saveReactionToggle(m,value,()=>refreshCommunityPost(m,c));return}
+ openGlassPopover(anchor,'<div class="popover-reactions '+(expanded?'is-expanded':'')+'">'+reactions+expand+'</div>'+action('pin',isPinned?'Открепить':'Закрепить',isPinned?'pinFilled':'pin')+action('copy','Копировать','text')+action('forward','Переслать','send')+(mine?action('edit','Изменить','edit'):'')+((mine||admin)?action('delete','Удалить','close'):''),async(key,value)=>{
+  if(key==='toggle-reactions'){openCommunityMessageActions(m,c,admin,communityId,value==='expand');return}
+  if(key==='react'){await saveReactionToggle(m,value,()=>refreshCommunityPost(m,c));return}
   if(key==='pin'){const key='community:'+String(communityId);await setPinnedMessage(key,isPinned?null:m.id);renderPinnedMessage('communityPinned',key,communityPosts);return}
   if(key==='copy'){try{await navigator.clipboard.writeText(m.body||m.file_url||'');toast('Скопировано')}catch(_){toast('Не удалось скопировать')}return}
-   if(key==='forward'){openForwardChooser(m);return}
-   if(key==='edit'&&mine){const body=await openCustomText('Изменить публикацию','Обновлённый текст увидят участники.',m.body||'','Текст');if(body!==null){const {data,error}=await sb.from('messages').update({body}).eq('id',m.id).select('*').single();if(error)toast(error.message);else refreshCommunityPost(data,c)}return}
-   if(key==='delete'&&(mine||admin)&&await openCustomConfirm('Удалить публикацию?','Публикация и вложение будут удалены из истории.','Удалить'))await deleteMessagePermanently(m)
+  if(key==='forward'){openForwardChooser(m);return}
+  if(key==='edit'&&mine){const body=await openCustomText('Изменить публикацию','Обновлённый текст увидят участники.',m.body||'','Текст');if(body!==null){const {data,error}=await sb.from('messages').update({body}).eq('id',m.id).select('*').single();if(error)toast(error.message);else refreshCommunityPost(data,c)}return}
+  if(key==='delete'&&(mine||admin)&&await openCustomConfirm('Удалить публикацию?','Публикация и вложение будут удалены из истории.','Удалить'))await deleteMessagePermanently(m)
  });
 }
-
 function openCommunityProfile(c,members,admin){
  const screen=$('screen'),previousView=screen.firstElementChild;
  previousView?.classList.add('hidden');
