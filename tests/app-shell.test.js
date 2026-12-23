@@ -16,6 +16,7 @@ const communityPermissionsMigration = fs.readFileSync(path.join(root, 'supabase'
 const globalUsernameMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221150000_global_username_registry.sql'), 'utf8');
 const tablePrivilegesMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221160000_revoke_unneeded_table_privileges.sql'), 'utf8');
 const messageKindsMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223102100_allow_direct_poll_and_contact_messages.sql'), 'utf8');
+const sharedPinsMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223103000_create_shared_message_pins.sql'), 'utf8');
 const communityReadMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221170000_sync_community_read_state.sql'), 'utf8');
 const communityReactionMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221180000_enforce_community_reaction_settings.sql'), 'utf8');
 const userSettingsRealtimeMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221190000_realtime_user_settings.sql'), 'utf8');
@@ -490,6 +491,22 @@ test('direct polls and shared contact cards use database-approved message kinds'
   assert.match(messageKindsMigration, /ADD CONSTRAINT messages_kind_check/);
   assert.match(app, /sendMessage\\(body,'contact'\\)/);
   assert.match(app, /sendMessage\\(JSON\\.stringify\\(poll\\),'poll'\\)/);
+});
+
+test('pinned messages are shared through a participant-protected Supabase table and Realtime', () => {
+  assert.ok(sharedPinsMigration.includes('CREATE TABLE IF NOT EXISTS public.message_pins'));
+  assert.ok(sharedPinsMigration.includes('message_pins_select_members'));
+  assert.ok(sharedPinsMigration.includes('message_pins_insert_members'));
+  assert.ok(sharedPinsMigration.includes('ALTER PUBLICATION supabase_realtime ADD TABLE public.message_pins'));
+  assert.ok(app.includes("from('message_pins')"));
+  assert.ok(app.includes("table:'message_pins',filter:'conversation_id=eq.'+chatId"));
+  assert.ok(app.includes("table:'message_pins',filter:'community_id=eq.'+key"));
+  assert.ok(app.includes('sharedMessagePins.get(String(key))'));
+});
+
+test('contact cards navigate to a profile instead of silently opening a chat', () => {
+  assert.ok(app.includes("await openPublicProfileCard(contact.dataset.openContact)"));
+  assert.ok(app.includes("await openPublicProfileCard(contact.dataset.openContact);return"));
 });
 
 test('message actions open from the bubble and support long-press selection and desktop context menus', () => {
