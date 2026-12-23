@@ -23,6 +23,8 @@ const userSettingsRealtimeMigration = fs.readFileSync(path.join(root, 'supabase'
 const communityPollRealtimeMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223106000_realtime_community_poll_results.sql'), 'utf8');
 const reactionRemovalMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223105000_remove_community_reaction_restrictions.sql'), 'utf8');
 
+const photoAlbumMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223107000_add_photo_album_messages.sql'), 'utf8');
+
 test('the application loads theme tokens before its main script', () => {
   const positions = [
     html.indexOf('./styles.css?v='),
@@ -735,4 +737,17 @@ test('удаление чата, сообщества и комментария 
   assert.ok(app.includes("delete().eq('community_id',c.id).eq('user_id',user.id).select('user_id').maybeSingle()"));
   assert.ok(app.includes("delete().eq('id',message.id).select('id').maybeSingle()"));
   assert.ok(app.includes("if(error||!deleted)"));
+});
+
+
+test('пересылка альбома копирует все фото и переписывает ссылки для получателя', () => {
+  assert.ok(app.includes("const album=m?.kind==='album'?parseAlbumPayload(m):null"));
+  assert.ok(app.includes("for(const item of sourceItems)"));
+  assert.ok(app.includes("createSignedUrls(uploads.map(item=>item.path),604800)"));
+  assert.ok(app.includes("body:copied?.body??m.body??''"));
+  assert.ok(app.includes("cleanup:()=>sb.storage.from(bucket).remove(uploads.map(item=>item.path))"));
+  assert.ok(photoAlbumMigration.includes("kind = ANY"));
+  assert.ok(photoAlbumMigration.includes("OLD.kind = 'album'"));
+  assert.ok(photoAlbumMigration.includes("jsonb_array_elements(v_album -> 'items')"));
+  assert.ok(photoAlbumMigration.includes("v_path NOT LIKE v_prefix || '%'"));
 });
