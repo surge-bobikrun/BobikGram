@@ -600,6 +600,15 @@ test('user-facing chat and community category filters are removed while search r
   assert.match(app, /function normalizePersonSearch\(raw\)/);
 });
 
+test('large JPEG uploads are resized/compressed before direct and community storage uploads', () => {
+  assert.ok(app.includes('async function compressJpegForUpload(file)'));
+  assert.ok(app.includes("createImageBitmap(file)"));
+  assert.ok(app.includes("canvas.toBlob(resolve,'image/jpeg',.82)"));
+  assert.ok(app.includes('file=await compressJpegForUpload(file)'));
+  assert.ok(app.includes('const f=await compressJpegForUpload(original)'));
+  assert.ok(app.includes("return file;"));
+});
+
 test('community reactions are unrestricted by community preferences but remain member-authenticated', () => {
   assert.ok(app.includes('function communityAllowedReactions(){return [...new Set([...QUICK_REACTIONS,\'😮\',...EXTRA_REACTIONS])]}'));
   assert.doesNotMatch(app, /data-community-reaction|commReactions|allowed_reactions/);
