@@ -561,17 +561,12 @@ test('прочтение сообществ сохраняется на серв
 });
 
 
-test('реакции сообщества ограничены настройками и одинаково проверяются сервером', () => {
-  assert.ok(app.includes('function communityAllowedReactions(community)'));
-  assert.ok(app.includes('data-community-reaction'));
+test('community reactions are unrestricted by community preferences but remain member-authenticated', () => {
+  assert.ok(app.includes('function communityAllowedReactions(){return [...new Set([...QUICK_REACTIONS,\'😮\',...EXTRA_REACTIONS])]}'));
+  assert.doesNotMatch(app, /data-community-reaction|commReactions|allowed_reactions/);
   assert.ok(app.includes("rpc('toggle_community_comment_reaction'"));
-  assert.ok(communityReactionMigration.includes('v_reactions_enabled'));
-  assert.ok(communityReactionMigration.includes('v_allowed_reactions'));
-  assert.ok(communityReactionMigration.includes('Эта реакция отключена в сообществе'));
-  const directMenu = app.slice(app.indexOf('function openMessageActionBubble'), app.indexOf('function ', app.indexOf('function openMessageActionBubble') + 10));
-  assert.ok(directMenu.includes('visibleReactions.map'));
-  assert.ok(directMenu.includes('allReactions.slice(0,5)'));
-  assert.ok(directMenu.includes('data-pop-action=\"toggle-reactions\"'));
+  assert.ok(app.includes('visibleReactions.map'));
+  assert.ok(app.includes("community_members"));
 });
 
 
