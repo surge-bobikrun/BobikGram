@@ -2617,3 +2617,8 @@ body #screen:not(.community-screen)>.community-page{
 .glass-popover .popover-reactions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;max-width:252px}
 .glass-popover .popover-reactions.is-expanded{max-height:190px;overflow-y:auto;overscroll-behavior:contain}
 .glass-popover .popover-reactions .reaction-expand{justify-content:center;text-align:center;color:var(--accent);font-size:23px;font-weight:600;min-width:30px;padding:4px}
+
+body .message-reply-bar{margin:0 3px 7px;max-width:100%}
+body .direct-reply-quote{display:grid;max-width:100%;margin:0 0 6px;padding:5px 8px;border:0;border-left:2px solid var(--accent);border-radius:5px 9px 9px 5px;background:rgba(116,179,207,.09);text-align:left;color:var(--text);cursor:pointer}
+body .direct-reply-quote b{color:var(--accent);font-size:10px}
+body .direct-reply-quote span{overflow:hidden;color:var(--muted);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
