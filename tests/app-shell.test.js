@@ -504,7 +504,7 @@ test('direct polls and shared contact cards use database-approved message kinds'
 
 test('shared pin network errors do not block opening a conversation', () => {
   const start = app.indexOf('async function loadSharedMessagePin(key){');
-  const end = app.indexOf('\\nfunction renderPinnedMessage', start);
+  const end = app.indexOf('\nfunction renderPinnedMessage', start);
   const helper = app.slice(start, end);
   assert.ok(helper.includes('try{'));
   assert.ok(helper.includes('catch(error)'));
