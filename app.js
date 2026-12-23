@@ -589,7 +589,7 @@ function openForwardChooser(items){
    for(const m of batch){if(cancelForward)break;if(completed.has(String(m.id)))continue;let copied=null;try{
     $('forwardProgress').textContent='Пересылаем '+(completed.size+1)+' из '+batch.length+'…';
     if(m.file_url)copied=await copyForwardMedia(m,target);
-    const payload={sender:user.id,body:m.body||'',kind:m.kind||'text',reactions:{},forwarded_from:m.id};
+    const payload={sender:user.id,body:copied?.body??m.body??'',kind:m.kind||'text',reactions:{},forwarded_from:m.id};
     if(target.type==='chat')payload.conversation_id=target.id;else{payload.community_id=target.id;payload.author_mode=target.source.kind==='channel'?'community':'user'}
     if(copied){for(const key of ['file_url','file_name','file_mime','file_size'])payload[key]=copied[key]}
     const {data,error}=await sb.from('messages').insert(payload).select('*').single();if(error)throw error;copied=null;completed.add(String(m.id));sent++;
