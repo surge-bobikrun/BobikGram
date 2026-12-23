@@ -438,7 +438,7 @@ test('remote chat settings restore pinned chats even when local appearance cache
 
 test('message pins are loaded from and saved to the member-protected message_pins table', () => {
   assert.ok(app.includes("from('message_pins').select('message_id')"));
-  assert.ok(app.includes("from('message_pins').insert(row)"));
+  assert.ok(app.includes("from('message_pins').upsert(row,{onConflict:field})"));
   assert.ok(app.includes("from('message_pins').delete().eq(field,targetId)"));
   assert.ok(app.includes('await loadPinnedMessage(String(chatId))'));
 });
