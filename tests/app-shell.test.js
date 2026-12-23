@@ -391,7 +391,7 @@ test('диагностика Supabase доступна через debug=1 и х�
 
 
 test('панель отладки подключается после app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('app.js?v=20261222-chatfix1') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
+  assert.ok(html.indexOf('app.js?v=20261223-albums1') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
   assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
 });
 

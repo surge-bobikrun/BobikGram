@@ -754,22 +754,6 @@ async function openSharedContactMessage(button,message){
  if(existing){await openChat(existing);return}
  await startChat(peerId);
 }
-$('messages').onclick=async e=>{
- const retry=e.target.closest('[data-retry-message]');
- if(retry){const failed=messages.find(item=>String(item.id)===String(retry.dataset.retryMessage)&&item.failed);if(failed){retry.disabled=true;const file=failed.file_url?{url:failed.file_url,name:failed.file_name||'Вложение',type:failed.file_mime||'',size:failed.file_size||0}:null;await sendMessage(failed.body||'',failed.kind||'text',file,failed)}return}
- if(e.target.closest('#loadOlderMessages')){await loadOlderMessages();return}
- const closePoll=e.target.closest('[data-close-direct-poll]');
- if(closePoll){const m=messages.find(x=>String(x.id)===String(closePoll.dataset.closeDirectPoll));if(m&&await openCustomConfirm('Закрыть опрос?','Участники больше не смогут голосовать. Результаты останутся в чате.','Закрыть'))await closeDirectPoll(m);return}
- const art=e.target.closest('.bubble');if(!art)return;
- const m=messages.find(x=>String(x.id)===String(art.dataset.id));if(!m)return;
- const contactButton=e.target.closest('[data-open-contact]');if(contactButton){await openSharedContactMessage(contactButton,m);return}
- if(e.target.closest('[data-react]')){await toggleReaction(m,e.target.closest('[data-react]').dataset.react);return}
- if(e.target.closest('button,a,input,textarea,select,audio,video,[data-player-play],[data-player-seek],[data-direct-poll]'))return;
- const scope='chat:'+String(current?.id||'');
- if(selectedMessageScope===scope&&selectedMessageIds.size){toggleScopedMessageSelection(m.id,scope);return}
- openMessageActionBubble(m,art);
-};
-
 function reactionToggleValue(source,emoji,uid=user?.id){const r=JSON.parse(JSON.stringify(source||{})),arr=Array.isArray(r[emoji])?r[emoji]:[];r[emoji]=arr.some(x=>String(x)===String(uid))?arr.filter(x=>String(x)!==String(uid)):[...arr,uid];if(!r[emoji].length)delete r[emoji];return r}
 async function saveReactionToggle(m,emoji,onChange){const before=JSON.parse(JSON.stringify(m.reactions||{}));m.reactions=reactionToggleValue(before,emoji);onChange?.();const {data,error}=await sb.rpc('toggle_message_reaction',{p_message_id:m.id,p_emoji:emoji});if(error){m.reactions=before;onChange?.();toast(error.message);return false}if(data&&typeof data==='object')m.reactions=data;onChange?.();return true}
 async function toggleReaction(m,emoji){await saveReactionToggle(m,emoji,()=>{recordDirectMessageChange(m);if(current)cacheDirectMessages(current.id,messages);renderMessages()})}
