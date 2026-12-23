@@ -285,20 +285,20 @@ async function checkViewport(browser, viewport) {
   await page.screenshot({ path: `artifacts/${viewport.name}-settings.png`, fullPage: true });
 
   await page.evaluate(() => window.showTab('communities'));
-  await page.waitForSelector('.community-page .community-filter-row', { timeout: 5000 });
+  await page.waitForSelector('.community-page .community-search input', { timeout: 5000 });
   const communityMetrics = await page.evaluate(() => ({
     viewportWidth: innerWidth,
     documentWidth: document.documentElement.scrollWidth,
     communityWidth: document.querySelector('.community-page').getBoundingClientRect().width,
     screenWidth: document.getElementById('screen').getBoundingClientRect().width,
     hasSearch: !!document.querySelector('.community-search input'),
-    filterCount: document.querySelectorAll('.community-filter-row [data-ct]').length,
     hasCreate: !!document.getElementById('createCommunity'),
     hasRealContent: !!document.getElementById('communityContent')
   }));
   assert.ok(communityMetrics.documentWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow on communities (${communityMetrics.documentWidth}px)`);
   assert.ok(communityMetrics.communityWidth > 0 && communityMetrics.communityWidth <= communityMetrics.screenWidth + 1, `${viewport.name}: community page exceeds screen width`);
-  assert.ok(communityMetrics.hasSearch && communityMetrics.filterCount === 4 && communityMetrics.hasCreate && communityMetrics.hasRealContent, `${viewport.name}: real community screen did not render its controls`);
+  assert.ok(communityMetrics.hasSearch && communityMetrics.hasCreate && communityMetrics.hasRealContent, `${viewport.name}: real community screen did not render its controls`);
+  assert.equal(document.querySelector('.community-page .community-filter-row'), null, `${viewport.name}: obsolete community filters should not render`);
   await page.waitForTimeout(450);
   await page.screenshot({ path: `artifacts/${viewport.name}-communities.png`, fullPage: true });
 
