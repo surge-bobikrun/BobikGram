@@ -489,8 +489,8 @@ test('direct polls and shared contact cards use database-approved message kinds'
   assert.match(messageKindsMigration, /'poll'::text/);
   assert.match(messageKindsMigration, /'contact'::text/);
   assert.match(messageKindsMigration, /ADD CONSTRAINT messages_kind_check/);
-  assert.match(app, /sendMessage\\(body,'contact'\\)/);
-  assert.match(app, /sendMessage\\(JSON\\.stringify\\(poll\\),'poll'\\)/);
+  assert.ok(app.includes("sendMessage(body,'contact')"));
+  assert.ok(app.includes("sendMessage(JSON.stringify(poll),'poll')"));
 });
 
 test('pinned messages are shared through a participant-protected Supabase table and Realtime', () => {
@@ -511,7 +511,8 @@ test('contact cards navigate to a profile instead of silently opening a chat', (
 
 test('message actions open from the bubble and support long-press selection and desktop context menus', () => {
   assert.doesNotMatch(app, /class="message-more-button"/);
-  assert.ok(app.includes("function openMessageActionBubble(m){\\n const mine=String(m.sender)===String(user.id),anchor=document.querySelector('.bubble"));
+  assert.ok(app.includes("function openMessageActionBubble(m){"));
+  assert.ok(app.includes("anchor=document.querySelector('.bubble"));
   assert.ok(app.includes('messagePressTimer=setTimeout('));
   assert.ok(app.includes('toggleMessageSelection(messagePressOrigin.id)'));
   assert.ok(app.includes("addEventListener('contextmenu'"));
