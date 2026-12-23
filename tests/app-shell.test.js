@@ -752,5 +752,5 @@ test('пересылка альбома копирует все фото и пе
   assert.ok(photoAlbumMigration.includes("jsonb_array_elements(v_album -> 'items')"));
   assert.ok(photoAlbumMigration.includes("v_path NOT LIKE v_prefix || '%'"));
   assert.ok(albumCleanupFixMigration.includes("IF position('..' in v_path) > 0 THEN"));
-  assert.doesNotMatch(albumCleanupFixMigration, /position\\('\/' in substring/);
+  assert.equal(albumCleanupFixMigration.includes("position('/' in substring"), false);
 });
