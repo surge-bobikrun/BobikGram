@@ -1288,23 +1288,23 @@ function bindCustomMediaPlayers(root){
  });
 }
 function messageTextMarkup(value){
- const source=String(value??''),pattern=/https?:\\/\\/[^\\s<>"']+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|@[A-Za-z0-9_]{5,32}|\\+?\\d[\\d\\s().-]{6,}\\d/gi;
+ const source=String(value??''),pattern=/https?:\/\/[^\s<>"']+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|@[A-Za-z0-9_]{5,32}|\+?\d[\d\s().-]{6,}\d/gi;
  let html='',last=0;
  for(const match of source.matchAll(pattern)){
   const raw=match[0],index=match.index;html+=esc(source.slice(last,index));
   if(raw.startsWith('@')){
    html+='<button type="button" class="message-mention" data-open-username="'+esc(raw.slice(1))+'">'+esc(raw)+'</button>';
-  }else if(/^https?:\\/\\//i.test(raw)){
+  }else if(/^https?:\/\//i.test(raw)){
    let clean=raw,tail='';while(/[),.!?;:]$/.test(clean)){tail=clean.slice(-1)+tail;clean=clean.slice(0,-1)}
    const safe=httpUrl(clean);html+=safe?'<a href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer">'+esc(clean)+'</a>':esc(clean);html+=esc(tail);
   }else if(raw.includes('@')){
    html+='<a href="mailto:'+esc(raw)+'">'+esc(raw)+'</a>';
   }else{
-   html+='<a href="tel:'+esc(raw.replace(/[^+\\d]/g,''))+'">'+esc(raw)+'</a>';
+   html+='<a href="tel:'+esc(raw.replace(/[^\d+]/g,''))+'">'+esc(raw)+'</a>';
   }
   last=index+raw.length;
  }
- return (html+esc(source.slice(last))).replace(/\\n/g,'<br>');
+ return (html+esc(source.slice(last))).replace(/\n/g,'<br>');
 }
 function renderBody(m){
  const mediaUrl=httpUrl(m.file_url);
