@@ -620,7 +620,7 @@ test('community messages use the message surface for actions instead of adjacent
   const end = app.indexOf('function updateCommunityPostViewCount', start);
   const post = app.slice(start, end);
   assert.doesNotMatch(post, /community-post-more|data-community-post-menu/);
-  assert.ok(app.includes("anchor=document.querySelector('[data-community-message='"));
+  assert.ok(app.includes("const article=e.target.closest('[data-community-message]')"));
   assert.ok(app.includes("timeline.oncontextmenu=e=>"));
   assert.ok(app.includes("if(e.target.closest('a,button,img,video,audio,[data-vote],[data-comments]')"));
 });
