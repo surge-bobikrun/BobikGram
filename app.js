@@ -1359,24 +1359,20 @@ async function loadPinnedMessage(key){
 async function setPinnedMessage(key,id){
  const rawKey=String(key||'');if(!rawKey||!user?.id)return false;
  const isCommunity=rawKey.startsWith('community:'),field=isCommunity?'community_id':'conversation_id',targetId=isCommunity?rawKey.slice('community:'.length):rawKey;
- let previous=null;
+ const wanted=id===null||id===undefined?null:String(id);
  try{
-  const {data,error:readError}=await sb.from('message_pins').select('message_id,pinned_by').eq(field,targetId).maybeSingle();
-  if(readError)throw readError;previous=data||null;
-  const wanted=id===null||id===undefined?null:String(id);
-  if(wanted!==null&&previous&&String(previous.message_id)===wanted){
-   const pins={...(settings.pinnedMessages||{}),[rawKey]:wanted};settings.pinnedMessages=pins;return true;
-  }
-  const {error:deleteError}=await sb.from('message_pins').delete().eq(field,targetId);if(deleteError)throw deleteError;
-  if(wanted!==null){
+  if(wanted===null){
+   const {error}=await sb.from('message_pins').delete().eq(field,targetId);
+   if(error)throw error;
+  }else{
    const row={conversation_id:null,community_id:null,message_id:wanted,pinned_by:user.id};row[field]=targetId;
-   const {error:insertError}=await sb.from('message_pins').insert(row);
-   if(insertError){
-    if(previous?.message_id!==undefined){const restore={conversation_id:null,community_id:null,message_id:previous.message_id,pinned_by:user.id};restore[field]=targetId;await sb.from('message_pins').insert(restore)}
-    throw insertError;
-   }
+   // A single upsert avoids the gap/race created by deleting and reinserting a pin.
+   const {error}=await sb.from('message_pins').upsert(row,{onConflict:field});
+   if(error)throw error;
   }
-  const pins={...(settings.pinnedMessages||{})};if(wanted===null)delete pins[rawKey];else pins[rawKey]=wanted;settings.pinnedMessages=pins;
+  const pins={...(settings.pinnedMessages||{})};
+  if(wanted===null)delete pins[rawKey];else pins[rawKey]=wanted;
+  settings.pinnedMessages=pins;
   return true;
  }catch(error){console.error('Pin save failed:',error);toast(friendlyUserError(error,'закрепить сообщение'));return false}
 }
@@ -1968,20 +1964,7 @@ async function openCommunity(id){
   if(pollResult.error){console.warn('Community polls unavailable:',pollResult.error?.message||pollResult.error);pollResult={data:[],error:null}}
   communityMembers=(memberResult.data||[]).filter(m=>!m.banned);
  const my=communityMembers.find(m=>String(m.user_id)===String(user.id)),joined=!!my&&!my.banned,admin=['owner','admin'].includes(my?.role);
- communityPosts=(postResult.data||[]).reverse();
- const communityPinKey='community:'+String(id);
- await loadPinnedMessage(communityPinKey);
- if(request!==communityOpenSeq||String(activeCommunity?.id)!==String(id))return;
- const pinnedCommunityMessageId=settings.pinnedMessages?.[communityPinKey];
- if(pinnedCommunityMessageId&&!communityPosts.some(message=>String(message.id)===String(pinnedCommunityMessageId))){
-  try{
-   const {data:pinnedMessage,error:pinnedError}=await sb.from('messages').select('*').eq('id',pinnedCommunityMessageId).eq('community_id',id).maybeSingle();
-   if(pinnedError)recordSupabaseError('Загрузить закреплённое сообщение сообщества',pinnedError);
-   else if(pinnedMessage)communityPosts.unshift({...pinnedMessage,pinnedContext:true});
-  }catch(error){recordSupabaseError('Загрузить закреплённое сообщение сообщества',error)}
- }
- communityPosts.sort((a,b)=>Date.parse(a.created_at||0)-Date.parse(b.created_at||0)||String(a.id).localeCompare(String(b.id)));
- const mediaRefresh=refreshSignedMediaUrls(communityPosts);communityPolls=pollResult.data||[];
+ communityPosts=(postResult.data||[]).reverse();const mediaRefresh=refreshSignedMediaUrls(communityPosts);communityPolls=pollResult.data||[];
  const memberIds=[...new Set(communityMembers.map(m=>m.user_id))];
  if(memberIds.length&&!sameCommunity){
   let memberProfiles=[];try{const {data,error}=await sb.from('public_profiles').select('id,name,username,avatar_url,badge').in('id',memberIds);if(error)throw error;memberProfiles=data||[]}catch(error){if(request!==communityOpenSeq)return;console.warn('Community member profiles failed:',error?.message||error);toast(friendlyUserError(error,'загрузить участников'))}
