@@ -451,7 +451,7 @@ const EXTRA_REACTIONS=['🥰','😍','😘','👏','🎉','✨','💯','🤔','�
 function communityAllowedReactions(community){if(!community||community.reactions_enabled===false)return[];const allowed=Array.isArray(community.allowed_reactions)?community.allowed_reactions:['❤️','👍','🔥','😂','😮','😢'];return [...new Set([...QUICK_REACTIONS,'😮',...EXTRA_REACTIONS])].filter(emoji=>allowed.includes(emoji))}
 function toggleMessageSelection(id){const key=String(id);if(selectedMessageIds.has(key))selectedMessageIds.delete(key);else selectedMessageIds.add(key);renderMessages()}
 function openMessageActionBubble(m){
- const mine=String(m.sender)===String(user.id),anchor=document.querySelector('.bubble[data-id="'+CSS.escape(String(m.id))+'"] .message-more-button');if(!anchor)return;
+ const mine=String(m.sender)===String(user.id),anchor=document.querySelector('.bubble[data-id="'+CSS.escape(String(m.id))+'"]');if(!anchor)return;
  const reactions=QUICK_REACTIONS.map(x=>'<button type="button" data-pop-action="react" data-value="'+esc(x)+'">'+esc(x)+'</button>').join('');
  const action=(key,label,ic)=>'<button type="button" data-pop-action="'+key+'">'+icon(ic)+' '+label+'</button>';
  const isPinned=String(settings.pinnedMessages?.[String(current.id)]||'')===String(m.id);
@@ -1271,7 +1271,7 @@ function renderMessages(){
   const label=messageDateLabel(m.created_at),separator=label!==lastDay?'<div class="day glass-date">'+esc(label)+'</div>':'';lastDay=label;
   const mine=String(m.sender)===String(user.id),content=m.deleted?'<span class="muted">Сообщение удалено</span>':renderBody(m),reactions=m.reactions||{},unread=String(m.id)===String(unreadBoundaryId);
   return separator+(unread?'<div class="unread-divider"><span>Непрочитанные сообщения</span></div>':'')+'<article class="bubble '+(mine?'mine ':'')+(m.deleted?'deleted':'')+(m.animateIn?' is-entering':'')+(selectedMessageIds.has(String(m.id))?' is-selected':'')+'" data-id="'+esc(m.id)+'">'+
-   '<button type="button" class="message-more-button" data-act="menu" aria-label="Действия с сообщением">'+icon('more')+'</button>'+
+
       content+'<div class="meta">'+(m.edited_at?'<span class="edited-label">изменено</span>':'')+(m.forwarded_from?'<span class="forwarded-label">Переслано</span>':'')+'<span>'+time(m.created_at)+'</span>'+(m.failed?'<button type="button" class="message-retry" data-retry-message="'+esc(m.id)+'">Не отправлено · Повторить</button>':m.pending?'<span class="message-sending">Отправляется…</span>':mine?'<span class="ticks">'+icon(m.read_at?'checkDouble':'check',14)+'</span>':'')+'</div>'+
    '<div class="reactions">'+Object.entries(reactions).filter(([k,v])=>Array.isArray(v)&&v.length).map(([k,v])=>'<button class="reaction" type="button" data-react="'+esc(k)+'">'+esc(k)+' '+v.length+'</button>').join('')+'</div></article>';
  }).join('');
@@ -1509,26 +1509,50 @@ $('musicInput').onchange=()=>{openMediaPreview([...($('musicInput').files||[])],
 $('documentInput').onchange=()=>{openMediaPreview([...($('documentInput').files||[])],'chat','document');$('documentInput').value=''};
 if($('emojiBtn')){$('emojiBtn').onclick=null;$('emojiBtn').style.display='none'}
 $('modalContent').onclick=null;
+let messagePressTimer=0,messagePressOrigin=null,messageLongPressTriggered=false;
+const clearMessagePress=()=>{if(messagePressTimer)clearTimeout(messagePressTimer);messagePressTimer=0;messagePressOrigin=null};
+$('messages').addEventListener('pointerdown',e=>{
+ if(e.button!==0||e.target.closest('button,a,input,textarea,video,audio,[data-direct-poll],[data-open-contact]'))return;
+ const bubble=e.target.closest('.bubble');if(!bubble)return;
+ clearMessagePress();messagePressOrigin={x:e.clientX,y:e.clientY,id:String(bubble.dataset.id)};
+ messagePressTimer=setTimeout(()=>{
+  if(!messagePressOrigin||window.getSelection?.().toString())return;
+  messageLongPressTriggered=true;toggleMessageSelection(messagePressOrigin.id);clearMessagePress();
+ },480);
+},{passive:true});
+$('messages').addEventListener('pointermove',e=>{
+ if(!messagePressOrigin)return;
+ if(Math.hypot(e.clientX-messagePressOrigin.x,e.clientY-messagePressOrigin.y)>10)clearMessagePress();
+},{passive:true});
+['pointerup','pointercancel','pointerleave'].forEach(type=>$('messages').addEventListener(type,clearMessagePress,{passive:true}));
+$('messages').addEventListener('contextmenu',e=>{
+ const bubble=e.target.closest('.bubble');if(!bubble||e.target.closest('a,button,video,audio,[data-direct-poll],[data-open-contact]'))return;
+ const m=messages.find(x=>String(x.id)===String(bubble.dataset.id));if(!m)return;
+ e.preventDefault();openMessageActionBubble(m);
+});
 $('messages').onclick=async e=>{
+ if(messageLongPressTriggered){messageLongPressTriggered=false;e.preventDefault();return}
  if(e.target.closest('[data-chat-retry]')){void loadMessages();return}
  if(e.target.closest('#loadOlderMessages')){await loadOlderMessages();return}
  const jumpUnread=e.target.closest('[data-jump-unread]');if(jumpUnread){document.querySelector('.bubble[data-id="'+CSS.escape(String(jumpUnread.dataset.jumpUnread))+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
  const jump=e.target.closest('[data-jump-pin]');if(jump){document.querySelector('[data-id="'+jump.dataset.jumpPin+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
  const unpin=e.target.closest('[data-unpin-key]');if(unpin){await setPinnedMessage(unpin.dataset.unpinKey,null);renderMessages();return}
-  const closePoll=e.target.closest('[data-close-direct-poll]');if(closePoll){const m=messages.find(x=>String(x.id)===String(closePoll.dataset.closeDirectPoll));if(m&&await openCustomConfirm('Закрыть опрос?','Участники больше не смогут голосовать. Результаты останутся в чате.','Закрыть'))await closeDirectPoll(m);return}
-  const poll=e.target.closest('[data-direct-poll]');if(poll){await voteDirectPoll(poll.dataset.directPoll,Number(poll.dataset.option));return}
+ const closePoll=e.target.closest('[data-close-direct-poll]');if(closePoll){const m=messages.find(x=>String(x.id)===String(closePoll.dataset.closeDirectPoll));if(m&&await openCustomConfirm('Закрыть опрос?','Участники больше не смогут голосовать. Результаты останутся в чате.','Закрыть'))await closeDirectPoll(m);return}
+ const poll=e.target.closest('[data-direct-poll]');if(poll){await voteDirectPoll(poll.dataset.directPoll,Number(poll.dataset.option));return}
  const contact=e.target.closest('[data-open-contact]');if(contact){const p=people.find(x=>String(x.id)===String(contact.dataset.openContact));if(p){const c=conversations.find(x=>String(x.person.id)===String(p.id));if(c)openChat(c);else startChat(p.id)}return}
  const art=e.target.closest('.bubble');if(!art)return;
  const m=messages.find(x=>String(x.id)===String(art.dataset.id));if(!m)return;
  const react=e.target.closest('[data-react]');if(react){await toggleReaction(m,react.dataset.react);return}
- const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
- if(act==='menu'){openMessageActionBubble(m);return}
- if(act==='copy'){try{await navigator.clipboard.writeText(m.body||m.file_url||'');toast('Скопировано')}catch(_){toast('Не удалось скопировать')}}
- if(act==='pin'){const key=String(current.id),val=String(settings.pinnedMessages?.[key]||'')===String(m.id)?null:m.id;await setPinnedMessage(key,val);renderMessages()}
-  if(act==='delete'){if(await openCustomConfirm('Удалить сообщение?','Сообщение и вложение будут удалены из истории.','Удалить'))await deleteMessagePermanently(m)}
- if(act==='edit'){const body=await openCustomText('Изменить сообщение','Текст обновится у всех участников.',m.body||'','Сообщение');if(body!==null){const {data,error}=await sb.from('messages').update({body}).eq('id',m.id).select('body,edited_at').single();if(error)toast(error.message);else{Object.assign(m,data);recordDirectMessageChange(m);cacheDirectMessages(current.id,messages);renderMessages()}}}
- if(act==='react'){await toggleReaction(m,'❤️')}
-  if(act==='forward'){openForwardChooser(m)}
+ if(selectedMessageIds.size&&!e.target.closest('button,a,video,audio,[data-direct-poll],[data-open-contact]')){toggleMessageSelection(m.id);return}
+ if(e.target.closest('a,button,video,audio,[data-direct-poll],[data-open-contact]')||window.getSelection?.().toString())return;
+ const act=e.target.closest('[data-act]')?.dataset.act;
+ if(act==='copy'){try{await navigator.clipboard.writeText(m.body||m.file_url||'');toast('Скопировано')}catch(_){toast('Не удалось скопировать')};return}
+ if(act==='pin'){const key=String(current.id),val=String(settings.pinnedMessages?.[key]||'')===String(m.id)?null:m.id;await setPinnedMessage(key,val);renderMessages();return}
+ if(act==='delete'){if(await openCustomConfirm('Удалить сообщение?','Сообщение и вложение будут удалены из истории.','Удалить'))await deleteMessagePermanently(m);return}
+ if(act==='edit'){const body=await openCustomText('Изменить сообщение','Текст обновится у всех участников.',m.body||'','Сообщение');if(body!==null){const {data,error}=await sb.from('messages').update({body}).eq('id',m.id).select('body,edited_at').single();if(error)toast(error.message);else{Object.assign(m,data);recordDirectMessageChange(m);cacheDirectMessages(current.id,messages);renderMessages()}}return}
+ if(act==='react'){await toggleReaction(m,'❤️');return}
+ if(act==='forward'){openForwardChooser(m);return}
+ openMessageActionBubble(m);
 };
 $('messageSelectionBar').onclick=async e=>{
  if(e.target.closest('[data-selection-clear]')){selectedMessageIds.clear();renderMessages();return}
