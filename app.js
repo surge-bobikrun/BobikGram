@@ -1869,8 +1869,21 @@ async function joinInvite(token){
  if(error){toast(error.message);return}
  await loadCommunities(true);toast('Ты вступил(а) в сообщество');await openCommunity(data);
 }
-function communityPollHtml(p,results){const total=(results||[]).reduce((n,o)=>n+Number(o.vote_count||0),0),closed=!!p.closes_at&&Date.parse(p.closes_at)<=Date.now(),canClose=(String(p.created_by)===String(user?.id)||communityMembers.some(m=>String(m.user_id)===String(user?.id)&&['owner','admin'].includes(m.role)))&&!closed;return '<article class="community-poll" data-community-poll="'+esc(p.id)+'">'+(canClose?'<button type="button" class="community-poll-close" data-close-community-poll="'+esc(p.id)+'" aria-label="Закрыть опрос">'+icon('close',16)+'</button>':'')+'<div class="poll-kicker">ОПРОС'+(closed?' · ЗАКРЫТ':'')+'</div><b>'+esc(p.question)+'</b>'+(results||[]).map(o=>'<button type="button" class="poll-option '+(o.voted_by_me?'voted':'')+'" data-vote="'+esc(o.option_id)+'" data-poll="'+esc(p.id)+'" '+(closed?'disabled':'')+'><span>'+esc(o.label)+'</span><span class="poll-bar"><i style="width:'+(total?Math.round(Number(o.vote_count||0)/total*100):0)+'%"></i></span><small>'+o.vote_count+'</small></button>').join('')+'<div class="community-poll-foot">'+total+' голосов'+(p.multiple_answers?' · несколько вариантов':'')+(p.anonymous?' · анонимно':'')+'</div></article>'}
-async function refreshCommunityPoll(pollId){const p=communityPolls.find(x=>String(x.id)===String(pollId)),host=document.querySelector('[data-community-poll="'+CSS.escape(String(pollId))+'"]');if(!p||!host)return;const {data,error}=await sb.rpc('community_poll_results',{p_poll:p.id});if(error){toast(error.message);return}communityPollResultCache.set(String(pollId),{at:Date.now(),data:data||[]});host.outerHTML=communityPollHtml(p,data||[])}
+function communityPollHtml(p,results){
+ const total=(results||[]).reduce((n,o)=>n+Number(o.vote_count||0),0),
+ closed=!!p.closes_at&&Date.parse(p.closes_at)<=Date.now(),
+ mine=String(p.created_by)===String(user?.id),
+ authorProfile=communityProfileMap[String(p.created_by)]||(mine?profile:null)||people.find(x=>String(x.id)===String(p.created_by)),
+ authorName=authorProfile?.name||communityMemberName(p.created_by),
+ canClose=(mine||communityMembers.some(m=>String(m.user_id)===String(user?.id)&&['owner','admin'].includes(m.role)))&&!closed;
+ const poll='<div class="community-poll" data-community-poll-card>'+(
+  canClose?'<button type="button" class="community-poll-close" data-close-community-poll="'+esc(p.id)+'" aria-label="Закрыть опрос">'+icon('close',16)+'</button>':''
+ )+'<div class="poll-kicker">ОПРОС'+(closed?' · ЗАКРЫТ':'')+'</div><b>'+esc(p.question)+'</b>'+
+ (results||[]).map(o=>'<button type="button" class="poll-option '+(o.voted_by_me?'voted':'')+'" data-vote="'+esc(o.option_id)+'" data-poll="'+esc(p.id)+'" '+(closed?'disabled':'')+'><span>'+esc(o.label)+'</span><span class="poll-bar"><i style="width:'+(total?Math.round(Number(o.vote_count||0)/total*100):0)+'%"></i></span><small>'+o.vote_count+'</small></button>').join('')+
+ '<div class="community-poll-foot">'+total+' голосов'+(p.multiple_answers?' · несколько вариантов':'')+(p.anonymous?' · анонимно':'')+'</div></div>';
+ return '<article class="community-poll-message '+(mine?'mine':'')+'" data-community-poll="'+esc(p.id)+'"><div class="community-poll-author-avatar">'+avatar(authorProfile?.avatar_url||'builtin:dog',authorName)+'</div><div class="community-poll-main"><div class="community-poll-author">'+esc(authorName)+(authorProfile?.badge?' '+esc(authorProfile.badge):'')+'</div>'+poll+'</div></article>';
+}
+async function refreshCommunityPoll(pollId){const p=communityPolls.find(x=>String(x.id)===String(pollId)),host=document.querySelector('[data-community-poll="'+CSS.escape(String(pollId))+'']');if(!p||!host)return;const {data,error}=await sb.rpc('community_poll_results',{p_poll:p.id});if(error){toast(error.message);return}communityPollResultCache.set(String(pollId),{at:Date.now(),data:data||[]});host.outerHTML=communityPollHtml(p,data||[])}
 function showCommunityOpenError(id,message){
  $('screen').classList.remove('community-screen');
  $('screen').innerHTML='<div class="community-preview-page"><div class="community-details-head"><button class="iconbtn" id="communityBack" aria-label="Назад">'+icon('back')+'</button><b>Не удалось открыть сообщество</b></div><div class="card stack"><p class="muted">'+esc(message||'Не удалось загрузить данные.')+'</p><button type="button" class="btn primary" id="communityRetry">Повторить</button></div></div>';
