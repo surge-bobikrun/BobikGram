@@ -529,6 +529,13 @@ test('message text renders safe links and clickable usernames without trusting r
   assert.ok(app.includes('esc(source.slice(last,index))'));
 });
 
+test('info cards expand to long usernames and descriptions without fixed height clipping', () => {
+  assert.match(styles, /community-details-card,body \.direct-info-card\{height:auto;min-height:0;max-height:none\}/);
+  assert.match(styles, /community-profile-top,body \.community-profile-copy,body \.direct-info-hero\{height:auto/);
+  assert.ok(app.includes("$('messageReplyBar')?.addEventListener('click'"));
+  assert.ok(app.includes("if(String(directReplyTarget?.conversation_id||'')!==String(c.id))clearDirectReply()"));
+});
+
 test('contact cards navigate to a profile instead of silently opening a chat', () => {
   assert.ok(app.includes("await openPublicProfileCard(contact.dataset.openContact)"));
   assert.ok(app.includes("await openPublicProfileCard(contact.dataset.openContact);return"));
