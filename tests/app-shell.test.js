@@ -502,6 +502,17 @@ test('direct polls and shared contact cards use database-approved message kinds'
   assert.ok(app.includes("sendMessage(JSON.stringify(poll),'poll')"));
 });
 
+test('shared pin network errors do not block opening a conversation', () => {
+  const start = app.indexOf('async function loadSharedMessagePin(key){');
+  const end = app.indexOf('\\nfunction renderPinnedMessage', start);
+  const helper = app.slice(start, end);
+  assert.ok(helper.includes('try{'));
+  assert.ok(helper.includes('catch(error)'));
+  assert.ok(helper.includes('return sharedMessagePins.get(pinKey)||null'));
+  assert.ok(app.includes("await loadSharedMessagePin(String(c.id));"));
+  assert.ok(app.includes('return loadMessages();'));
+});
+
 test('pinned messages are shared through a participant-protected Supabase table and Realtime', () => {
   assert.ok(sharedPinsMigration.includes('CREATE TABLE IF NOT EXISTS public.message_pins'));
   assert.ok(sharedPinsMigration.includes('message_pins_select_members'));
