@@ -469,7 +469,7 @@ function openMessageActionBubble(m,expanded=false){
  const expand='<button type="button" class="reaction-expand" data-pop-action="toggle-reactions" data-value="'+(expanded?'collapse':'expand')+'" aria-label="'+(expanded?'Свернуть реакции':'Все реакции')+'">'+(expanded?'⌃':'›')+'</button>';
  const action=(key,label,ic)=>'<button type="button" data-pop-action="'+key+'">'+icon(ic)+' '+label+'</button>';
  const isPinned=String(sharedMessagePins.get(String(current.id))?.message_id??settings.pinnedMessages?.[String(current.id)]??'')===String(m.id);
- const singleSelection=selectedMessageIds.size<=1;
+ const singleSelection=selectedMessageIds.size===0||(selectedMessageIds.size===1&&selectedMessageIds.has(String(m.id)));
  const html='<div class="popover-reactions '+(expanded?'is-expanded':'')+'">'+reactions+expand+'</div>'+action('select',selectedMessageIds.has(String(m.id))?'Снять выделение':'Выбрать сообщение','check')+(singleSelection?action('reply','Ответить','chat')+action('pin',isPinned?'Открепить':'Закрепить',isPinned?'pinFilled':'pin'):'')+action('copy','Копировать','text')+action('forward','Переслать','send')+(mine?action('edit','Изменить','edit')+action('delete','Удалить','close'):'');
  openGlassPopover(anchor,html,async(key,value)=>{
   if(key==='toggle-reactions'){openMessageActionBubble(m,value==='expand');return}
