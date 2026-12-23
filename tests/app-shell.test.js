@@ -172,7 +172,7 @@ test('chat list and people suggestions share one mobile scroll surface', () => {
 });
 
 test('opening settings resets the reused screen scroll position to the top', () => {
-  assert.match(app, /function showTab\\(tab\\)\\{activeTab=tab;\\$\\('screen'\\)\\.scrollTop=0/);
+  assert.ok(app.includes("function showTab(tab){activeTab=tab;$('screen').scrollTop=0;"));
 });
 
 test('settings and community pages use one intentional horizontal gutter on mobile', () => {
