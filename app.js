@@ -8,7 +8,7 @@ const supabaseDebugEnabled=new URLSearchParams(location.search).get('debug')==='
 let supabaseDebugEntries=[],directProfileLoadSeq=0;
 function renderSupabaseDebugPanel(){if(!supabaseDebugEnabled)return;let panel=document.getElementById('supabaseDebugPanel');if(!panel){panel=document.createElement('section');panel.id='supabaseDebugPanel';panel.className='supabase-debug-panel';panel.innerHTML='<header><b>Диагностика Supabase</b><button type="button" data-debug-copy>Копировать</button><button type="button" data-debug-close aria-label="Скрыть">×</button></header><pre></pre>';document.body.appendChild(panel);panel.addEventListener('click',async event=>{if(event.target.closest('[data-debug-close]')){panel.classList.add('is-collapsed');return}if(event.target.closest('[data-debug-copy]')){const copied=await copyTextWithFallback(JSON.stringify(supabaseDebugEntries,null,2));toast(copied?'Ошибки скопированы':'Не удалось скопировать ошибки')}})}panel.querySelector('pre').textContent=supabaseDebugEntries.length?supabaseDebugEntries.map((item,index)=>`${index+1}. ${item.time} · ${item.operation}\nКод: ${item.code||'—'}\n${item.message}\nDetails: ${item.details||'—'}\nHint: ${item.hint||'—'}`).join('\n\n'):'Ошибок Supabase пока нет.';panel.classList.remove('is-collapsed')}
 function recordSupabaseError(operation,error){if(!error)return;const entry={time:new Date().toLocaleString('ru-RU'),operation:String(operation||'Supabase'),code:error.code||error.statusCode||'',message:String(error.message||error),details:error.details||'',hint:error.hint||''};supabaseDebugEntries.push(entry);if(supabaseDebugEntries.length>20)supabaseDebugEntries=supabaseDebugEntries.slice(-20);console.error('[BobikGram Supabase]',entry);renderSupabaseDebugPanel()}
-let unreadBoundaryId=null,selectedMessageIds=new Set(),directReplyTarget=null,pendingDirectPollVotes=new Set(),pendingCommunityPollVotes=new Set(),globalSearchScope='all',globalSearchTimer=null,globalSearchSeq=0;
+let unreadBoundaryId=null,selectedMessageIds=new Set(),directReplyTarget=null,pendingDirectPollVotes=new Set(),pendingCommunityPollVotes=new Set(),realtimeRecoveryTimer=0,realtimeRecoveryRunning=false,globalSearchScope='all',globalSearchTimer=null,globalSearchSeq=0;
 let shellGeometryObserver=null;
 function updateShellGeometry(){
  const header=document.getElementById('appTop'),nav=document.querySelector('.nav'),root=document.documentElement;
@@ -999,6 +999,42 @@ function connectCommunityPresence(id,c,members){
   })
   .subscribe(status=>{if(status==='SUBSCRIBED')void communityPresenceChannel.track({user_id:user.id,name:profile?.name||'Участник',typing:false,at:Date.now()});if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Соединение с сообществом потеряно. Проверь сеть.')});
 }
+function scheduleRealtimeRecovery(reason='resume'){
+ clearTimeout(realtimeRecoveryTimer);
+ realtimeRecoveryTimer=setTimeout(()=>{void recoverRealtimeConnection(reason)},220);
+}
+async function recoverRealtimeConnection(reason='resume'){
+ if(!user?.id||realtimeRecoveryRunning||(typeof navigator!=='undefined'&&navigator.onLine===false))return;
+ realtimeRecoveryRunning=true;
+ try{
+  const {data,error}=await sb.auth.getSession();
+  if(error)throw error;
+  const token=data?.session?.access_token;if(!token)return;
+  await sb.realtime.setAuth(token);
+  stopConversationListSubscription();subscribeConversationList();
+  const communityId=String(activeCommunity?.id||'');
+  if(communityId){
+   stopCommunityPresence();
+   await openCommunity(communityId);
+  }else if(current?.id){
+   const chatId=String(current.id);
+   if(channel){const previous=channel;channel=null;await sb.removeChannel(previous)}
+   subscribeChat(chatId);
+   messageCacheAt.set(chatId,0);
+   await Promise.allSettled([loadConversations(),loadMessages()]);
+  }else{
+   await Promise.allSettled([loadConversations(),loadCommunities(true)]);
+  }
+  await startPresence();
+ }catch(error){
+  recordSupabaseError('Восстановить онлайн-соединение ('+reason+')',error);
+  console.warn('Realtime recovery failed:',error?.message||error);
+ }finally{realtimeRecoveryRunning=false}
+}
+window.addEventListener('online',()=>scheduleRealtimeRecovery('online'));
+window.addEventListener('pageshow',()=>scheduleRealtimeRecovery('pageshow'));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleRealtimeRecovery('visible')});
+
 let communityListLoadedAt=0,communityListLoadSeq=0;
 async function loadCommunityPreviews(ids){
  const seq=++communityPreviewSeq,unique=[...new Set((ids||[]).map(String))];
