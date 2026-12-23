@@ -11,13 +11,6 @@ const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const postViewsMigration = fs.readFileSync(path.join(root, 'database', 'community_post_views.sql'), 'utf8');
 const commentFeaturesMigration = fs.readFileSync(path.join(root, 'database', 'community_comment_features.sql'), 'utf8');
 const secureCommunityMetricsMigration = fs.readFileSync(path.join(root, 'database', 'secure_community_metrics.sql'), 'utf8');
-const directChatSecurityMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221130000_restrict_direct_chat_creation.sql'), 'utf8');
-const communityPermissionsMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221140000_fix_community_permissions.sql'), 'utf8');
-const globalUsernameMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221150000_global_username_registry.sql'), 'utf8');
-const tablePrivilegesMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221160000_revoke_unneeded_table_privileges.sql'), 'utf8');
-const communityReadMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221170000_sync_community_read_state.sql'), 'utf8');
-const communityReactionMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221180000_enforce_community_reaction_settings.sql'), 'utf8');
-const userSettingsRealtimeMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221190000_realtime_user_settings.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
@@ -430,100 +423,68 @@ test('клиент не создаёт участников и личные ча
 });
 
 
-test('RLS закрывает прямое создание личных чатов, участников и сообществ', () => {
-  const sql = directChatSecurityMigration.toLowerCase();
-  assert.ok(sql.includes('drop policy if exists conversations_insert on public.conversations'));
-  assert.ok(sql.includes('drop policy if exists members_insert on public.conversation_members'));
-  assert.ok(sql.includes('drop policy if exists conversations_update on public.conversations'));
-  assert.ok(sql.includes('drop policy if exists communities_create on public.communities'));
-  assert.ok(app.includes("rpc('start_direct_chat'"));
-  assert.ok(app.includes("rpc('create_community'"));
+test('the chat list restores communities from memberships and creator ownership after reload', () => {
+  assert.ok(app.includes("from('community_members').select('community_id,role,muted_until,notifications_muted_until,banned,last_read_at')"));
+  assert.ok(app.includes(".eq('created_by',ownerId)"));
+  assert.ok(app.includes("row.role||(String(community.created_by)===ownerId?'owner':null)"));
+  assert.ok(app.includes("if(payload.eventType==='INSERT'){void loadCommunities(true);return}"));
 });
 
-
-test('настройки уведомлений сообщества сохраняются через защищённую RPC', () => {
-  assert.ok(app.includes("rpc('set_community_notification_mute',{p_community_id:c.id,p_muted_until:until})"));
-  assert.equal(app.includes("from('community_members').update({muted_until:until})"), false);
-  assert.ok(communityPermissionsMigration.includes('public.set_community_notification_mute'));
-  assert.ok(communityPermissionsMigration.includes('GRANT EXECUTE ON FUNCTION public.set_community_notification_mute'));
+test('remote chat settings restore pinned chats even when local appearance cache is newer', () => {
+  assert.ok(app.includes("select('preferences,updated_at')"));
+  assert.ok(app.includes("settings={...data.preferences,...(cachedAt>remoteAt?cachedAppearance:{})}"));
 });
 
-test('автор и администратор могут закрыть опрос через проверенную RPC', () => {
-  assert.ok(app.includes("rpc('close_community_poll',{p_poll:poll.id})"));
-  assert.equal(app.includes("from('community_polls').update({closes_at:"), false);
-  assert.ok(communityPermissionsMigration.includes('public.close_community_poll'));
-  assert.ok(communityPermissionsMigration.includes('public.is_community_admin(v_community)'));
+test('message pins are loaded from and saved to the member-protected message_pins table', () => {
+  assert.ok(app.includes("from('message_pins').select('message_id')"));
+  assert.ok(app.includes("from('message_pins').insert(row)"));
+  assert.ok(app.includes("from('message_pins').delete().eq(field,targetId)"));
+  assert.ok(app.includes('await loadPinnedMessage(String(chatId))'));
 });
 
-test('публичные каналы показывают комментарии, а автор комментария защищён от подмены', () => {
-  assert.ok(communityPermissionsMigration.includes('community_comments_read'));
-  assert.ok(communityPermissionsMigration.includes('c.is_public = true'));
-  assert.ok(communityPermissionsMigration.includes('community_comments_protect_identity'));
-  assert.ok(communityPermissionsMigration.includes('NEW.sender IS DISTINCT FROM OLD.sender'));
-  assert.ok(communityPermissionsMigration.includes('file_url IS NOT NULL'));
+test('photos and videos selected together are sent as one album message with at most nine items', () => {
+  assert.ok(app.includes('__bobikAlbum'));
+  assert.ok(app.includes("kind:'album'"));
+  assert.ok(app.includes('files.length>9'));
+  assert.ok(app.includes('media-album-'));
+  assert.ok(app.includes('bucket,path'));
+  assert.ok(app.includes('preparePhotoUpload(file'));
 });
 
-
-test('юзернеймы людей и сообществ резервируются в одном регистронезависимом реестре', () => {
-  assert.ok(globalUsernameMigration.includes('private.username_registry'));
-  assert.ok(globalUsernameMigration.includes('username_registry_active_name_uq'));
-  assert.ok(globalUsernameMigration.includes('CREATE TRIGGER profiles_sync_username_registry'));
-  assert.ok(globalUsernameMigration.includes('CREATE TRIGGER communities_sync_username_registry'));
-  assert.ok(globalUsernameMigration.includes('NEW.username := lower(btrim(NEW.username))'));
-  assert.ok(globalUsernameMigration.includes("USING ERRCODE = '23505'"));
-  assert.equal(/\\bDELETE\\s+FROM\\b/i.test(globalUsernameMigration), false);
+test('reselecting recent media uses the new caption instead of the original message body', () => {
+  assert.ok(app.includes("const caption=$('recentMediaCaption')?.value.trim()||''"));
+  assert.ok(app.includes("body:album?JSON.stringify({__bobikAlbum:1,caption,items}):caption"));
+  assert.ok(!app.includes("body:m.body||''"));
 });
 
-
-test('клиентским ролям не выдаются TRUNCATE, TRIGGER и REFERENCES', () => {
-  assert.ok(tablePrivilegesMigration.includes('REVOKE TRUNCATE, TRIGGER, REFERENCES'));
-  assert.ok(tablePrivilegesMigration.includes('FROM anon, authenticated'));
-  assert.ok(tablePrivilegesMigration.includes('ALTER DEFAULT PRIVILEGES FOR ROLE postgres'));
-  assert.ok(tablePrivilegesMigration.includes('ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin'));
-  assert.equal(/\\b(TRUNCATE|DELETE)\\s+(TABLE|FROM)\\b/i.test(tablePrivilegesMigration), false);
+test('long press starts multi-select in direct chats and communities, then taps select more messages', () => {
+  assert.ok(app.includes('installMessageLongPressHandlers'));
+  assert.ok(app.includes('.bubble[data-id],.community-message[data-community-message]'));
+  assert.ok(app.includes('selectMessageOnLongPress(id,scope)'));
+  assert.ok(app.includes('toggleScopedMessageSelection(m.id,scope)'));
+  assert.ok(app.includes('communityMessageSelectionBar'));
+  assert.ok(app.includes('openMessageActionBubble(m,art)'));
+  assert.ok(app.includes('openCommunityMessageActions(m,c,admin,id,messageNode)'));
 });
 
-
-test('прочтение сообществ сохраняется на сервере и синхронизируется Realtime', () => {
-  assert.ok(app.includes("rpc('mark_community_read',{p_community_id:id,p_last_read_at:last.created_at})"));
-  assert.ok(app.includes("last_read_at').eq('user_id',ownerId)"));
-  assert.ok(app.includes("table:'community_members',filter:'user_id=eq.'+ownerId"));
-  assert.ok(communityReadMigration.includes('ADD COLUMN IF NOT EXISTS last_read_at'));
-  assert.ok(communityReadMigration.includes('public.mark_community_read'));
-  assert.ok(communityReadMigration.includes('ALTER PUBLICATION supabase_realtime ADD TABLE public.community_members'));
+test('contact cards open the referenced user and contact sharing opens a chat picker', () => {
+  assert.ok(app.includes('openSharedContactMessage'));
+  assert.ok(app.includes('await startChat(peerId)'));
+  assert.ok(app.includes("kind:'contact'"));
+  assert.ok(app.includes('allowCurrentChat'));
 });
 
-
-test('реакции сообщества ограничены настройками и одинаково проверяются сервером', () => {
-  assert.ok(app.includes('function communityAllowedReactions(community)'));
-  assert.ok(app.includes('data-community-reaction'));
-  assert.ok(app.includes("rpc('toggle_community_comment_reaction'"));
-  assert.ok(communityReactionMigration.includes('v_reactions_enabled'));
-  assert.ok(communityReactionMigration.includes('v_allowed_reactions'));
-  assert.ok(communityReactionMigration.includes('Эта реакция отключена в сообществе'));
-  const directMenu = app.slice(app.indexOf('function openMessageActionBubble'), app.indexOf('function ', app.indexOf('function openMessageActionBubble') + 10));
-  assert.ok(directMenu.includes('QUICK_REACTIONS.map'));
+test('chat previews show bold type labels instead of raw contact and poll JSON', () => {
+  assert.ok(app.includes('function messagePreviewMarkup(m)'));
+  assert.ok(app.includes("poll:'Опрос'"));
+  assert.ok(app.includes("contact:'Контакт'"));
+  assert.ok(app.includes("album:'Фото и видео'"));
 });
 
-
-test('настройки пользователя синхронизируются через Realtime на других устройствах', () => {
-  assert.ok(app.includes("table:'user_settings',filter:'user_id=eq.'+ownerId"));
-  assert.ok(app.includes('remoteAt<=localAppearanceTimestamp'));
-  assert.ok(app.includes('settings={...settings,...row.preferences}'));
-  assert.ok(userSettingsRealtimeMigration.includes('ALTER PUBLICATION supabase_realtime ADD TABLE public.user_settings'));
+test('assistant-added Supabase migrations remain removed', () => {
+  const migrationDir = path.join(root, 'supabase', 'migrations');
+  assert.ok(!fs.existsSync(migrationDir) || fs.readdirSync(migrationDir).every(file => !file.endsWith('.sql')));
 });
-
-
-test('уведомления сообщества отделены от модераторского мута', () => {
-  assert.ok(app.includes('notifications_muted_until'));
-  assert.ok(app.includes("rpc('set_community_notification_mute'"));
-  assert.ok(communityPermissionsMigration.includes('ADD COLUMN IF NOT EXISTS notifications_muted_until'));
-  assert.ok(communityPermissionsMigration.includes('SET notifications_muted_until = p_muted_until'));
-  assert.ok(app.includes('muted=!!m.muted_until'));
-  assert.ok(communityPermissionsMigration.includes('DROP POLICY IF EXISTS community_comments_add'));
-  assert.ok(communityPermissionsMigration.includes('DROP POLICY IF EXISTS community_polls_create'));
-});
-
 
 test('удаление чата, сообщества и комментария проверяет реально удалённую строку', () => {
   assert.ok(app.includes("delete().eq('conversation_id',chat.id).eq('user_id',user.id).select('conversation_id').maybeSingle()"));
