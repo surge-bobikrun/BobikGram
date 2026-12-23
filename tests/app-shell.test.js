@@ -640,6 +640,15 @@ test('large JPEG uploads are resized/compressed before direct and community stor
   assert.ok(app.includes("return file;"));
 });
 
+test('community polls and posts share one chronological timeline', () => {
+  assert.ok(app.includes("const timelineItems=["));
+  assert.ok(app.includes("...communityPosts.map(row=>({type:'message'"));
+  assert.ok(app.includes("...communityPolls.map(row=>({type:'poll'"));
+  assert.ok(app.includes(".sort((a,b)=>Date.parse(a.created_at||0)-Date.parse(b.created_at||0)"));
+  assert.ok(app.includes("item.type==='poll'?communityPollHtml(item.row,pollResultById.get(item.id)||[]):communityPostHtml(item.row,c)"));
+  assert.doesNotMatch(app, /pollHtml\+postsHtml/);
+});
+
 test('community polls render the creator name and avatar and keep their original poll wrapper when results refresh', () => {
   const start = app.indexOf('function communityPollHtml(p,results){');
   const end = app.indexOf('\nasync function refreshCommunityPoll', start);
