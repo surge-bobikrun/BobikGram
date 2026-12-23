@@ -559,6 +559,24 @@ test('участники склоняются правильно для 1, 2, 5,
   assert.match(app, /last2<12\|\|last2>14/);
 });
 
+test('direct and community poll forms support separate add/remove option controls', () => {
+  assert.ok(app.includes('function pollOptionEditorMarkup(values,maxLength,scope)'));
+  assert.ok(app.includes('function bindPollOptionEditor(scope,maxLength)'));
+  assert.ok(app.includes("bindPollOptionEditor('directPoll',80)"));
+  assert.ok(app.includes("bindPollOptionEditor('communityPoll',120)"));
+  assert.ok(app.includes('data-poll-option-remove'));
+  assert.ok(app.includes('options=[...new Set((readOptions?.()||[])'));
+});
+
+test('direct and community poll votes ignore rapid duplicate taps while preserving vote toggles', () => {
+  assert.ok(app.includes('pendingDirectPollVotes=new Set()'));
+  assert.ok(app.includes('pendingCommunityPollVotes=new Set()'));
+  assert.ok(app.includes('if(pendingDirectPollVotes.has(key))return'));
+  assert.ok(app.includes('if(pendingCommunityPollVotes.has(voteKey))return'));
+  assert.ok(app.includes('votes[voteKey]=votes[voteKey].some'));
+  assert.ok(app.includes("data-vote"));
+});
+
 test('direct messages support single-message replies and copy selected messages', () => {
   assert.ok(app.includes('function setDirectReply(message)'));
   assert.ok(app.includes("reply_to:directReplyTarget?.id||null"));
