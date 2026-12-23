@@ -335,6 +335,18 @@ test('active or recently opened direct chats survive membership-list refreshes',
   assert.match(app, /if\(!c&&String\(current\?\.id\)===key\)\{c=current;conversations\.unshift\(c\)\}/);
 });
 
+test('Realtime channels recover after network and background/foreground transitions', () => {
+  assert.ok(app.includes('function scheduleRealtimeRecovery(reason='));
+  assert.ok(app.includes('async function recoverRealtimeConnection(reason='));
+  assert.ok(app.includes("await sb.realtime.setAuth(token)"));
+  assert.ok(app.includes("window.addEventListener('online'"));
+  assert.ok(app.includes("window.addEventListener('pageshow'"));
+  assert.ok(app.includes("document.addEventListener('visibilitychange'"));
+  assert.ok(app.includes('subscribeConversationList()'));
+  assert.ok(app.includes('subscribeChat(chatId)'));
+  assert.ok(app.includes('messageCacheAt.set(chatId,0)'));
+});
+
 test('direct chat list receives realtime messages even when that conversation is not open', () => {
   const start = app.indexOf('function subscribeConversationList(){');
   const end = app.indexOf('\nfunction subscribeChat', start);
