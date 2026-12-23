@@ -24,6 +24,7 @@ const communityPollRealtimeMigration = fs.readFileSync(path.join(root, 'supabase
 const reactionRemovalMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223105000_remove_community_reaction_restrictions.sql'), 'utf8');
 
 const photoAlbumMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223107000_add_photo_album_messages.sql'), 'utf8');
+const albumCleanupFixMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223108000_fix_album_media_cleanup_paths.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
@@ -750,4 +751,6 @@ test('пересылка альбома копирует все фото и пе
   assert.ok(photoAlbumMigration.includes("OLD.kind = 'album'"));
   assert.ok(photoAlbumMigration.includes("jsonb_array_elements(v_album -> 'items')"));
   assert.ok(photoAlbumMigration.includes("v_path NOT LIKE v_prefix || '%'"));
+  assert.ok(albumCleanupFixMigration.includes("IF position('..' in v_path) > 0 THEN"));
+  assert.doesNotMatch(albumCleanupFixMigration, /position\\('\/' in substring/);
 });
