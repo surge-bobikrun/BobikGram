@@ -1929,10 +1929,18 @@ async function openCommunity(id){
  const canWrite=joined&&(c.kind==='group'||admin),key='community:'+String(id);
  await loadSharedMessagePin(key);const pinnedId=sharedMessagePins.get(key)?.message_id??settings.pinnedMessages?.[key];
  if(joined&&pinnedId&&!communityPosts.some(m=>String(m.id)===String(pinnedId))){let pinned;try{pinned=await sb.from('messages').select('*').eq('id',pinnedId).eq('community_id',id).maybeSingle()}catch(error){console.warn('Pinned community message load failed:',error?.message||error)}if(request!==communityOpenSeq)return;if(pinned?.data){communityPosts.push(pinned.data);communityPosts.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)||String(a.id).localeCompare(String(b.id)));void refreshSignedMediaUrls([pinned.data]).catch(error=>console.warn('Pinned media refresh failed:',error?.message||error))}}
- let pollHtml='';
- const pollResults=communityPolls.map(p=>({data:communityPollResultCache.get(String(p.id))?.data||[],error:null}));
- communityPolls.forEach((p,index)=>{pollHtml+=communityPollHtml(p,pollResults[index].data||[]) });
- let lastPostDay='';const postsHtml=communityPosts.map(m=>{const label=messageDateLabel(m.created_at),day=label!==lastPostDay?'<div class="day glass-date">'+esc(label)+'</div>':'';lastPostDay=label;return day+communityPostHtml(m,c)}).join('');
+
+ const pollResultById=new Map(communityPolls.map(p=>[String(p.id),communityPollResultCache.get(String(p.id))?.data||[]]));
+ const timelineItems=[
+  ...communityPosts.map(row=>({type:'message',row,created_at:row.created_at,id:String(row.id)})),
+  ...communityPolls.map(row=>({type:'poll',row,created_at:row.created_at,id:String(row.id)}))
+ ].sort((a,b)=>Date.parse(a.created_at||0)-Date.parse(b.created_at||0)||a.id.localeCompare(b.id));
+ let lastTimelineDay='';
+ const timelineHtml=timelineItems.map(item=>{
+  const label=messageDateLabel(item.created_at),separator=label!==lastTimelineDay?'<div class="day glass-date">'+esc(label)+'</div>':'';lastTimelineDay=label;
+  return separator+(item.type==='poll'?communityPollHtml(item.row,pollResultById.get(item.id)||[]):communityPostHtml(item.row,c));
+ }).join('');
+
  if(!joined){
   $('screen').classList.remove('community-screen');
  $('screen').innerHTML='<div class="community-preview-page"><button class="btn ghost" id="communityBack"></button><div class="community-preview-card"><div class="community-preview-cover">'+(c.banner_url?'<img src="'+esc(httpUrl(c.banner_url))+'" alt="">':'')+'</div><div class="community-preview-avatar">'+(c.avatar_url?avatar(c.avatar_url,c.title):icon(c.kind==='channel'?'channel':'group'))+'</div><div class="community-preview-info"><span class="eyebrow">'+(c.kind==='channel'?'КАНАЛ':'ГРУППА')+' · '+(c.is_public?'ПУБЛИЧНОЕ':'ПРИВАТНОЕ')+'</span><h2>'+esc(c.title)+'</h2>'+usernameCard(c.username)+descriptionMarkup(c.description,'Описание пока не добавлено')+'<small>'+communityMembers.length+' участников</small><button type="button" class="btn primary community-join-centered" id="communityJoin">Вступить</button></div></div></div>';
@@ -1947,7 +1955,7 @@ async function openCommunity(id){
   '<div class="pinned-message hidden" id="communityPinned"></div>'+
   '<div class="community-timeline" id="communityTimeline">'+
    (c.kind==='channel'?'<div class="channel-welcome">':'<div class="group-welcome">')+(c.banner_url?'<img src="'+esc(httpUrl(c.banner_url))+'" alt="">':'')+'<b>'+esc(c.title)+'</b><small>'+(c.kind==='channel'?'Публикации канала':'История беседы')+'</small></div>'+
-   pollHtml+postsHtml+(postsHtml||pollHtml?'':'<div class="community-empty-chat"><span>🐶</span><b>Пока тихо</b><small>Начни разговор первым.</small></div>')+
+   timelineHtml+(timelineHtml?'':'<div class="community-empty-chat"><span>🐶</span><b>Пока тихо</b><small>Начни разговор первым.</small></div>')+
   '</div>'+
   (canWrite?'<div class="community-composer">'+
    '<div class="composebox"><button type="button" class="attach composer-attach" id="communityAttach" aria-label="Вложения"><svg viewBox="0 0 24 24"><path d="m9 12.5 6.2-6.2a3.5 3.5 0 0 1 5 5L10 21.5a5.5 5.5 0 0 1-7.8-7.8L12.8 3.1"/></svg></button><textarea id="communityComposer" rows="1" placeholder="'+(c.kind==='channel'?'Написать публикацию…':'Сообщение…')+'"></textarea><span class="compose-action-slot"><button type="button" class="btn primary community-send compose-send-action" id="communitySend" aria-label="Отправить">'+icon('send')+'</button><button type="button" class="voice-button compose-voice-action" id="communityVoiceBtn" aria-label="Записать голосовое сообщение"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V22M9 22h6"/></svg></button></span></div>'+
