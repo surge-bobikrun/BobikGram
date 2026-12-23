@@ -669,7 +669,7 @@ function openDirectChatMenu(){
 }
 $('chatMore').onclick=openDirectChatMenu;
 
-function showTab(tab){activeTab=tab;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='chats'){$('layout').classList.remove('hidden');$('screen').classList.add('hidden');return}$('layout').classList.add('hidden');$('screen').classList.remove('hidden');if(tab==='profile'){renderProfile();if(Date.now()-communityListLoadedAt>=30000)void loadCommunities().then(()=>{if(activeTab==='profile')renderProfile()})}if(tab==='settings')renderSettings();if(tab==='communities')void renderCommunities()}
+function showTab(tab){activeTab=tab;$('screen').scrollTop=0;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='chats'){$('layout').classList.remove('hidden');$('screen').classList.add('hidden');return}$('layout').classList.add('hidden');$('screen').classList.remove('hidden');if(tab==='profile'){renderProfile();if(Date.now()-communityListLoadedAt>=30000)void loadCommunities().then(()=>{if(activeTab==='profile')renderProfile()})}if(tab==='settings')renderSettings();if(tab==='communities')void renderCommunities()}
 document.querySelector('.nav').onclick=e=>{let b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)};
 function cropImageFile(file,aspect=1,title='Обрезать изображение'){
  return new Promise((resolve,reject)=>{
