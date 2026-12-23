@@ -530,6 +530,13 @@ test('contact cards navigate to a profile instead of silently opening a chat', (
   assert.ok(app.includes("await openPublicProfileCard(contact.dataset.openContact);return"));
 });
 
+test('участники склоняются правильно для 1, 2, 5, 11, 21 и 24', () => {
+  assert.ok(app.includes('function participantsLabel(value)'));
+  assert.match(app, /last===1&&last2!==11\?'участник'/);
+  assert.match(app, /last>=2&&last<=4/);
+  assert.match(app, /last2<12\|\|last2>14/);
+});
+
 test('direct messages support single-message replies and copy selected messages', () => {
   assert.ok(app.includes('function setDirectReply(message)'));
   assert.ok(app.includes("reply_to:directReplyTarget?.id||null"));
