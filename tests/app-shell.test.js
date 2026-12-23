@@ -642,7 +642,7 @@ test('large JPEG uploads are resized/compressed before direct and community stor
 
 test('community polls render the creator name and avatar and keep their original poll wrapper when results refresh', () => {
   const start = app.indexOf('function communityPollHtml(p,results){');
-  const end = app.indexOf('\\nasync function refreshCommunityPoll', start);
+  const end = app.indexOf('\nasync function refreshCommunityPoll', start);
   const block = app.slice(start, end);
   assert.ok(block.includes('authorProfile?.name||communityMemberName(p.created_by)'));
   assert.ok(block.includes('community-poll-author-avatar'));
