@@ -1802,24 +1802,24 @@ $('modalContent').onclick=null;
 $('messages').onclick=async e=>{
  if(e.target.closest('[data-chat-retry]')){void loadMessages();return}
  if(e.target.closest('#loadOlderMessages')){await loadOlderMessages();return}
+ const retry=e.target.closest('[data-retry-message]');
+ if(retry){const failed=messages.find(item=>String(item.id)===String(retry.dataset.retryMessage)&&item.failed);if(failed){retry.disabled=true;const file=failed.file_url?{url:failed.file_url,name:failed.file_name||'Вложение',type:failed.file_mime||'',size:failed.file_size||0}:null;await sendMessage(failed.body||'',failed.kind||'text',file,failed)}return}
  const jumpUnread=e.target.closest('[data-jump-unread]');if(jumpUnread){document.querySelector('.bubble[data-id="'+CSS.escape(String(jumpUnread.dataset.jumpUnread))+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
  const jump=e.target.closest('[data-jump-pin]');if(jump){document.querySelector('[data-id="'+jump.dataset.jumpPin+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
  const unpin=e.target.closest('[data-unpin-key]');if(unpin){await setPinnedMessage(unpin.dataset.unpinKey,null);renderMessages();return}
-  const closePoll=e.target.closest('[data-close-direct-poll]');if(closePoll){const m=messages.find(x=>String(x.id)===String(closePoll.dataset.closeDirectPoll));if(m&&await openCustomConfirm('Закрыть опрос?','Участники больше не смогут голосовать. Результаты останутся в чате.','Закрыть'))await closeDirectPoll(m);return}
-  const poll=e.target.closest('[data-direct-poll]');if(poll){await voteDirectPoll(poll.dataset.directPoll,Number(poll.dataset.option));return}
- const contact=e.target.closest('[data-open-contact]');if(contact){const p=people.find(x=>String(x.id)===String(contact.dataset.openContact));if(p){const c=conversations.find(x=>String(x.person.id)===String(p.id));if(c)openChat(c);else startChat(p.id)}return}
+ const closePoll=e.target.closest('[data-close-direct-poll]');
+ if(closePoll){const m=messages.find(x=>String(x.id)===String(closePoll.dataset.closeDirectPoll));if(m&&await openCustomConfirm('Закрыть опрос?','Участники больше не смогут голосовать. Результаты останутся в чате.','Закрыть'))await closeDirectPoll(m);return}
+ const poll=e.target.closest('[data-direct-poll]');if(poll){await voteDirectPoll(poll.dataset.directPoll,Number(poll.dataset.option));return}
  const art=e.target.closest('.bubble');if(!art)return;
  const m=messages.find(x=>String(x.id)===String(art.dataset.id));if(!m)return;
+ const contact=e.target.closest('[data-open-contact]');if(contact){await openSharedContactMessage(contact,m);return}
  const react=e.target.closest('[data-react]');if(react){await toggleReaction(m,react.dataset.react);return}
- const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;
- if(act==='menu'){openMessageActionBubble(m);return}
- if(act==='copy'){try{await navigator.clipboard.writeText(m.body||m.file_url||'');toast('Скопировано')}catch(_){toast('Не удалось скопировать')}}
- if(act==='pin'){const key=String(current.id),val=String(settings.pinnedMessages?.[key]||'')===String(m.id)?null:m.id;await setPinnedMessage(key,val);renderMessages()}
-  if(act==='delete'){if(await openCustomConfirm('Удалить сообщение?','Сообщение и вложение будут удалены из истории.','Удалить'))await deleteMessagePermanently(m)}
- if(act==='edit'){const body=await openCustomText('Изменить сообщение','Текст обновится у всех участников.',m.body||'','Сообщение');if(body!==null){const {data,error}=await sb.from('messages').update({body}).eq('id',m.id).select('body,edited_at').single();if(error)toast(error.message);else{Object.assign(m,data);recordDirectMessageChange(m);cacheDirectMessages(current.id,messages);renderMessages()}}}
- if(act==='react'){await toggleReaction(m,'❤️')}
-  if(act==='forward'){openForwardChooser(m)}
+ if(e.target.closest('button,a,input,textarea,select,audio,video,[data-player-play],[data-player-seek],[data-direct-poll]'))return;
+ const scope='chat:'+String(current?.id||'');
+ if(selectedMessageScope===scope&&selectedMessageIds.size){toggleScopedMessageSelection(m.id,scope);return}
+ openMessageActionBubble(m,art);
 };
+
 $('messageSelectionBar').onclick=async e=>{await handleMessageSelectionAction(e,'chat:'+String(current?.id||''),messages)};
 updateComposerControls();
 
