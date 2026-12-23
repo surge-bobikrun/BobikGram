@@ -20,6 +20,7 @@ const sharedPinsMigration = fs.readFileSync(path.join(root, 'supabase', 'migrati
 const communityReadMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221170000_sync_community_read_state.sql'), 'utf8');
 const communityReactionMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221180000_enforce_community_reaction_settings.sql'), 'utf8');
 const userSettingsRealtimeMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261221190000_realtime_user_settings.sql'), 'utf8');
+const communityPollRealtimeMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223106000_realtime_community_poll_results.sql'), 'utf8');
 const reactionRemovalMigration = fs.readFileSync(path.join(root, 'supabase', 'migrations', '20261223105000_remove_community_reaction_restrictions.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
@@ -625,6 +626,15 @@ test('large JPEG uploads are resized/compressed before direct and community stor
   assert.ok(app.includes('file=await compressJpegForUpload(file)'));
   assert.ok(app.includes('const f=await compressJpegForUpload(original)'));
   assert.ok(app.includes("return file;"));
+});
+
+test('community poll results refresh through safe poll-row Realtime signals without exposing vote identities', () => {
+  assert.ok(communityPollRealtimeMigration.includes('ADD COLUMN IF NOT EXISTS results_updated_at'));
+  assert.ok(communityPollRealtimeMigration.includes('UPDATE public.community_polls'));
+  assert.ok(communityPollRealtimeMigration.includes('ALTER PUBLICATION supabase_realtime ADD TABLE public.community_polls'));
+  assert.doesNotMatch(communityPollRealtimeMigration, /ALTER PUBLICATION supabase_realtime ADD TABLE public\\.community_poll_votes/);
+  assert.ok(app.includes("table:'community_polls',filter:'community_id=eq.'+key"));
+  assert.ok(app.includes("if(pollId)void refreshCommunityPoll(pollId)"));
 });
 
 test('community reactions are unrestricted by community preferences but remain member-authenticated', () => {
