@@ -617,7 +617,7 @@ test('direct messages support single-message replies and copy selected messages'
 
 test('community messages use the message surface for actions instead of adjacent three-dot buttons', () => {
   const start = app.indexOf('function communityPostHtml(m,c,options={})');
-  const end = app.indexOf('\\nfunction updateCommunityPostViewCount', start);
+  const end = app.indexOf('function updateCommunityPostViewCount', start);
   const post = app.slice(start, end);
   assert.doesNotMatch(post, /community-post-more|data-community-post-menu/);
   assert.ok(app.includes("anchor=document.querySelector('[data-community-message='"));
