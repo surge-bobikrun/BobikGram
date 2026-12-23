@@ -504,6 +504,14 @@ test('pinned messages are shared through a participant-protected Supabase table 
   assert.ok(app.includes('sharedMessagePins.get(String(key))'));
 });
 
+test('message text renders safe links and clickable usernames without trusting raw HTML', () => {
+  assert.ok(app.includes('function messageTextMarkup(value){'));
+  assert.ok(app.includes('httpUrl(clean)'));
+  assert.ok(app.includes('target="_blank" rel="noopener noreferrer"'));
+  assert.ok(app.includes('data-open-username='));
+  assert.ok(app.includes('esc(source.slice(last,index))'));
+});
+
 test('contact cards navigate to a profile instead of silently opening a chat', () => {
   assert.ok(app.includes("await openPublicProfileCard(contact.dataset.openContact)"));
   assert.ok(app.includes("await openPublicProfileCard(contact.dataset.openContact);return"));
