@@ -8,7 +8,7 @@ const supabaseDebugEnabled=new URLSearchParams(location.search).get('debug')==='
 let supabaseDebugEntries=[],directProfileLoadSeq=0;
 function renderSupabaseDebugPanel(){if(!supabaseDebugEnabled)return;let panel=document.getElementById('supabaseDebugPanel');if(!panel){panel=document.createElement('section');panel.id='supabaseDebugPanel';panel.className='supabase-debug-panel';panel.innerHTML='<header><b>Диагностика Supabase</b><button type="button" data-debug-copy>Копировать</button><button type="button" data-debug-close aria-label="Скрыть">×</button></header><pre></pre>';document.body.appendChild(panel);panel.addEventListener('click',async event=>{if(event.target.closest('[data-debug-close]')){panel.classList.add('is-collapsed');return}if(event.target.closest('[data-debug-copy]')){const copied=await copyTextWithFallback(JSON.stringify(supabaseDebugEntries,null,2));toast(copied?'Ошибки скопированы':'Не удалось скопировать ошибки')}})}panel.querySelector('pre').textContent=supabaseDebugEntries.length?supabaseDebugEntries.map((item,index)=>`${index+1}. ${item.time} · ${item.operation}\nКод: ${item.code||'—'}\n${item.message}\nDetails: ${item.details||'—'}\nHint: ${item.hint||'—'}`).join('\n\n'):'Ошибок Supabase пока нет.';panel.classList.remove('is-collapsed')}
 function recordSupabaseError(operation,error){if(!error)return;const entry={time:new Date().toLocaleString('ru-RU'),operation:String(operation||'Supabase'),code:error.code||error.statusCode||'',message:String(error.message||error),details:error.details||'',hint:error.hint||''};supabaseDebugEntries.push(entry);if(supabaseDebugEntries.length>20)supabaseDebugEntries=supabaseDebugEntries.slice(-20);console.error('[BobikGram Supabase]',entry);renderSupabaseDebugPanel()}
-let unreadBoundaryId=null,selectedMessageIds=new Set(),directReplyTarget=null,globalSearchScope='all',globalSearchTimer=null,globalSearchSeq=0;
+let unreadBoundaryId=null,selectedMessageIds=new Set(),directReplyTarget=null,pendingDirectPollVotes=new Set(),pendingCommunityPollVotes=new Set(),globalSearchScope='all',globalSearchTimer=null,globalSearchSeq=0;
 let shellGeometryObserver=null;
 function updateShellGeometry(){
  const header=document.getElementById('appTop'),nav=document.querySelector('.nav'),root=document.documentElement;
@@ -1047,7 +1047,22 @@ async function loadCommunities(force=false){
  return true;
 }
 
-function createCommunityPoll(id){openModal(`<h3>Создать опрос</h3><div class="stack"><label class="label">Вопрос</label><input class="field" id="pollQuestion" maxlength="240" placeholder="Ваш вопрос"><label class="label">Варианты (каждый с новой строки, от 2 до 10)</label><textarea class="field" id="pollOptions" rows="4" placeholder="Первый вариант\nВторой вариант"></textarea><label><input type="checkbox" id="pollMulti"> Несколько ответов</label><label><input type="checkbox" id="pollAnon"> Анонимное голосование</label><label class="label">Закрыть через (часы, 0 — без ограничения)</label><input class="field" id="pollHours" type="number" min="0" max="8760" value="0"><button class="btn primary" id="pollCreate">Опубликовать опрос</button></div>`);$('pollCreate').onclick=async()=>{const question=$('pollQuestion').value.trim(),opts=[...new Set($('pollOptions').value.split('\n').map(x=>x.trim()).filter(Boolean))],hours=Number($('pollHours').value)||0;if(question.length<2||opts.length<2||opts.length>10||opts.some(x=>x.length>120)||hours<0||hours>8760){toast('Проверь вопрос, 2–10 вариантов и срок закрытия (до 8760 часов).');return}const button=$('pollCreate');button.disabled=true;button.textContent='Публикуем…';const {data:idCreated,error}=await sb.rpc('create_community_poll',{p_community:id,p_question:question,p_options:opts,p_multiple:$('pollMulti').checked,p_anonymous:$('pollAnon').checked,p_closes_at:hours>0?new Date(Date.now()+hours*3600000).toISOString():null});if(error){toast(error.message);button.disabled=false;button.textContent='Опубликовать опрос';return}const {data:poll,error:readError}=await sb.from('community_polls').select('*').eq('id',idCreated).maybeSingle();if(readError||!poll){toast(readError?.message||'Опрос создан, но не удалось показать его.');closeModal();return}communityPolls.unshift(poll);const {data:results}=await sb.rpc('community_poll_results',{p_poll:poll.id});$('communityTimeline')?.insertAdjacentHTML('beforeend',communityPollHtml(poll,results||[]));closeModal();toast('Опрос опубликован')}}
+function createCommunityPoll(id){
+ openModal('<div class="dialog-head"><div><span class="eyebrow">СООБЩЕСТВО</span><h3>Создать опрос</h3></div><button class="iconbtn" id="communityPollClose" aria-label="Закрыть">×</button></div><div class="stack"><label class="label">Вопрос</label><input class="field" id="pollQuestion" maxlength="240" placeholder="Ваш вопрос"><div class="editor-field"><span>Варианты</span><div class="poll-option-editor-list" id="communityPollOptionsList"></div><button type="button" class="btn" id="communityPollAddOption">+ Добавить вариант</button></div><label class="custom-check"><input type="checkbox" id="pollMulti"> Несколько ответов</label><label class="custom-check"><input type="checkbox" id="pollAnon"> Анонимное голосование</label><label class="label">Закрыть через (часы, 0 — без ограничения)</label><input class="field" id="pollHours" type="number" min="0" max="8760" value="0"><button class="btn primary" id="pollCreate">Опубликовать опрос</button></div>');
+ $('communityPollClose').onclick=closeModal;
+ const readOptions=bindPollOptionEditor('communityPoll',120);
+ $('pollCreate').onclick=async()=>{
+  const question=$('pollQuestion').value.trim(),opts=[...new Set((readOptions?.()||[]).map(x=>x.trim()).filter(Boolean))],hours=Number($('pollHours').value)||0;
+  if(question.length<2||opts.length<2||opts.length>10||opts.some(x=>x.length>120)||hours<0||hours>8760){toast('Проверь вопрос, 2–10 вариантов и срок закрытия (до 8760 часов).');return}
+  const button=$('pollCreate');button.disabled=true;button.textContent='Публикуем…';
+  const {data:idCreated,error}=await sb.rpc('create_community_poll',{p_community:id,p_question:question,p_options:opts,p_multiple:$('pollMulti').checked,p_anonymous:$('pollAnon').checked,p_closes_at:hours>0?new Date(Date.now()+hours*3600000).toISOString():null});
+  if(error){toast(friendlyUserError(error,'создать опрос'));button.disabled=false;button.textContent='Опубликовать опрос';return}
+  const {data:poll,error:readError}=await sb.from('community_polls').select('*').eq('id',idCreated).maybeSingle();
+  if(readError||!poll){toast(readError?.message||'Опрос создан, но не удалось показать его.');closeModal();return}
+  communityPolls.unshift(poll);const {data:results}=await sb.rpc('community_poll_results',{p_poll:poll.id});
+  $('communityTimeline')?.insertAdjacentHTML('beforeend',communityPollHtml(poll,results||[]));closeModal();toast('Опрос опубликован');
+ };
+}
 async function editProfile(options={}){
  await loadCommunities(true);
  if(options.restoreToken&&options.restoreToken!==fullPageRouteRestoreSeq)return;
@@ -1484,30 +1499,56 @@ function openContactPicker(context='chat'){
  $('contactPickerResults').onclick=async e=>{const b=e.target.closest('[data-share-contact]');if(!b)return;const p=people.find(x=>String(x.id)===String(b.dataset.shareContact));if(!p)return;closeModal();const body=JSON.stringify({id:p.id,name:p.name,username:p.username,avatar:p.avatar_url});if(context==='community'&&activeCommunity){const c=activeCommunity;const {error}=await sb.from('messages').insert({community_id:c.id,sender:user.id,body,kind:'contact',author_mode:c.kind==='channel'?'community':'user'});if(error)toast(error.message);else await openCommunity(c.id)}else sendMessage(body,'contact')};
  render('');
 }
+function pollOptionEditorMarkup(values,maxLength,scope){
+ return (values||[]).map((value,index)=>'<div class="poll-option-editor-row"><input class="field" data-poll-option maxlength="'+maxLength+'" placeholder="Вариант '+(index+1)+'" value="'+esc(value)+'"><button type="button" class="iconbtn" data-poll-option-remove aria-label="Удалить вариант '+(index+1)+'">'+icon('close',15)+'</button></div>').join('');
+}
+function bindPollOptionEditor(scope,maxLength){
+ const host=$(scope+'OptionsList'),add=$(scope+'AddOption');if(!host||!add)return;
+ const values=()=>[...host.querySelectorAll('[data-poll-option]')].map(input=>input.value);
+ const render=items=>{host.innerHTML=pollOptionEditorMarkup(items,maxLength,scope);add.disabled=items.length>=10};
+ host.onclick=e=>{
+  if(!e.target.closest('[data-poll-option-remove]'))return;
+  const current=values();if(current.length<=2){toast('В опросе должно остаться минимум два варианта.');return}
+  const row=e.target.closest('.poll-option-editor-row'),index=[...host.children].indexOf(row);if(index<0)return;current.splice(index,1);render(current);
+ };
+ add.onclick=()=>{const current=values();if(current.length>=10){toast('В опросе можно добавить не больше 10 вариантов.');return}current.push('');render(current);host.querySelector('[data-poll-option]:last-of-type')?.focus()};
+ render(['','']);
+ return values;
+}
 function createDirectPoll(){
- openModal('<div class="dialog-head"><div><span class="eyebrow">ГОЛОСОВАНИЕ</span><h3>Новый опрос</h3></div><button class="iconbtn" id="directPollClose">×</button></div><div class="stack"><label class="editor-field"><span>Вопрос</span><input class="field" id="directPollQuestion" maxlength="240" placeholder="Что спросим?"></label><label class="editor-field"><span>Варианты — каждый с новой строки</span><textarea class="field" id="directPollOptions" rows="4" placeholder="Первый вариант&#10;Второй вариант"></textarea></label><label class="custom-check"><input type="checkbox" id="directPollMulti"> <span>Можно выбрать несколько вариантов</span></label><button class="btn primary" id="directPollCreate">Создать опрос</button></div>');
+ openModal('<div class="dialog-head"><div><span class="eyebrow">ГОЛОСОВАНИЕ</span><h3>Новый опрос</h3></div><button class="iconbtn" id="directPollClose">×</button></div><div class="stack"><label class="editor-field"><span>Вопрос</span><input class="field" id="directPollQuestion" maxlength="240" placeholder="Что спросим?"></label><div class="editor-field"><span>Варианты</span><div class="poll-option-editor-list" id="directPollOptionsList"></div><button type="button" class="btn" id="directPollAddOption">+ Добавить вариант</button></div><label class="custom-check"><input type="checkbox" id="directPollMulti"> <span>Можно выбрать несколько вариантов</span></label><button class="btn primary" id="directPollCreate">Создать опрос</button></div>');
  $('directPollClose').onclick=closeModal;
+ const readOptions=bindPollOptionEditor('directPoll',80);
  $('directPollCreate').onclick=async()=>{
-  const question=$('directPollQuestion').value.trim(),options=[...new Set($('directPollOptions').value.split('\n').map(x=>x.trim()).filter(Boolean))];
+  const question=$('directPollQuestion').value.trim(),options=[...new Set((readOptions?.()||[]).map(x=>x.trim()).filter(Boolean))];
   if(question.length<2||options.length<2||options.length>10||options.some(x=>x.length>80)){toast('Нужен вопрос и от 2 до 10 коротких вариантов.');return}
-   const poll={question,options,multiple:$('directPollMulti').checked};closeModal();await sendMessage(JSON.stringify(poll),'poll');
+  const button=$('directPollCreate');button.disabled=true;button.textContent='Создаём…';
+  const poll={question,options,multiple:$('directPollMulti').checked};closeModal();await sendMessage(JSON.stringify(poll),'poll');
  };
 }
 async function voteDirectPoll(messageId,option){
+ const key=String(messageId)+':'+String(option);if(pendingDirectPollVotes.has(key))return;
  const m=messages.find(x=>String(x.id)===String(messageId));if(!m)return;
  let payload={};try{payload=JSON.parse(m.body||'{}')}catch(_){}
  if(payload.closed){toast('Опрос уже закрыт.');return}
- const before=m.reactions||{},votes={...before},key='opt'+option;
+ pendingDirectPollVotes.add(key);
+ const before=JSON.parse(JSON.stringify(m.reactions||{})),votes=JSON.parse(JSON.stringify(before)),voteKey='opt'+option;
  for(let i=0;i<(payload.options||[]).length;i++){
   const k='opt'+i;votes[k]=Array.isArray(votes[k])?[...votes[k]]:[];
-  if(!payload.multiple&&k!==key)votes[k]=votes[k].filter(id=>String(id)!==String(user.id));
+  if(!payload.multiple&&k!==voteKey)votes[k]=votes[k].filter(id=>String(id)!==String(user.id));
  }
- votes[key]=Array.isArray(votes[key])?votes[key]:[];
- votes[key]=votes[key].some(id=>String(id)===String(user.id))?votes[key].filter(id=>String(id)!==String(user.id)):[...votes[key],user.id];
+ votes[voteKey]=Array.isArray(votes[voteKey])?votes[voteKey]:[];
+ votes[voteKey]=votes[voteKey].some(id=>String(id)===String(user.id))?votes[voteKey].filter(id=>String(id)!==String(user.id)):[...votes[voteKey],user.id];
  for(const k of Object.keys(votes))if(!votes[k].length)delete votes[k];
-   m.reactions=votes;recordDirectMessageChange(m);if(current)cacheDirectMessages(current.id,messages);renderMessages();
+ m.reactions=votes;recordDirectMessageChange(m);if(current)cacheDirectMessages(current.id,messages);renderMessages();
+ try{
   const {data,error}=await sb.rpc('vote_direct_poll',{p_message_id:messageId,p_option:Number(option)});
-    if(error){m.reactions=before;recordDirectMessageChange(m);if(current)cacheDirectMessages(current.id,messages);renderMessages();toast(error.message)}else{if(data&&typeof data==='object')m.reactions=data;recordDirectMessageChange(m);if(current)cacheDirectMessages(current.id,messages);renderMessages()}
+  if(error)throw error;
+  if(data&&typeof data==='object')m.reactions=data;
+  recordDirectMessageChange(m);if(current)cacheDirectMessages(current.id,messages);renderMessages();
+ }catch(error){
+  m.reactions=before;recordDirectMessageChange(m);if(current)cacheDirectMessages(current.id,messages);renderMessages();toast(friendlyUserError(error,'проголосовать'));
+ }finally{pendingDirectPollVotes.delete(key)}
 }
 async function compressJpegForUpload(file){
  if(!(file instanceof File)||file.type!=='image/jpeg'||file.size<320*1024)return file;
@@ -1884,7 +1925,7 @@ async function openCommunity(id){
   const jump=e.target.closest('[data-jump-pin]');if(jump){$('communityTimeline').querySelector('[data-community-message="'+jump.dataset.jumpPin+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
    const unpin=e.target.closest('[data-unpin-key]');if(unpin){await setPinnedMessage(key,null);renderPinnedMessage('communityPinned',key,communityPosts);return}
    const closePoll=e.target.closest('[data-close-community-poll]');if(closePoll){const poll=communityPolls.find(x=>String(x.id)===String(closePoll.dataset.closeCommunityPoll));if(!poll)return;closePoll.disabled=true;const {data:closedAt,error}=await sb.rpc('close_community_poll',{p_poll:poll.id});if(error||!closedAt){closePoll.disabled=false;toast(friendlyUserError(error||new Error('Сервер не подтвердил закрытие опроса.'),'закрыть опрос'));return}poll.closes_at=closedAt;await refreshCommunityPoll(poll.id);return}
-  const vote=e.target.closest('[data-vote]');if(vote){const {error}=await sb.rpc('cast_community_vote',{p_poll:vote.dataset.poll,p_option:vote.dataset.vote});if(error)toast(error.message);else await refreshCommunityPoll(vote.dataset.poll);return}
+  const vote=e.target.closest('[data-vote]');if(vote){const voteKey=String(vote.dataset.poll)+':'+String(vote.dataset.vote);if(pendingCommunityPollVotes.has(voteKey))return;pendingCommunityPollVotes.add(voteKey);vote.disabled=true;try{const {error}=await sb.rpc('cast_community_vote',{p_poll:vote.dataset.poll,p_option:vote.dataset.vote});if(error)throw error;await refreshCommunityPoll(vote.dataset.poll)}catch(error){toast(friendlyUserError(error,'проголосовать'))}finally{pendingCommunityPollVotes.delete(voteKey);if(vote.isConnected)vote.disabled=false}return}
   const comments=e.target.closest('[data-comments]');if(comments){await openComments(id,Number(comments.dataset.comments));return}
   const postMenu=e.target.closest('[data-community-post-menu]');
   if(postMenu){const m=communityPosts.find(x=>String(x.id)===String(postMenu.dataset.communityPostMenu));if(m)openCommunityMessageActions(m,c,admin,id);return}
