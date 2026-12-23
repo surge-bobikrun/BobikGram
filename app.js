@@ -2,7 +2,7 @@
 const SUPABASE_URL='https://kjcmgughjqpurumljpbu.supabase.co';
 const SUPABASE_KEY='sb_publishable_mAg6up1SHNJuOE4T9m6N5w_OAKHVOf5';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
-let user=null,profile=null,current=null,conversations=[],people=[],messages=[],messageCache=new Map(),messageCacheAt=new Map(),directMessageChanges=new Map(),conversationLocalLast=new Map(),channel=null,conversationListChannel=null,conversationListOwnerId='',activeTab='chats',presenceTimer=null,directTypingTimer=null,directTypingAt=0,hasMoreMessages=false,loadingOlderMessages=false,directMessageLoadSeq=0,conversationLoadError=null,settings={theme:'dark',mode:'dark',colorTheme:'classic',font:'onest',messageSize:'normal',wallpaper:'bobik',wallpaperIntensity:.12,wallpaperPatternOff:false,wallpaperOverrides:{},customWallpaperData:'',sound:true,chatPreview:'on',compactChats:'on',animations:'on'};
+let user=null,profile=null,current=null,conversations=[],people=[],messages=[],sharedMessagePins=new Map(),messageCache=new Map(),messageCacheAt=new Map(),directMessageChanges=new Map(),conversationLocalLast=new Map(),channel=null,conversationListChannel=null,conversationListOwnerId='',activeTab='chats',presenceTimer=null,directTypingTimer=null,directTypingAt=0,hasMoreMessages=false,loadingOlderMessages=false,directMessageLoadSeq=0,conversationLoadError=null,settings={theme:'dark',mode:'dark',colorTheme:'classic',font:'onest',messageSize:'normal',wallpaper:'bobik',wallpaperIntensity:.12,wallpaperPatternOff:false,wallpaperOverrides:{},customWallpaperData:'',sound:true,chatPreview:'on',compactChats:'on',animations:'on'};
 let wallpaperEditScope='global',localAppearanceTimestamp=0;
 const supabaseDebugEnabled=new URLSearchParams(location.search).get('debug')==='1';
 let supabaseDebugEntries=[],directProfileLoadSeq=0;
@@ -421,7 +421,7 @@ async function startChat(id){
   renderLists();stage='открытие чата';await openChat(chat);
  }catch(error){console.error('Could not start direct chat at '+stage+':',error);toast(friendlyUserError(error,'открыть чат'))}
 }
-async function openChat(c){directMessageLoadSeq++;unreadBoundaryId=null;selectedMessageIds.clear();if(current&&String(current.id)!==String(c.id))messageCacheAt.set(String(current.id),0);if(channel){void sb.removeChannel(channel);channel=null}current=c;const cached=messageCache.get(String(c.id));messages=cached?cached.slice():[];hasMoreMessages=messages.length>=50;unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(c.last_read_at||0))?.id||null;$('welcome').classList.add('hidden');$('chatScreen').classList.remove('hidden');$('layout').classList.add('inchat');$('chatTitle').textContent=c.person.name;$('chatStatus').textContent=presenceBaseText(c.person);setAvatar($('chatAvatar'),c.person.avatar_url,c.person.name);renderMessages();if(!cached?.length)$('messages').innerHTML='<div class="chat-loading"><span></span><b>Загружаем сообщения…</b></div>';subscribeChat(c.id);renderLists();return loadMessages();}
+async function openChat(c){directMessageLoadSeq++;unreadBoundaryId=null;selectedMessageIds.clear();if(current&&String(current.id)!==String(c.id))messageCacheAt.set(String(current.id),0);if(channel){void sb.removeChannel(channel);channel=null}current=c;const cached=messageCache.get(String(c.id));messages=cached?cached.slice():[];hasMoreMessages=messages.length>=50;unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(c.last_read_at||0))?.id||null;$('welcome').classList.add('hidden');$('chatScreen').classList.remove('hidden');$('layout').classList.add('inchat');$('chatTitle').textContent=c.person.name;$('chatStatus').textContent=presenceBaseText(c.person);setAvatar($('chatAvatar'),c.person.avatar_url,c.person.name);renderMessages();if(!cached?.length)$('messages').innerHTML='<div class="chat-loading"><span></span><b>Загружаем сообщения…</b></div>';subscribeChat(c.id);void loadSharedMessagePin(String(c.id)).then(()=>{if(String(current?.id)===String(c.id))renderPinnedMessage('pinnedBar',String(c.id),messages)});renderLists();return loadMessages();}
 async function loadMessages(){
  const chatId=current?.id;if(!chatId)return;
  const lastReadAt=current.last_read_at||null;
@@ -431,7 +431,7 @@ async function loadMessages(){
    const {data,error}=result||{};
    if(error){if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;console.error('Message load failed:',error);toast(friendlyUserError(error,'загрузить сообщения'));$('messages').innerHTML='<div class="chat-loading chat-loading-error"><b>Не удалось загрузить сообщения</b><button type="button" class="btn" data-chat-retry>Повторить</button></div>';return}if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;
  const merged=new Map((data||[]).reverse().map(row=>[String(row.id),row]));for(const [id,change] of directMessageChanges){if(change.at<requestStartedAt)continue;if(change.deleted)merged.delete(id);else merged.set(id,change.row)}for(const m of messages)if(m.pending||Date.parse(m.created_at||'')>=requestStartedAt)merged.set(String(m.id),m);for(const [id,change] of directMessageChanges)if(change.at<requestStartedAt)directMessageChanges.delete(id);messages=[...merged.values()].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||String(a.id).localeCompare(String(b.id)));if(messages.length>50)messages=messages.slice(-50);hasMoreMessages=(data||[]).length===50;unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(lastReadAt||0))?.id||null;
- const pinnedId=settings.pinnedMessages?.[String(chatId)];
+ const pinnedId=sharedMessagePins.get(String(chatId))?.message_id??settings.pinnedMessages?.[String(chatId)];
   if(pinnedId&&!messages.some(m=>String(m.id)===String(pinnedId))){let pinned;try{pinned=await sb.from('messages').select('*').eq('id',pinnedId).eq('conversation_id',chatId).maybeSingle()}catch(error){console.warn('Pinned message load failed:',error?.message||error)}if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;if(pinned?.data)messages.unshift({...pinned.data,pinnedContext:true})}
    cacheDirectMessages(chatId,messages);renderMessages();
   void refreshSignedMediaUrls(messages).then(()=>{if(current?.id===chatId)renderMessages()}).catch(error=>console.warn('Message media refresh failed:',error?.message||error));
@@ -454,7 +454,7 @@ function openMessageActionBubble(m){
  const mine=String(m.sender)===String(user.id),anchor=document.querySelector('.bubble[data-id="'+CSS.escape(String(m.id))+'"]');if(!anchor)return;
  const reactions=QUICK_REACTIONS.map(x=>'<button type="button" data-pop-action="react" data-value="'+esc(x)+'">'+esc(x)+'</button>').join('');
  const action=(key,label,ic)=>'<button type="button" data-pop-action="'+key+'">'+icon(ic)+' '+label+'</button>';
- const isPinned=String(settings.pinnedMessages?.[String(current.id)]||'')===String(m.id);
+ const isPinned=String(sharedMessagePins.get(String(current.id))?.message_id??settings.pinnedMessages?.[String(current.id)]??'')===String(m.id);
  const html='<div class="popover-reactions">'+reactions+'</div>'+action('select',selectedMessageIds.has(String(m.id))?'Снять выделение':'Выбрать сообщение','check')+action('pin',isPinned?'Открепить':'Закрепить',isPinned?'pinFilled':'pin')+action('copy','Копировать','text')+action('forward','Переслать','send')+(mine?action('edit','Изменить','edit')+action('delete','Удалить','close'):'');
  openGlassPopover(anchor,html,async(key,value)=>{
   if(key==='select'){toggleMessageSelection(m.id);return}
@@ -541,6 +541,12 @@ function subscribeChat(chatId){
  if(channel)void sb.removeChannel(channel);
  const base=presenceBaseText(current.person);
  channel=sb.channel('chat-'+chatId,{config:{presence:{key:String(user.id)}}})
+  .on('postgres_changes',{event:'*',schema:'public',table:'message_pins',filter:'conversation_id=eq.'+chatId},payload=>{
+   if(current?.id!==chatId)return;
+   const row=payload.eventType==='DELETE'?payload.old:payload.new,key=String(chatId);
+   if(payload.eventType==='DELETE')sharedMessagePins.delete(key);else if(row?.message_id!==undefined)sharedMessagePins.set(key,row);
+   renderPinnedMessage('pinnedBar',key,messages);
+  })
   .on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:'conversation_id=eq.'+chatId},payload=>{
    if(current?.id!==chatId)return;
    if(payload.eventType==='INSERT'&&payload.new){
@@ -954,6 +960,12 @@ function connectCommunityPresence(id,c,members){
    const people=Object.values(communityPresenceChannel.presenceState()).flat().filter(p=>String(p.user_id)!==String(user.id)&&p.typing&&Date.now()-Number(p.at||0)<5000),status=document.querySelector('.community-chat-title small');
    if(status)status.textContent=people.length?people[0].name+' печатает…':base;
   })
+  .on('postgres_changes',{event:'*',schema:'public',table:'message_pins',filter:'community_id=eq.'+key},payload=>{
+   if(String(activeCommunity?.id)!==key)return;
+   const row=payload.eventType==='DELETE'?payload.old:payload.new,pinKey='community:'+key;
+   if(payload.eventType==='DELETE')sharedMessagePins.delete(pinKey);else if(row?.message_id!==undefined)sharedMessagePins.set(pinKey,row);
+   renderPinnedMessage('communityPinned',pinKey,communityPosts);
+  })
   .on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:'community_id=eq.'+key},payload=>{
    if(String(activeCommunity?.id)!==key)return;
    if(payload.eventType==='INSERT'&&payload.new){
@@ -1151,9 +1163,24 @@ function updateComposerControls(){
  if(voice)voice.classList.toggle('composer-action-active',!hasText||recording);
 }
 function updateCommunityComposerControls(){const input=$('communityComposer'),send=$('communitySend'),voice=$('communityVoiceBtn');if(!input||!send||!voice)return;const hasText=!!input.value.trim(),recording=recorderInstance?.state==='recording'&&recorderTarget?.type==='community'&&String(recorderTarget.id)===String(activeCommunity?.id);send.dataset.empty=hasText?'0':'1';send.classList.toggle('composer-action-active',hasText&&!recording);voice.classList.toggle('composer-action-active',!hasText||recording)}
-function renderPinnedMessage(containerId,key,rows){
+async function loadSharedMessagePin(key){
+ const isCommunity=String(key).startsWith('community:'),scopeId=isCommunity?String(key).slice(10):String(key);
+ let query=sb.from('message_pins').select('conversation_id,community_id,message_id,pinned_by,created_at');
+ query=isCommunity?query.eq('community_id',scopeId):query.eq('conversation_id',scopeId);
+ const {data,error}=await query.maybeSingle();
+ if(error){recordSupabaseError('Загрузить закреплённое сообщение',error);console.warn('Shared pin load failed:',error.message);return null}
+ if(data){sharedMessagePins.set(String(key),data);return data}
+ sharedMessagePins.delete(String(key));
+ const legacyId=settings.pinnedMessages?.[String(key)];
+ if(legacyId){
+  const migrated=await setPinnedMessage(String(key),legacyId);
+  if(migrated){const legacy={...(settings.pinnedMessages||{})};delete legacy[String(key)];settings.pinnedMessages=legacy;void saveSettings();return sharedMessagePins.get(String(key))||null}
+ }
+ return null;
+}
+async function renderPinnedMessage(containerId,key,rows){
  const bar=$(containerId);if(!bar)return;
- const pinnedId=settings.pinnedMessages?.[key];
+ const pinnedId=sharedMessagePins.get(String(key))?.message_id??settings.pinnedMessages?.[key];
  const item=(rows||[]).find(m=>String(m.id)===String(pinnedId));
  if(!item){bar.classList.add('hidden');bar.innerHTML='';updateConversationGeometry();return}
  const text=item.deleted?'Сообщение удалено':(item.body||({image:'Фото',video:'Видео',audio:'Музыка',voice:'Голосовое сообщение',document:'Документ',poll:'Опрос',contact:'Контакт'}[item.kind]||'Сообщение'));
@@ -1182,9 +1209,22 @@ async function deleteMessagePermanently(m){
  return true;
 }
 async function setPinnedMessage(key,id){
- const previous=settings.pinnedMessages||{};settings.pinnedMessages={...previous};
- if(id===null||id===undefined)delete settings.pinnedMessages[key];else settings.pinnedMessages[key]=String(id);
- const ok=await saveSettings();if(!ok){settings.pinnedMessages=previous;applySettings();return false}return true;
+ const pinKey=String(key),isCommunity=pinKey.startsWith('community:'),scopeId=isCommunity?pinKey.slice(10):pinKey;
+ let query=sb.from('message_pins');
+ let result;
+ try{
+  if(id===null||id===undefined){
+   let remove=query.delete().select('*');remove=isCommunity?remove.eq('community_id',scopeId):remove.eq('conversation_id',scopeId);
+   result=await remove.maybeSingle();
+  }else{
+   const payload={conversation_id:isCommunity?null:scopeId,community_id:isCommunity?scopeId:null,message_id:Number(id),pinned_by:user.id};
+   result=await query.upsert(payload,{onConflict:isCommunity?'community_id':'conversation_id'}).select('conversation_id,community_id,message_id,pinned_by,created_at').single();
+  }
+ }catch(error){recordSupabaseError('Сохранить закреплённое сообщение',error);toast(friendlyUserError(error,'закрепить сообщение'));return false}
+ if(result?.error){recordSupabaseError('Сохранить закреплённое сообщение',result.error);toast(friendlyUserError(result.error,'закрепить сообщение'));return false}
+ const legacy={...(settings.pinnedMessages||{})};delete legacy[pinKey];settings.pinnedMessages=legacy;
+ if(id===null||id===undefined||!result?.data)sharedMessagePins.delete(pinKey);else sharedMessagePins.set(pinKey,result.data);
+ return true;
 }
 function renderDirectPoll(m){
  let payload={};try{payload=JSON.parse(m.body||'{}')}catch(_){}
@@ -1539,7 +1579,7 @@ $('messages').onclick=async e=>{
  const unpin=e.target.closest('[data-unpin-key]');if(unpin){await setPinnedMessage(unpin.dataset.unpinKey,null);renderMessages();return}
  const closePoll=e.target.closest('[data-close-direct-poll]');if(closePoll){const m=messages.find(x=>String(x.id)===String(closePoll.dataset.closeDirectPoll));if(m&&await openCustomConfirm('Закрыть опрос?','Участники больше не смогут голосовать. Результаты останутся в чате.','Закрыть'))await closeDirectPoll(m);return}
  const poll=e.target.closest('[data-direct-poll]');if(poll){await voteDirectPoll(poll.dataset.directPoll,Number(poll.dataset.option));return}
- const contact=e.target.closest('[data-open-contact]');if(contact){const p=people.find(x=>String(x.id)===String(contact.dataset.openContact));if(p){const c=conversations.find(x=>String(x.person.id)===String(p.id));if(c)openChat(c);else startChat(p.id)}return}
+ const contact=e.target.closest('[data-open-contact]');if(contact){await openPublicProfileCard(contact.dataset.openContact);return}
  const art=e.target.closest('.bubble');if(!art)return;
  const m=messages.find(x=>String(x.id)===String(art.dataset.id));if(!m)return;
  const react=e.target.closest('[data-react]');if(react){await toggleReaction(m,react.dataset.react);return}
@@ -1724,7 +1764,7 @@ async function openCommunity(id){
   }else if(!memberIds.length)communityProfileMap={};
  const pollResultsPromise=loadCommunityPollResults(communityPolls);
  const canWrite=joined&&(c.kind==='group'||admin),key='community:'+String(id);
- const pinnedId=settings.pinnedMessages?.[key];
+ await loadSharedMessagePin(key);const pinnedId=sharedMessagePins.get(key)?.message_id??settings.pinnedMessages?.[key];
  if(joined&&pinnedId&&!communityPosts.some(m=>String(m.id)===String(pinnedId))){let pinned;try{pinned=await sb.from('messages').select('*').eq('id',pinnedId).eq('community_id',id).maybeSingle()}catch(error){console.warn('Pinned community message load failed:',error?.message||error)}if(request!==communityOpenSeq)return;if(pinned?.data){communityPosts.push(pinned.data);communityPosts.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)||String(a.id).localeCompare(String(b.id)));void refreshSignedMediaUrls([pinned.data]).catch(error=>console.warn('Pinned media refresh failed:',error?.message||error))}}
  let pollHtml='';
  const pollResults=communityPolls.map(p=>({data:communityPollResultCache.get(String(p.id))?.data||[],error:null}));
@@ -1769,6 +1809,7 @@ async function openCommunity(id){
   $('communityDocumentInput').onchange=()=>{openMediaPreview([...$('communityDocumentInput').files],'community','document');$('communityDocumentInput').value=''};
  }
  $('screen').onclick=async e=>{
+  const contact=e.target.closest('[data-open-contact]');if(contact){await openPublicProfileCard(contact.dataset.openContact);return}
   const jump=e.target.closest('[data-jump-pin]');if(jump){$('communityTimeline').querySelector('[data-community-message="'+jump.dataset.jumpPin+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
    const unpin=e.target.closest('[data-unpin-key]');if(unpin){await setPinnedMessage(key,null);renderPinnedMessage('communityPinned',key,communityPosts);return}
    const closePoll=e.target.closest('[data-close-community-poll]');if(closePoll){const poll=communityPolls.find(x=>String(x.id)===String(closePoll.dataset.closeCommunityPoll));if(!poll)return;closePoll.disabled=true;const {data:closedAt,error}=await sb.rpc('close_community_poll',{p_poll:poll.id});if(error||!closedAt){closePoll.disabled=false;toast(friendlyUserError(error||new Error('Сервер не подтвердил закрытие опроса.'),'закрыть опрос'));return}poll.closes_at=closedAt;await refreshCommunityPoll(poll.id);return}
@@ -1791,7 +1832,7 @@ function openCommunityMessageActions(m,c,admin,communityId){
  const mine=String(m.sender)===String(user.id),anchor=document.querySelector('[data-community-message="'+CSS.escape(String(m.id))+'"] [data-community-post-menu]');if(!anchor)return;
  const reactions=communityAllowedReactions(c).map(x=>'<button type="button" data-pop-action="react" data-value="'+esc(x)+'">'+esc(x)+'</button>').join('');
  const action=(key,label,ic)=>'<button type="button" data-pop-action="'+key+'">'+icon(ic)+' '+label+'</button>';
- const isPinned=String(settings.pinnedMessages?.['community:'+String(communityId)]||'')===String(m.id);
+ const isPinned=String(sharedMessagePins.get('community:'+String(communityId))?.message_id??settings.pinnedMessages?.['community:'+String(communityId)]??'')===String(m.id);
   openGlassPopover(anchor,'<div class="popover-reactions">'+reactions+'</div>'+action('pin',isPinned?'Открепить':'Закрепить',isPinned?'pinFilled':'pin')+action('copy','Копировать','text')+action('forward','Переслать','send')+(mine?action('edit','Изменить','edit'):'')+((mine||admin)?action('delete','Удалить','close'):''),async(key,value)=>{
    if(key==='react'){await saveReactionToggle(m,value,()=>refreshCommunityPost(m,c));return}
   if(key==='pin'){const key='community:'+String(communityId);await setPinnedMessage(key,isPinned?null:m.id);renderPinnedMessage('communityPinned',key,communityPosts);return}
