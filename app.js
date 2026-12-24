@@ -7,6 +7,7 @@ let wallpaperEditScope='global',localAppearanceTimestamp=0;
 const supabaseDebugEnabled=new URLSearchParams(location.search).get('debug')==='1';
 let supabaseDebugEntries=[],directProfileLoadSeq=0;
 function renderSupabaseDebugPanel(){if(!supabaseDebugEnabled)return;let panel=document.getElementById('supabaseDebugPanel');if(!panel){panel=document.createElement('section');panel.id='supabaseDebugPanel';panel.className='supabase-debug-panel';panel.innerHTML='<header><b>Диагностика Supabase</b><button type="button" data-debug-copy>Копировать</button><button type="button" data-debug-close aria-label="Скрыть">×</button></header><pre></pre>';document.body.appendChild(panel);panel.addEventListener('click',async event=>{if(event.target.closest('[data-debug-close]')){panel.classList.add('is-collapsed');return}if(event.target.closest('[data-debug-copy]')){const copied=await copyTextWithFallback(JSON.stringify(supabaseDebugEntries,null,2));toast(copied?'Ошибки скопированы':'Не удалось скопировать ошибки')}})}panel.querySelector('pre').textContent=supabaseDebugEntries.length?supabaseDebugEntries.map((item,index)=>`${index+1}. ${item.time} · ${item.operation}\nКод: ${item.code||'—'}\n${item.message}\nDetails: ${item.details||'—'}\nHint: ${item.hint||'—'}`).join('\n\n'):'Ошибок Supabase пока нет.';panel.classList.remove('is-collapsed')}
+function recordSupabaseInfo(operation,message){if(!supabaseDebugEnabled)return;const entry={time:new Date().toLocaleString('ru-RU'),operation:String(operation||'Supabase'),code:'OK',message:String(message||''),details:'',hint:''};supabaseDebugEntries.push(entry);if(supabaseDebugEntries.length>20)supabaseDebugEntries=supabaseDebugEntries.slice(-20);renderSupabaseDebugPanel()}
 function recordSupabaseError(operation,error){if(!error)return;const entry={time:new Date().toLocaleString('ru-RU'),operation:String(operation||'Supabase'),code:error.code||error.statusCode||'',message:String(error.message||error),details:error.details||'',hint:error.hint||''};supabaseDebugEntries.push(entry);if(supabaseDebugEntries.length>20)supabaseDebugEntries=supabaseDebugEntries.slice(-20);console.error('[BobikGram Supabase]',entry);renderSupabaseDebugPanel()}
 let chatListFilter='all',unreadBoundaryId=null,selectedMessageIds=new Set(),selectedMessageScope='',globalSearchScope='all',globalSearchTimer=null,globalSearchSeq=0;
 let shellGeometryObserver=null;
@@ -358,10 +359,11 @@ async function loadConversations(){
  try{memberships=await sb.from('conversation_members').select('conversation_id,last_read_at').eq('user_id',user.id)}
   catch(error){if(seq===conversationLoadSeq)setConversationLoadError(error);return}
  if(seq!==conversationLoadSeq)return;
-  if(memberships.error){setConversationLoadError(memberships.error);return}
+  if(memberships.error){recordSupabaseError('Загрузить conversation_members',memberships.error);setConversationLoadError(memberships.error);return}
+ recordSupabaseInfo('Загрузить conversation_members',`user=${String(user.id).slice(0,8)}…; rows=${memberships.data?.length||0}`);
  const ownMemberByConversation=new Map((memberships.data||[]).map(row=>[String(row.conversation_id),row]));
  const ids=[...new Set((memberships.data||[]).map(row=>row.conversation_id))];
-  if(!ids.length){conversations=mergeDirectChatRows(readDirectChatIndex(),current?[current]:[]);persistDirectChatIndex();conversationLoadError=null;renderLists();return}
+  if(!ids.length){recordSupabaseInfo('Восстановление личных чатов',`server_ids=0; local_cache=${readDirectChatIndex().length}; current=${current?.id?'yes':'no'}`);conversations=mergeDirectChatRows(readDirectChatIndex(),current?[current]:[]);persistDirectChatIndex();conversationLoadError=null;renderLists();return}
  let results;
  try{
   results=await Promise.all([
@@ -372,7 +374,8 @@ async function loadConversations(){
   }catch(error){if(seq===conversationLoadSeq)setConversationLoadError(error);return}
  if(seq!==conversationLoadSeq)return;
  const [{data:rows,error:conversationError},{data:members,error:memberError},{data:latest,error:latestError}]=results;
-  if(conversationError||memberError){setConversationLoadError(conversationError||memberError);return}
+  if(conversationError||memberError){recordSupabaseError('Загрузить conversations/members',conversationError||memberError);setConversationLoadError(conversationError||memberError);return}
+ recordSupabaseInfo('Загрузить conversations/members',`ids=${ids.length}; conversations=${rows?.length||0}; member_rows=${members?.length||0}; latest=${latest?.length||0}; latest_error=${latestError?.code||'none'}`);
  if(latestError)console.warn('Chat previews failed:',latestError.message);
  const others=(members||[]).filter(row=>String(row.user_id)!==String(user.id)),otherIds=[...new Set(others.map(row=>row.user_id))];
  let profiles=[],profileError=null;
@@ -397,6 +400,7 @@ async function loadConversations(){
   return {...conversation,last_message_at:currentLocal?last?.created_at||null:conversation.last_message_at,last_read_at:ownMemberByConversation.get(key)?.last_read_at||null,person:person||previousById.get(key)?.person||{name:conversation.title||'Собеседник',username:'',avatar_url:'builtin:dog'},last};
  });
  conversations=mergeDirectChatRows(readDirectChatIndex(),current?[current]:[],remoteConversations);
+ recordSupabaseInfo('Итог личных чатов',`remote=${remoteConversations.length}; cache=${readDirectChatIndex().length}; rendered_filter=${chatListFilter}; user=${String(user.id).slice(0,8)}…`);
  persistDirectChatIndex();conversationLoadError=null;renderLists();
 }
 
