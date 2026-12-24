@@ -17,10 +17,11 @@
     const add=(kind,message)=>{entries.push(new Date().toLocaleTimeString('ru-RU')+' · '+kind+'\n'+String(message&&message.stack||message||'Неизвестная ошибка'));pre.textContent=entries.slice(-15).join('\n\n')};
     add('Диагностика запущена','Диагностический скрипт загрузился. Адрес: '+location.href);
     window.addEventListener('error',e=>add('JavaScript error',(e.message||'Ошибка')+' ('+(e.filename||'')+':'+(e.lineno||'')+')'));
-    document.addEventListener('click',e=>{
-      const target=e.target&&e.target.closest&&e.target.closest('#googleSignIn');
-      if(target)add('Клик по Google','Клик дошёл до страницы. disabled='+target.disabled+'; type='+target.type);
-    },true);
+    const describeTarget=e=>{const el=e.target&&e.target.closest&&e.target.closest('#googleSignIn');return el||null};
+    const logButtonEvent=(kind,e)=>{const target=describeTarget(e);if(target)add(kind,'Событие дошло до кнопки. disabled='+target.disabled+'; type='+target.type+'; isTrusted='+e.isTrusted)};
+    document.addEventListener('pointerdown',e=>logButtonEvent('Касание (pointerdown)',e),true);
+    document.addEventListener('touchstart',e=>logButtonEvent('Касание (touchstart)',e),{capture:true,passive:true});
+    document.addEventListener('click',e=>logButtonEvent('Клик по Google',e),true);
     const status=document.getElementById('authStatus');
     if(status){
       new MutationObserver(()=>add('Статус авторизации',status.textContent||'(пусто)')).observe(status,{childList:true,subtree:true,characterData:true});
@@ -28,6 +29,7 @@
     setTimeout(()=>{
       const b=document.getElementById('googleSignIn');
       add('Состояние кнопки','Найдена: '+!!b+'; disabled: '+(b?b.disabled:'—')+'; статус: '+(document.getElementById('authStatus')?.textContent||'(пусто)'));
+      if(b){b.addEventListener('pointerdown',e=>add('Касание самой кнопки','pointerdown; disabled='+b.disabled+'; isTrusted='+e.isTrusted),true);b.addEventListener('click',e=>add('Обработчик самой кнопки','click; disabled='+b.disabled+'; isTrusted='+e.isTrusted),true)}
     },2500);
     window.addEventListener('unhandledrejection',e=>add('Promise rejection',e.reason));
     panel.addEventListener('click',async e=>{
