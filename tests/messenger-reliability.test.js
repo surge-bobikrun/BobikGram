@@ -84,3 +84,28 @@ test('media composer is a full-screen preview with back, more, arrows, thumbnail
 test('recent media are deduplicated by storage object and album items are included',()=>{assert.match(app,/message\.kind==='album'/);assert.match(app,/seenRecent\.has\(key\)/)});
 test('album previews say photo for photo-only albums',()=>{assert.match(app,/function albumKindLabel\(message\)/);assert.match(app,/return !types\.length\|\|types\.every\(type=>type\.startsWith\('image\/'\)\)\?'Фото'/)});
 test('selection mode locks the composer and date marker stays compact below the header',()=>{assert.match(app,/function updateSelectionComposerState\(\)/);assert.match(css,/body \.day\.glass-date\{position:sticky;top:8px/)});
+
+test('loaded personal conversations are written to the per-account fallback index',()=>{
+ assert.match(app,/function mergeDirectChatRows\(\.\.\.sources\)/);
+ assert.match(app,/conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\],remoteConversations\)/);
+ assert.match(app,/persistDirectChatIndex\(\);conversationLoadError=null;renderLists\(\)/);
+});
+test('intentional personal-chat removal clears the fallback index',()=>{
+ assert.match(app,/function forgetDirectChat\(chatId\)/);
+ assert.match(app,/forgetDirectChat\(chat\.id\)/);
+});
+test('legacy message pins migrate only when the referenced message still exists',()=>{
+ const loader=app.slice(app.indexOf('async function loadPinnedMessage('),app.indexOf('async function setPinnedMessage(',app.indexOf('async function loadPinnedMessage(')));
+ assert.match(loader,/legacyMessage\?\.id/);
+ assert.match(loader,/\.upsert\(row,\{onConflict:field\}\)/);
+});
+test('joining from an open community refreshes membership before reopening it',()=>{
+ assert.match(app,/await loadCommunities\(true\);activeCommunity=null;await openCommunity\(c\.id\)/);
+});
+test('date marker follows the measured header and pinned-banner offset',()=>{
+ assert.match(app,/dateTop=pinVisible\?Math\.max\(headerBottom\+8,pinRect\.bottom-portRect\.top\+8\):headerBottom\+8/);
+ assert.match(styles,/top:var\(--date-stick-top,8px\)!important/);
+});
+test('multi-select tray stays in layout and does not cover the composer',()=>{
+ assert.match(styles,/position:relative!important;left:auto!important;right:auto!important;bottom:auto!important/);
+});
