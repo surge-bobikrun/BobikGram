@@ -334,6 +334,22 @@ function setConversationLoadError(error){conversationLoadError=friendlyUserError
 function directChatIndexKey(){return user?.id?'bg-direct-chat-index:'+String(user.id):''} 
 function readDirectChatIndex(){try{const key=directChatIndexKey(),value=key?JSON.parse(localStorage.getItem(key)||'[]'):[];return Array.isArray(value)?value.filter(row=>row&&row.id&&row.person).slice(0,100):[]}catch(_){return []}} 
 function persistDirectChatIndex(){const key=directChatIndexKey();if(!key)return;try{localStorage.setItem(key,JSON.stringify(conversations.filter(row=>row?.id&&row?.person).slice(0,100).map(row=>({id:String(row.id),person:{id:row.person.id||null,name:row.person.name||'Собеседник',username:row.person.username||'',avatar_url:row.person.avatar_url||'builtin:dog',bio:row.person.bio||'',badge:row.person.badge||''},last:row.last||null,last_message_at:row.last_message_at||null,last_read_at:row.last_read_at||null}))))}catch(error){console.warn('Direct chat local index could not be saved:',error?.message||error)}} 
+function mergeDirectChatRows(...sources){
+ const byId=new Map();
+ for(const source of sources)for(const row of source||[]){
+  if(!row?.id||!row?.person)continue;
+  const id=String(row.id),previous=byId.get(id)||{};
+  byId.set(id,{...previous,...row,id,person:{...(previous.person||{}),...(row.person||{})}});
+ }
+ return [...byId.values()].sort((a,b)=>Date.parse(b.last_message_at||b.last?.created_at||0)-Date.parse(a.last_message_at||a.last?.created_at||0)).slice(0,100);
+}
+function forgetDirectChat(chatId){
+ const key=String(chatId);
+ conversations=conversations.filter(row=>String(row.id)!==key);
+ conversationLocalLast.delete(key);
+ const stored=readDirectChatIndex().filter(row=>String(row.id)!==key),cacheKey=directChatIndexKey();
+ try{if(cacheKey)localStorage.setItem(cacheKey,JSON.stringify(stored))}catch(error){console.warn('Direct chat index update failed:',error?.message||error)}
+}
 async function loadConversations(){
  const seq=++conversationLoadSeq,requestStartedAt=Date.now();
  let memberships;
@@ -343,7 +359,7 @@ async function loadConversations(){
   if(memberships.error){setConversationLoadError(memberships.error);return}
  const ownMemberByConversation=new Map((memberships.data||[]).map(row=>[String(row.conversation_id),row]));
  const ids=[...new Set((memberships.data||[]).map(row=>row.conversation_id))];
-  if(!ids.length){conversations=readDirectChatIndex();if(current?.id&&!conversations.some(row=>String(row.id)===String(current.id)))conversations.unshift(current);conversationLoadError=null;renderLists();return}
+  if(!ids.length){conversations=mergeDirectChatRows(readDirectChatIndex(),current?[current]:[]);persistDirectChatIndex();conversationLoadError=null;renderLists();return}
  let results;
  try{
   results=await Promise.all([
@@ -370,7 +386,7 @@ async function loadConversations(){
  const memberByConversation=new Map(others.map(row=>[String(row.conversation_id),row]));
  const profileById=new Map((profiles||[]).map(row=>[String(row.id),row]));
  const previousById=new Map(conversations.map(row=>[String(row.id),row]));
- conversations=(rows||[]).map(conversation=>{
+ const remoteConversations=(rows||[]).map(conversation=>{
   const key=String(conversation.id),member=memberByConversation.get(key),person=profileById.get(String(member?.user_id)),local=conversationLocalLast.get(key);
   if(local&&local.at<requestStartedAt)conversationLocalLast.delete(key);
   const currentLocal=local&&local.at>=requestStartedAt;
@@ -378,8 +394,8 @@ async function loadConversations(){
   const last=currentLocal?local.row:hasServerPreview?latestById.get(key):latestError?(previousById.get(key)?.last||null):null;
   return {...conversation,last_message_at:currentLocal?last?.created_at||null:conversation.last_message_at,last_read_at:ownMemberByConversation.get(key)?.last_read_at||null,person:person||previousById.get(key)?.person||{name:conversation.title||'Собеседник',username:'',avatar_url:'builtin:dog'},last};
  });
- if(current?.id&&!conversations.some(row=>String(row.id)===String(current.id)))conversations.unshift(current);
- conversationLoadError=null;renderLists();
+ conversations=mergeDirectChatRows(readDirectChatIndex(),current?[current]:[],remoteConversations);
+ persistDirectChatIndex();conversationLoadError=null;renderLists();
 }
 
 function isConversationUnread(c){return !!(c?.last&&String(c.last.sender)!==String(user?.id)&&Date.parse(c.last.created_at||'')>Date.parse(c.last_read_at||0))}
@@ -818,7 +834,7 @@ function openDirectChatMenu(){
  openGlassPopover(anchor,action('mute',muted?'Включить звук':'Отключить звук','volume')+action('search','Найти сообщение','search')+action('delete','Удалить чат','close','danger'),async(key)=>{
   if(key==='mute'){const list=new Set((settings.mutedChats||[]).map(String));if(list.has(String(chat.id)))list.delete(String(chat.id));else list.add(String(chat.id));settings.mutedChats=[...list];await saveSettings();toast(list.has(String(chat.id))?'Уведомления выключены':'Уведомления включены');return}
   if(key==='search'){const q=await openCustomText('Поиск сообщений','Поиск по загруженной истории этого чата.','','Слово или фраза');if(q){const found=messages.find(m=>(m.body||'').toLowerCase().includes(q.toLowerCase()));if(found)document.querySelector('.bubble[data-id="'+CSS.escape(String(found.id))+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});else toast('В загруженной истории ничего не найдено')}return}
-  if(key==='delete'&&await openCustomConfirm('Удалить чат?','Чат исчезнет из твоего списка.','Удалить')){const {data:removed,error}=await sb.from('conversation_members').delete().eq('conversation_id',chat.id).eq('user_id',user.id).select('conversation_id').maybeSingle();if(error||!removed)toast(friendlyUserError(error||new Error('Чат уже удалён из твоего списка.'),'удалить чат'));else{$('back').click();void refreshAll()}}
+  if(key==='delete'&&await openCustomConfirm('Удалить чат?','Чат исчезнет из твоего списка.','Удалить')){const {data:removed,error}=await sb.from('conversation_members').delete().eq('conversation_id',chat.id).eq('user_id',user.id).select('conversation_id').maybeSingle();if(error||!removed)toast(friendlyUserError(error||new Error('Чат уже удалён из твоего списка.'),'удалить чат'));else{forgetDirectChat(chat.id);$('back').click();void refreshAll()}}
  });
 }
 $('chatMore').onclick=openDirectChatMenu;
@@ -1353,11 +1369,21 @@ async function loadPinnedMessage(key){
  try{
   const {data,error}=await sb.from('message_pins').select('message_id').eq(field,targetId).maybeSingle();
   if(error)throw error;
-  const pins={...(settings.pinnedMessages||{})};
-  // The database is authoritative: a missing row means the message is not pinned.
+  const pins={...(settings.pinnedMessages||{})},legacyId=pins[rawKey];
   if(data?.message_id!==undefined&&data?.message_id!==null)pins[rawKey]=String(data.message_id);
-  else delete pins[rawKey];
+  else if(legacyId){
+   const {data:legacyMessage,error:legacyError}=await sb.from('messages').select('id').eq('id',legacyId).eq(field,targetId).maybeSingle();
+   if(legacyError)throw legacyError;
+   if(legacyMessage?.id){
+    const row={conversation_id:null,community_id:null,message_id:legacyMessage.id,pinned_by:user.id};row[field]=targetId;
+    const {error:saveError}=await sb.from('message_pins').upsert(row,{onConflict:field});
+    if(saveError)throw saveError;
+    pins[rawKey]=String(legacyMessage.id);
+   }else delete pins[rawKey];
+  }else delete pins[rawKey];
   settings.pinnedMessages=pins;
+  // Persist the cleanup/migration of the legacy JSON setting without changing the server pin.
+  if(String(legacyId||'')!==String(pins[rawKey]||''))void saveSettings();
   return true;
  }catch(error){console.warn('Pinned message load failed:',error?.message||error);return false}
 }
@@ -1378,6 +1404,8 @@ async function setPinnedMessage(key,id){
   const pins={...(settings.pinnedMessages||{})};
   if(wanted===null)delete pins[rawKey];else pins[rawKey]=wanted;
   settings.pinnedMessages=pins;
+  // Keep the old JSON preference in sync so a later migration cannot revive an unpinned item.
+  void saveSettings();
   return true;
  }catch(error){console.error('Pin save failed:',error);toast(friendlyUserError(error,'закрепить сообщение'));return false}
 }
@@ -1866,7 +1894,7 @@ function drawCommunityList(filter='all'){
  $('communityContent').onclick=async e=>{
   const open=e.target.closest('[data-open-community]'),join=e.target.closest('[data-join-community]');
   if(open){await openCommunity(open.dataset.openCommunity);return}
-  if(join){const {error}=await sb.rpc('join_community',{p_community:join.dataset.joinCommunity});if(error)toast(error.message);else{await loadCommunities(true);await openCommunity(join.dataset.joinCommunity)}}
+  if(join){const {error}=await sb.rpc('join_community',{p_community:join.dataset.joinCommunity});if(error)toast(friendlyUserError(error,'вступить в сообщество'));else{await loadCommunities(true);await openCommunity(join.dataset.joinCommunity)}}
  };
  if($('emptyCreate'))$('emptyCreate').onclick=createCommunityDialog;
 }
@@ -2065,7 +2093,7 @@ function openCommunityMenu(c,admin,joined){
   if(key==='manage'){manageCommunityDialog(c,communityMembers);return}
   if(key==='invite'){await createCommunityInvite(c);return}
   if(key==='leave'&&await openCustomConfirm('Покинуть сообщество?','Ты сможешь вернуться по приглашению.','Покинуть')){const {data:removed,error}=await sb.from('community_members').delete().eq('community_id',c.id).eq('user_id',user.id).select('user_id').maybeSingle();if(error||!removed)toast(friendlyUserError(error||new Error('Не удалось покинуть сообщество: участие уже изменилось.'),'покинуть сообщество'));else{activeCommunity=null;await loadCommunities(true);renderCommunities()}return}
-  if(key==='join'){const {error}=await sb.rpc('join_community',{p_community:c.id});if(error)toast(error.message);else await openCommunity(c.id)}
+  if(key==='join'){const {error}=await sb.rpc('join_community',{p_community:c.id});if(error)toast(friendlyUserError(error,'вступить в сообщество'));else{await loadCommunities(true);activeCommunity=null;await openCommunity(c.id)}}
  });
 }
 function openCommunityNotificationSettings(c,self,muted){
