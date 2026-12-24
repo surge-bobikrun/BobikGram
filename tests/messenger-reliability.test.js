@@ -77,3 +77,9 @@ test('shared contact opens the recipient and profile share opens a chat chooser'
   assert.match(app, /await startChat\(peerId\)/);
   assert.match(app, /\$\('shareDirectContact'\)\.onclick=\(\)=>openForwardChooser/);
 });
+
+test('direct chats keep a per-account local index when membership rows are temporarily empty',()=>{assert.match(app,/function directChatIndexKey\(\)/);assert.match(app,/function persistDirectChatIndex\(\)/);assert.match(app,/if\(!ids\.length\)\{conversations=readDirectChatIndex\(\)/)});
+test('media composer is a full-screen preview with back, more, arrows, thumbnails and voice action',()=>{for(const token of ['media-preview-screen','mediaPreviewPrev','mediaPreviewNext','mediaPreviewThumbs','mediaPreviewVoice'])assert.ok(app.includes(token));assert.match(css,/body \.media-preview-dialog\{position:fixed!important;inset:0!important/)});
+test('recent media are deduplicated by storage object and album items are included',()=>{assert.match(app,/message\.kind==='album'/);assert.match(app,/seenRecent\.has\(key\)/)});
+test('album previews say photo for photo-only albums',()=>{assert.match(app,/function albumKindLabel\(message\)/);assert.match(app,/return !types\.length\|\|types\.every\(type=>type\.startsWith\('image\/'\)\)\?'Фото'/)});
+test('selection mode locks the composer and date marker stays compact below the header',()=>{assert.match(app,/function updateSelectionComposerState\(\)/);assert.match(css,/body \.day\.glass-date\{position:sticky;top:8px/)});
