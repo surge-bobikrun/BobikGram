@@ -17,6 +17,18 @@
     const add=(kind,message)=>{entries.push(new Date().toLocaleTimeString('ru-RU')+' · '+kind+'\n'+String(message&&message.stack||message||'Неизвестная ошибка'));pre.textContent=entries.slice(-15).join('\n\n')};
     add('Диагностика запущена','Диагностический скрипт загрузился. Адрес: '+location.href);
     window.addEventListener('error',e=>add('JavaScript error',(e.message||'Ошибка')+' ('+(e.filename||'')+':'+(e.lineno||'')+')'));
+    document.addEventListener('click',e=>{
+      const target=e.target&&e.target.closest&&e.target.closest('#googleSignIn');
+      if(target)add('Клик по Google','Клик дошёл до страницы. disabled='+target.disabled+'; type='+target.type);
+    },true);
+    const status=document.getElementById('authStatus');
+    if(status){
+      new MutationObserver(()=>add('Статус авторизации',status.textContent||'(пусто)')).observe(status,{childList:true,subtree:true,characterData:true});
+    }
+    setTimeout(()=>{
+      const b=document.getElementById('googleSignIn');
+      add('Состояние кнопки','Найдена: '+!!b+'; disabled: '+(b?b.disabled:'—')+'; статус: '+(document.getElementById('authStatus')?.textContent||'(пусто)'));
+    },2500);
     window.addEventListener('unhandledrejection',e=>add('Promise rejection',e.reason));
     panel.addEventListener('click',async e=>{
       if(e.target.closest('[data-debug-close]')){panel.classList.add('is-collapsed');return}
