@@ -1,14 +1,7 @@
 
 const SUPABASE_URL='https://kjcmgughjqpurumljpbu.supabase.co';
 const SUPABASE_KEY='sb_publishable_mAg6up1SHNJuOE4T9m6N5w_OAKHVOf5';
-const BG_AUTH_STORAGE_KEY='bobikgram-auth-v1';
-try{
- const legacyAuthKey='sb-kjcmgughjqpurumljpbu-auth-token';
- const legacyVerifierKey=legacyAuthKey+'-code-verifier';
- if(!localStorage.getItem(BG_AUTH_STORAGE_KEY)&&localStorage.getItem(legacyAuthKey))localStorage.setItem(BG_AUTH_STORAGE_KEY,localStorage.getItem(legacyAuthKey));
- if(!localStorage.getItem(BG_AUTH_STORAGE_KEY+'-code-verifier')&&localStorage.getItem(legacyVerifierKey))localStorage.setItem(BG_AUTH_STORAGE_KEY+'-code-verifier',localStorage.getItem(legacyVerifierKey));
-}catch(error){console.warn('Auth storage migration skipped:',error?.message||error)}
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:BG_AUTH_STORAGE_KEY,flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
 window.__bgConversationLoadSeq=Number(window.__bgConversationLoadSeq)||0;
 let user=null,profile=null,current=null,conversations=[],people=[],messages=[],messageCache=new Map(),messageCacheAt=new Map(),directMessageChanges=new Map(),conversationLocalLast=new Map(),channel=null,conversationListChannel=null,conversationListOwnerId='',activeTab='chats',presenceTimer=null,directTypingTimer=null,directTypingAt=0,hasMoreMessages=false,loadingOlderMessages=false,directMessageLoadSeq=0,communityPreviewSeq=0,communityListLoadSeq=0,communityOpenSeq=0,communityCommentsSeq=0,conversationLoadError=null,settings={theme:'dark',mode:'dark',colorTheme:'classic',font:'onest',messageSize:'normal',wallpaper:'bobik',wallpaperIntensity:.12,wallpaperPatternOff:false,wallpaperOverrides:{},customWallpaperData:'',sound:true,chatPreview:'on',compactChats:'on',animations:'on'};
 let wallpaperEditScope='global',localAppearanceTimestamp=0;
@@ -139,23 +132,22 @@ async function startGoogleSignIn(){
  const b=$('googleSignIn');if(googleRedirectPending)return;
  googleRedirectPending=true;
  if(b){b.disabled=true;b.setAttribute('aria-busy','true')}
- $('authStatus').textContent='Открываем выбор Google-аккаунта…';
+ const status=$('authStatus');
+ if(status)status.textContent='Открываем выбор Google-аккаунта…';
  try{
-  const {data,error}=await sb.auth.signInWithOAuth({
+  const {error}=await sb.auth.signInWithOAuth({
    provider:'google',
    options:{
-    redirectTo:'https://surge-bobikrun.github.io/BobikGram/',
-    queryParams:{prompt:'select_account'},
-    skipBrowserRedirect:true
+    redirectTo:location.origin+location.pathname,
+    queryParams:{prompt:'select_account'}
    }
   });
   if(error)throw error;
-  if(!data?.url)throw new Error('Supabase не вернул ссылку Google OAuth.');
-  window.location.assign(data.url);
  }catch(e){
   googleRedirectPending=false;
   if(b){b.disabled=false;b.removeAttribute('aria-busy')}
-  $('authStatus').textContent=e?.message||'Не удалось открыть Google. Попробуй ещё раз.';
+  if(status)status.textContent=e?.message||'Не удалось открыть Google. Попробуй ещё раз.';
+  console.error('[BobikGram Google OAuth]',e);
  }
 }
 function renderAuthForm(){
