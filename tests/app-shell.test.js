@@ -6,17 +6,54 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const tokens = fs.readFileSync(path.join(root, 'design-tokens.css'), 'utf8');
+const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const postViewsMigration = fs.readFileSync(path.join(root, 'database', 'community_post_views.sql'), 'utf8');
+const commentFeaturesMigration = fs.readFileSync(path.join(root, 'database', 'community_comment_features.sql'), 'utf8');
+const secureCommunityMetricsMigration = fs.readFileSync(path.join(root, 'database', 'secure_community_metrics.sql'), 'utf8');
 
 test('the application loads theme tokens before its main script', () => {
   const positions = [
-    html.indexOf('styles.css?v=20261218-design4'),
-    html.indexOf('design-tokens.css?v=20261218-design4'),
-    html.indexOf('design-system.js?v=20261218-design4'),
-    html.indexOf('app.js?v=20261218-design4')
+    html.indexOf('./styles.css?v='),
+    html.indexOf('./design-tokens.css?v='),
+    html.indexOf('./design-system.js?v='),
+    html.indexOf('./app.js?v=')
   ];
-  assert.ok(positions.every(position => position >= 0));
+  assert.ok(positions.every(position => position >= 0), 'all application assets have cache-busting versions');
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
+});
+
+test('светлая тема включается до первой отрисовки из локального кэша', () => {
+  const bootstrap = html.indexOf('bg-appearance-bootstrap-v1');
+  assert.ok(bootstrap >= 0 && bootstrap < html.indexOf('styles.css'), 'bootstrap runs before styles can paint the page');
+  assert.match(html, /document\.body\.classList\.toggle\('light',mode==='light'\)/);
+  assert.match(html, /indexOf\(theme\)<0\)theme='classic'/);
+  assert.match(app, /root\.style\.colorScheme=settings\.mode==='light'\?'light':'dark'/);
+  assert.match(app, /setAttribute\('content',tokens\?\.bg\|\|'#263744'\)/);
+});
+
+test('после OAuth настройки применяются до показа приложения', () => {
+  assert.match(html, /id="bootSplash" class="boot-splash hidden"/);
+  const boot = app.slice(app.indexOf('async function bootProfile('), app.indexOf('\n}', app.indexOf('async function bootProfile(')));
+  assert.ok(boot.indexOf('Promise.allSettled([loadProfile(),loadSettings()])') < boot.indexOf('showApp()'));
+  assert.match(app, /function showBootSplash\(\)/);
+  assert.match(tokens, /body \.boot-splash\{position:fixed;inset:0/);
+});
+
+test('градиент обоев применяется независимо от наличия эмодзи', () => {
+  assert.match(app, /let gradient=design\?\.wallpaperGradient\(wallpaperId,mode\)/);
+  assert.match(app, /element\.style\.setProperty\('--wallpaper-gradient',gradient\)/);
+  assert.match(app, /gradient=design\.wallpaperGradient\(o\[0\],mode\)/);
+  assert.match(tokens, /background-size:var\(--wallpaper-tile-size\) var\(--wallpaper-tile-size\),cover!important/);
+  assert.match(app, /settings\.colorTheme==='midnight'\|\|!design\?\.COLOR_THEMES/);
+});
+
+test('светлая тема переопределяет цветовые токены основных экранов и оверлеев', () => {
+  assert.match(tokens, /--bg:#FFFFFF;--surface:#F5F7FA;--surface-2:#EDF0F4/);
+  assert.match(tokens, /html body\.light \.bubble:not\(\.mine\)/);
+  assert.match(tokens, /html body\.light \.modal,html body\.light \.crop-overlay/);
+  assert.match(tokens, /html body\.light \.settings-back/);
+  assert.match(tokens, /html body\.light \.profile-username/);
 });
 
 test('theme styles override the legacy fixed light colors and keep wallpaper layers', () => {
@@ -27,7 +64,7 @@ test('theme styles override the legacy fixed light colors and keep wallpaper lay
   assert.ok(tokens.includes('-webkit-tap-highlight-color:transparent'));
   assert.ok(tokens.includes('--wallpaper-image'), 'appearance token registry feeds wallpaper layers');
   assert.ok(tokens.includes('html body .app:not(.conversation-mode)>.layout{position:absolute!important;inset:0!important'), 'mobile chat list extends behind the floating header');
-  assert.ok(tokens.includes('#app.tab-chats:not(.conversation-mode) .new-chat-fab{display:grid}'));
+  assert.doesNotMatch(tokens, /chat-create-link/, 'removed chat-create action has no leftover styles');
 });
 
 test('hidden chat list does not get rebuilt for every message event', () => {
@@ -46,9 +83,416 @@ test('live updates preserve the reader position in direct chats and communities'
   assert.equal(community.split('timeline.scrollTop=timeline.scrollHeight').length - 1, 1);
 });
 
-test('new chat entry point is visible only in chat-list mode and opens its picker', () => {
-  assert.match(html, /id="newChat"[^>]*aria-label="Новое сообщение"/);
-  assert.match(app, /\$\('newChat'\)\.onclick=openNewChatPicker/);
-  assert.match(app, /classList\.toggle\('tab-chats',tab==='chats'\)/);
-  assert.match(tokens, /#app\.tab-chats:not\(\.conversation-mode\) \.new-chat-fab\{display:grid\}/);
+test('conversation dates follow the measured header and current pinned-message height', () => {
+  assert.match(app, /function updateConversationGeometry\(\)/);
+  assert.match(app, /ResizeObserver\(updateConversationGeometry\)/);
+  assert.match(app, /setProperty\('--date-stick-top'/);
+  assert.match(styles, /\.comments-page-list>\.day\.glass-date\{position:sticky!important;top:var\(--date-stick-top,8px\)!important/);
+  assert.match(styles, /#chatScreen>\.pinned-message,body \.community-conversation>#communityPinned\{top:var\(--pinned-top/);
+});
+
+test('channel publication is reused in comments and its reactions remain shared', () => {
+  const post = app.slice(app.indexOf('function communityPostHtml('), app.indexOf('\nfunction updateCommunityPostViewCount', app.indexOf('function communityPostHtml(')));
+  const comments = app.slice(app.indexOf('async function openComments('), app.indexOf('\nasync function restoreCommunityEditPage', app.indexOf('async function openComments(')));
+  assert.match(post, /data-post-react/);
+  assert.match(post, /ids\.map\(String\)\.includes\(String\(user\.id\)\)/);
+  assert.match(post, /c\.kind==='group'&&mine/);
+  assert.match(comments, /communityPostHtml\(postData,community,\{showComments:false\}\)/);
+  assert.match(comments, /saveReactionToggle\(target,postReact\.dataset\.emoji/);
+  assert.match(comments, /messageDateLabel\(comment\.created_at\)/);
+  assert.match(comments, /data-comment-menu/);
+  assert.match(comments, /data-comment-react/);
+  assert.match(comments, /data-comment-jump/);
+  assert.match(comments, /activeCommentMediaSender=uploadCommentFile/);
+  assert.match(comments, /const resizeCommentInput=\(\)=>/);
+  assert.match(comments, /Math\.min\(input\.scrollHeight,120\)/);
+  assert.match(commentFeaturesMigration, /community_comments_reply_scope_fk/i);
+  assert.match(commentFeaturesMigration, /create policy community_comments_delete/i);
+  assert.match(commentFeaturesMigration, /toggle_community_comment_reaction/i);
+});
+
+test('channel posts record unique views only after becoming visible', () => {
+  assert.match(app, /new IntersectionObserver\(entries=>/);
+  assert.match(app, /intersectionRatio>=\.5/);
+  assert.match(app, /rpc\('record_community_post_view'/);
+  assert.match(app, /rpc\('get_community_post_view_counts'/);
+  assert.match(postViewsMigration, /primary key \(message_id, viewer_id\)/i);
+  assert.match(postViewsMigration, /alter table private\.community_post_views enable row level security/i);
+  assert.match(postViewsMigration, /cm\.user_id = v_viewer_id/i);
+  assert.match(postViewsMigration, /revoke all on function public\.record_community_post_view/i);
+});
+
+test('community metric RPCs expose invoker wrappers and deny direct view table access', () => {
+  assert.match(secureCommunityMetricsMigration, /create policy community_post_views_no_direct_access[\s\S]*?using \(false\) with check \(false\)/i);
+  assert.match(secureCommunityMetricsMigration, /create or replace function public\.record_community_post_view[\s\S]*?security invoker/i);
+  assert.match(secureCommunityMetricsMigration, /create or replace function public\.get_community_post_view_counts[\s\S]*?security invoker/i);
+  assert.match(secureCommunityMetricsMigration, /create or replace function public\.toggle_community_comment_reaction[\s\S]*?security invoker/i);
+  assert.match(secureCommunityMetricsMigration, /grant execute on function private\.toggle_community_comment_reaction\(bigint,text\) to authenticated/i);
+  assert.match(secureCommunityMetricsMigration, /community_comments_reply_scope_idx/);
+});
+
+test('profile descriptions wrap, link safely, and username cards copy in old embedded browsers', () => {
+  assert.match(app, /function descriptionMarkup\(/);
+  assert.match(app, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(app, /function usernameCard\(/);
+  assert.match(app, /document\.execCommand\('copy'\)/);
+  assert.match(app, /data-copy-username/);
+  assert.match(styles, /\.profile-description-text\{white-space:pre-wrap;overflow-wrap:anywhere/);
+  assert.match(styles, /\.profile-username-card/);
+});
+
+test('the chat header shows the count without an unused create-chat action', () => {
+  assert.match(html, /class="chat-section"><strong class="chat-section-title">Чаты<\/strong><span class="small muted" id="chatCount"><\/span><\/div>/);
+  assert.doesNotMatch(html, /id="newChat"/);
+  assert.doesNotMatch(app, /\$\('newChat'\)/);
+  assert.doesNotMatch(tokens, /chat-create-link/);
+});
+
+test('chat list and people suggestions share one mobile scroll surface', () => {
+  const start = app.indexOf('function renderLists(){');
+  const end = app.indexOf('\nlet previousChatListScroll', start);
+  const listRenderer = app.slice(start, end);
+  assert.match(listRenderer, /showPeople=!searching/);
+  assert.doesNotMatch(listRenderer, /showPeople=!searching&&/);
+  const mobileRules = tokens.slice(tokens.lastIndexOf('/* Mobile refinements: chats and people share the sidebar scroll surface. */'));
+  assert.match(mobileRules, /sidebar>#chatList,[\s\S]*sidebar>#suggestions/);
+  assert.match(mobileRules, /max-height:none!important/);
+  assert.match(mobileRules, /overflow:visible!important/);
+  assert.match(mobileRules, /padding-bottom:10px!important/);
+});
+
+test('settings and community pages use one intentional horizontal gutter on mobile', () => {
+  assert.match(tokens, /#screen:has\(\.settings-page\)[\s\S]*?padding-left:0!important;[\s\S]*?padding-right:0!important/);
+  assert.match(tokens, /#screen:has\(>\.community-page\)/);
+  assert.match(styles, /body #screen \.settings-page\{padding:16px 16px 24px\}/);
+  assert.match(styles, /body #screen:not\(\.community-screen\)>\.community-page/);
+});
+
+test('responsive mode is CSS-only and limited to wide pointer desktops', () => {
+  assert.match(styles, /@media \(min-width: 1024px\) and \(hover: hover\) and \(pointer: fine\)/);
+  assert.match(styles, /@media \(max-width: 1023px\), \(hover: none\), \(pointer: coarse\)/);
+  assert.doesNotMatch(styles, /@media\s*\(min-width:\s*901px\)/);
+  assert.doesNotMatch(app, /matchMedia\('\(hover:hover\) and \(min-width:901px\)'\)/);
+});
+
+test('shell scroll areas reserve measured header and navigation space', () => {
+  assert.match(tokens, /--shell-header-height/);
+  assert.match(tokens, /--shell-nav-clearance/);
+  assert.match(tokens, /body #app:not\(\.conversation-mode\)>#screen/);
+  assert.match(app, /new ResizeObserver\(updateShellGeometry\)/);
+  assert.match(tokens, /#chatList\{flex:1 1 0;min-height:0;max-height:none!important\}/);
+  assert.match(tokens, /body #settingsBody,body \.settings-categories\{display:grid;gap:var\(--item-gap\)/);
+  assert.match(styles, /\.authwrap\{position:relative;box-sizing:border-box;height:100dvh;min-height:100dvh;overflow-x:hidden;overflow-y:auto/);
+  assert.match(styles, /body \.app\{position:fixed;inset:0;width:100%;height:100dvh/);
+});
+
+test('profile and community forms are full-screen routes instead of modals', () => {
+  assert.match(app, /function openProfileSetup\(options=\{\}\)\{\s*openFullPage\('profile-setup'/);
+  assert.match(app, /async function editProfile\(options=\{\}\)\{[\s\S]*?openFullPage\('profile-editor'/);
+  assert.match(app, /function createCommunityDialog\(options=\{\}\)\{\s*openFullPage\('community-create'/);
+  assert.match(app, /function manageCommunityDialog\(c,members,options=\{\}\)\{[\s\S]*?openFullPage\('community-edit'/);
+  assert.match(app, /if\(route==='community-edit'\)\{void restoreCommunityEditPage\(parent,restoreToken\);return\}/);
+  assert.match(app, /function openFullPage\(route,title,html,options=\{\}\)/);
+  assert.match(styles, /\.full-page-layer\{position:fixed;z-index:180;inset:0/);
+  assert.match(styles, /\.full-page-content\{flex:1;min-height:0;overflow:auto/);
+});
+
+test('full-page routes survive reload and browser back while guarding unsaved forms', () => {
+  assert.match(app, /url\.searchParams\.set\('bgPage',route\)/);
+  assert.match(app, /window\.addEventListener\('popstate'/);
+  assert.match(app, /window\.addEventListener\('beforeunload'/);
+  assert.match(app, /if\(fullPage\.dirty&&!confirm\(/);
+  assert.match(app, /restoreFullPageFromState\(history\.state\)/);
+  assert.match(styles, /\.full-page-layer\.is-exiting\{transform:translate3d\(100%,0,0\)\}/);
+  assert.match(styles, /@media\(prefers-reduced-motion:reduce\)[\s\S]*?\.full-page-layer/);
+});
+
+test('search uses one animated logo control and a single expandable search field', () => {
+  assert.equal((html.match(/id="searchOpenBtn"/g) || []).length, 1);
+  assert.match(html, /class="brand brand-search-toggle" id="searchOpenBtn"/);
+  assert.doesNotMatch(html, /class="top-search-launch"/);
+  assert.match(app, /aria-expanded',String\(!!open\)/);
+  assert.match(styles, /\.app>\.top\.searching \.brand-search-toggle\{display:flex!important/);
+  assert.match(styles, /\.app>\.top\.searching \.top-search\{flex:1 1 auto/);
+});
+
+test('people search is available from a dedicated magnifier in the top-right header', () => {
+  assert.match(html, /id="peopleSearchOpen"/);
+  assert.match(html, /aria-label="Найти людей"/);
+  assert.doesNotMatch(html, /id="discoverPeople"/);
+  assert.match(app, /\$\('peopleSearchOpen'\)\.onclick=\(\)=>showDiscover\(\)/);
+});
+
+test('shared SVG icons use one rounded stroke style and the pin has a recognizable shape', () => {
+  assert.match(app, /function icon\(name,size=20\).*stroke-width="1\.85" stroke-linecap="round" stroke-linejoin="round"/);
+  assert.match(app, /pin:'<path d="m16 3 5 5-4 1-3 3v5l-2 2-2-6-4-4 2-2h5l3-3Z"/);
+  assert.match(styles, /body \.icon-svg\{fill:none;stroke:currentColor;stroke-width:1\.85;stroke-linecap:round;stroke-linejoin:round/);
+});
+
+test('desktop navigation remains a vertical side rail without covering the full-width header', () => {
+  const marker = '/* Desktop correction: keep the navigation as a side rail, not a mobile bottom bar. */';
+  const correction = styles.slice(styles.lastIndexOf(marker));
+  assert.ok(correction.length > 0, 'desktop navigation correction is appended after mobile defaults');
+  assert.match(correction, /@media \(min-width: 1024px\) and \(hover: hover\) and \(pointer: fine\)/);
+  assert.match(correction, /flex-direction:\s*column\s*!important/);
+  assert.match(correction, /left:\s*14px\s*!important/);
+  assert.match(correction, /top:\s*50%\s*!important/);
+  assert.match(correction, /margin-left:\s*90px\s*!important/);
+  assert.match(correction, /width:\s*calc\(100% - 90px\)\s*!important/);
+});
+
+test('empty optional image URLs never resolve to the application root', () => {
+  const start = app.indexOf('function httpUrl(value)');
+  const end = app.indexOf('\n', start);
+  const helper = app.slice(start, end < 0 ? start + 400 : end);
+  assert.match(helper, /String\(value\?\?''\)\.trim\(\)/);
+  assert.match(helper, /if\(!raw\)return ''/);
+});
+
+test('theme previews keep their mode and palette classes alongside live color tokens', () => {
+  assert.match(app, /art='<span class="theme-art theme-'\+o\[0\]\+'" data-preview="true" style="'\+previewStyle/);
+  assert.match(styles, /\.theme-art\.theme-violet/);
+  assert.match(styles, /\.theme-art\.theme-mint/);
+  assert.match(styles, /\.theme-art\.theme-ocean/);
+  assert.match(styles, /\.theme-art\.theme-rose/);
+  assert.match(styles, /\.theme-art\.theme-graphite/);
+  assert.match(styles, /\.theme-dark\{/);
+  assert.match(styles, /\.theme-light\{/);
+});
+
+test('person search accepts an optional @ prefix and preserves valid underscores', () => {
+  assert.match(app, /function normalizePersonSearch\(raw\).*replace\(\/\^@\+\//);
+  assert.match(app, /function matchesPersonSearch\(person,raw\)/);
+  assert.match(app, /function escapeIlikePattern\(value\).*replace\(\/\[\\\\%_\]\//);
+  assert.match(app, /\.ilike\('username',usernamePattern\)/);
+  assert.match(app, /people\.filter\(p=>matchesPersonSearch\(p,q\)\)/);
+  assert.doesNotMatch(app, /q\.replace\(\/\[%_,\(\)\]\/g/);
+});
+
+test('starting a direct chat fetches the full public profile and validates the RPC response', () => {
+  const start = app.indexOf('async function startChat(id)');
+  const end = app.indexOf('\nasync function openChat', start);
+  const block = app.slice(start, end);
+  assert.match(block, /void fetchPublicPerson\(targetId\)\.then/);
+  assert.ok(block.indexOf("rpc('start_direct_chat'") < block.indexOf('fetchPublicPerson(targetId)'));
+  assert.match(block, /Chat profile refresh/);
+  assert.match(block, /normalizeDirectConversationId\(data\)/);
+  assert.match(block, /void loadConversations\(\)\.catch/);
+  assert.match(block, /const opening=openChat\(chat\)/);
+  assert.match(block, /await opening/);
+  assert.doesNotMatch(block, /name:'Чат'/);
+  assert.match(app, /function normalizeDirectConversationId\(value\)/);
+});
+
+test('direct chat profile screen renders the counterpart identity fields from the loaded profile', () => {
+  const start = app.indexOf('function openDirectProfile(){');
+  const end = app.indexOf('\nfunction updateComposerControls', start);
+  const block = app.slice(start, end);
+  assert.match(block, /directProfileAvatarMarkup\(p\)/);
+  assert.match(block, /esc\(name\)/);
+  assert.match(block, /usernameCard\(p\.username\)/);
+  assert.match(block, /descriptionMarkup\(p\.bio/);
+  assert.match(block, /esc\(p\.badge\|\|''\)/);
+});
+
+test('sending a direct message rolls back failed optimistic inserts and updates the chat list on success', () => {
+  const start = app.indexOf('async function sendMessage(body,kind=\'text\',file=null,retryRow=null)');
+  const end = app.indexOf("\n$('sendBtn')", start);
+  const block = app.slice(start, end);
+  assert.match(block, /from\('messages'\)\.insert\(\{conversation_id:target\.id,sender:user\.id,body,kind/);
+  assert.match(block, /\.select\('\*'\)\.single\(\)/);
+  assert.match(block, /row\.failed=true/);
+  assert.match(block, /row\.send_error=/);
+  assert.match(block, /setConversationLast\(target\.id,data\)/);
+  assert.match(app, /\.on\('postgres_changes',\{event:'\*',schema:'public',table:'messages',filter:'conversation_id=eq\.'/);
+});
+
+test('active or recently opened direct chats survive membership-list refreshes', () => {
+  const start = app.indexOf('async function loadConversations(){');
+  const end = app.indexOf('\nfunction isConversationUnread', start);
+  const block = app.slice(start, end);
+  assert.match(block, /if\(!ids\.length\)\{conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\]\)/);
+  assert.match(block, /const remoteConversations=\(rows\|\|\[\]\)\.map\(conversation=>/);
+  assert.match(block, /conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\],remoteConversations\)/);
+  assert.match(block, /person:person\|\|previousById\.get\(key\)\?\.person/);
+  assert.match(app, /if\(!c&&String\(current\?\.id\)===key\)\{c=current;conversations\.unshift\(c\)\}/);
+});
+
+test('direct chat list receives realtime messages even when that conversation is not open', () => {
+  const start = app.indexOf('function subscribeConversationList(){');
+  const end = app.indexOf('\nfunction subscribeChat', start);
+  const block = app.slice(start, end);
+  assert.match(block, /table:'messages'/);
+  assert.match(block, /if\(String\(current\?\.id\)===key\)return/);
+  assert.match(block, /setConversationLast\(key,payload\.new\)/);
+  assert.match(block, /else void loadConversations\(\)/);
+  assert.match(app, /subscribeConversationList\(\);startPresence\(\)/);
+  assert.match(app, /stopConversationListSubscription\(\);stopPresence\(\)/);
+});
+
+test('counterpart profile lookup refreshes server data and only uses the People cache as fallback', () => {
+  const start = app.indexOf('async function fetchPublicPerson(userId){');
+  const end = app.indexOf('\nfunction renderLists', start);
+  const block = app.slice(start, end);
+  assert.match(block, /from\('public_profiles'\)\.select\('id,username,name,bio,avatar_url,badge,channel,show_online,last_seen'\)/);
+  assert.match(block, /if\(error\)\{if\(cached\)return cached;throw error\}/);
+  assert.match(block, /if\(!data\)\{if\(cached\)return cached;throw new Error/);
+});
+
+test('direct chat startup does not swallow a failed membership refresh state', () => {
+  const start = app.indexOf('async function startChat(id)');
+  const end = app.indexOf('\nasync function openChat', start);
+  const block = app.slice(start, end);
+  assert.match(block, /void loadConversations\(\)\.catch/);
+  assert.doesNotMatch(block, /conversationLoadError=null/);
+});
+
+test('the local direct-message preview cache is declared before load and realtime handlers use it', () => {
+  assert.match(app, /conversationLocalLast=new Map\(\)/);
+  assert.match(app, /conversationLocalLast\.get\(key\)/);
+  assert.match(app, /conversationLocalLast\.set\(key,/);
+  assert.match(app, /conversationLocalLast\.clear\(\)/);
+});
+
+test('all People pickers use the same @username and underscore-aware matching', () => {
+  assert.equal((app.match(/people\.filter\(p=>matchesPersonSearch\(p,q\)\)/g) || []).length, 3);
+  assert.match(app, /Поиск по имени или @username/);
+});
+
+
+test('личный список чатов обновляется при появлении или выходе участника', () => {
+  const listSubscription = app.slice(app.indexOf('function subscribeConversationList()'), app.indexOf('function subscribeChat('));
+  assert.match(listSubscription, /table:'conversation_members',filter:'user_id=eq\.'\+ownerId/);
+  assert.match(listSubscription, /void loadConversations\(\)/);
+});
+
+test('ошибки отправки личных сообщений остаются в истории с повторной отправкой', () => {
+  const sender = app.slice(app.indexOf('async function sendMessage('), app.indexOf("$('sendBtn').onclick", app.indexOf('async function sendMessage(')));
+  assert.match(sender, /row\.failed=true/);
+  assert.match(sender, /row\.send_error=/);
+  assert.match(app, /data-retry-message/);
+  assert.match(sender, /retryRow/);
+});
+
+test('информация о собеседнике загружает свежий публичный профиль по ID', () => {
+  const profile = app.slice(app.indexOf('async function openDirectProfile()'), app.indexOf('function updateComposerControls()', app.indexOf('async function openDirectProfile()')));
+  assert.match(profile, /from\('public_profiles'\)/);
+  assert.match(profile, /eq\('id',peerId\)\.maybeSingle\(\)/);
+  assert.match(profile, /signProfileRows\(\[data\]\)/);
+  assert.match(app.slice(app.indexOf('function directProfileAvatarMarkup('), app.indexOf('async function openDirectProfile(')), /direct-avatar-fallback/);
+});
+
+test('диагностика Supabase доступна через debug=1 и хранит максимум 20 ошибок', () => {
+  assert.match(app, /new URLSearchParams\(location\.search\)\.get\('debug'\)==='1'/);
+  assert.match(app, /supabaseDebugEntries\.length>20/);
+  assert.match(app, /error\.code/);
+  assert.match(app, /error\.details/);
+  assert.match(app, /error\.hint/);
+  assert.match(html, /app\.js\?v=20261224-messenger9/);
+});
+
+
+test('панель отладки подключается после app.js отдельным скриптом', () => {
+  assert.ok(html.indexOf('app.js?v=20261224-messenger9') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
+  assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
+});
+
+
+test('обновление профиля требует подтверждённую строку из базы', () => {
+  assert.match(html, /profile-save-guard\.js\?v=20261221-stage1/);
+  assert.match(app, /from\('profiles'\)\.update\(patch\)\.eq\('id',user\.id\)/);
+  assert.match(fs.readFileSync(path.join(root, 'profile-save-guard.js'), 'utf8'), /filtered\.select\('id'\)/);
+  assert.match(fs.readFileSync(path.join(root, 'profile-save-guard.js'), 'utf8'), /BG_ZERO_ROWS/);
+});
+
+
+test('отметка прочтения личного чата выполняется защищённой RPC-функцией', () => {
+  const start = app.indexOf('function markCurrentConversationRead(chatId)');
+  const end = app.indexOf('\nasync function loadOlderMessages', start);
+  const block = app.slice(start, end);
+  assert.ok(block.includes("sb.rpc('mark_conversation_read',{p_conversation_id:chatId})"));
+  assert.equal(block.includes("sb.from('messages').update"), false);
+  assert.equal(block.includes("sb.from('conversation_members').update"), false);
+  assert.ok(block.includes("recordSupabaseError('Отметить чат прочитанным'"));
+});
+
+test('клиент не создаёт участников и личные чаты прямыми INSERT', () => {
+  assert.equal(app.includes("from('conversation_members').insert"), false);
+  assert.equal(app.includes("from('conversation_members').upsert"), false);
+  assert.equal(app.includes("from('conversations').insert"), false);
+  assert.equal(app.includes("from('conversations').upsert"), false);
+  assert.ok(app.includes("rpc('start_direct_chat',{p_other_user:targetId})"));
+});
+
+
+test('the chat list restores communities from memberships and creator ownership after reload', () => {
+  assert.ok(app.includes("from('community_members').select('community_id,role,muted_until,notifications_muted_until,banned,last_read_at')"));
+  assert.ok(app.includes(".eq('created_by',ownerId)"));
+  assert.ok(app.includes("member?.role||(String(community.created_by)===ownerId?'owner':null)"));
+  assert.ok(app.includes("if(payload.eventType==='INSERT'){void loadCommunities(true);return}"));
+});
+
+test('remote chat settings restore pinned chats even when local appearance cache is newer', () => {
+  assert.ok(app.includes("select('preferences,updated_at')"));
+  assert.ok(app.includes("settings={...data.preferences,...(cachedAt>remoteAt?cachedAppearance:{})}"));
+});
+
+test('message pins are loaded from and saved to the member-protected message_pins table', () => {
+  assert.ok(app.includes("from('message_pins').select('message_id')"));
+  assert.ok(app.includes("from('message_pins').upsert(row,{onConflict:field})"));
+  assert.ok(app.includes("from('message_pins').delete().eq(field,targetId)"));
+  assert.ok(app.includes('await loadPinnedMessage(String(chatId))'));
+});
+
+test('photos and videos selected together are sent as one album message with at most nine items', () => {
+  assert.ok(app.includes('__bobikAlbum'));
+  assert.ok(app.includes("kind:'album'"));
+  assert.ok(app.includes('files.length>9'));
+  assert.ok(app.includes('media-album-'));
+  assert.ok(app.includes('bucket,path'));
+  assert.ok(app.includes('preparePhotoUpload(file'));
+});
+
+test('reselecting recent media uses the new caption instead of the original message body', () => {
+  assert.ok(app.includes("const caption=$('recentMediaCaption')?.value.trim()||''"));
+  assert.ok(app.includes("const album=items.length>1,body=album?JSON.stringify({__bobikAlbum:1,caption,items}):caption"));
+  assert.ok(!app.includes("body:m.body||''"));
+});
+
+test('long press starts multi-select in direct chats and communities, then taps select more messages', () => {
+  assert.ok(app.includes('installMessageLongPressHandlers'));
+  assert.ok(app.includes('.bubble[data-id],.community-message[data-community-message]'));
+  assert.ok(app.includes('selectMessageOnLongPress(id,scope)'));
+  assert.ok(app.includes('toggleScopedMessageSelection(m.id,scope)'));
+  assert.ok(app.includes('communityMessageSelectionBar'));
+  assert.ok(app.includes('openMessageActionBubble(m,art)'));
+  assert.ok(app.includes('openCommunityMessageActions(m,c,admin,id,messageNode)'));
+});
+
+test('contact cards open the referenced user and contact sharing opens a chat picker', () => {
+  assert.ok(app.includes('openSharedContactMessage'));
+  assert.ok(app.includes('await startChat(peerId)'));
+  assert.ok(app.includes("kind:'contact'"));
+  assert.ok(app.includes('allowCurrentChat'));
+});
+
+test('chat previews show bold type labels instead of raw contact and poll JSON', () => {
+  assert.ok(app.includes('function messagePreviewMarkup(m)'));
+  assert.ok(app.includes("poll:'Опрос'"));
+  assert.ok(app.includes("contact:'Контакт'"));
+  assert.ok(app.includes("album:'Фото'"));
+  assert.ok(app.includes('function albumKindLabel(message)'));
+});
+
+test('assistant-added Supabase migrations remain removed', () => {
+  const migrationDir = path.join(root, 'supabase', 'migrations');
+  assert.ok(!fs.existsSync(migrationDir) || fs.readdirSync(migrationDir).every(file => !file.endsWith('.sql')));
+});
+
+test('удаление чата, сообщества и комментария проверяет реально удалённую строку', () => {
+  assert.ok(app.includes("delete().eq('conversation_id',chat.id).eq('user_id',user.id).select('conversation_id').maybeSingle()"));
+  assert.ok(app.includes("delete().eq('id',c.id).select('id').maybeSingle()"));
+  assert.ok(app.includes("delete().eq('community_id',c.id).eq('user_id',user.id).select('user_id').maybeSingle()"));
+  assert.ok(app.includes("delete().eq('id',message.id).select('id').maybeSingle()"));
+  assert.ok(app.includes("if(error||!deleted)"));
 });

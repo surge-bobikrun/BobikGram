@@ -14,6 +14,10 @@ AS $$
 DECLARE
   v_url text;
   v_parts text[];
+  v_payload jsonb;
+  v_item jsonb;
+  v_bucket text;
+  v_path text;
 BEGIN
   IF TG_OP = 'UPDATE' THEN
     IF OLD.deleted IS TRUE OR NEW.deleted IS NOT TRUE OR OLD.file_url IS NULL THEN
@@ -33,6 +37,30 @@ BEGIN
       VALUES (v_parts[1], v_parts[2])
       ON CONFLICT DO NOTHING;
     END IF;
+  END IF;
+
+  -- An album row points to multiple Storage objects in body.items.
+  -- Queue every object on delete/soft-delete, not just its first preview file_url.
+  IF OLD.kind = 'album' AND OLD.body IS NOT NULL THEN
+    BEGIN
+      v_payload := OLD.body::jsonb;
+      IF v_payload->>'__bobikAlbum' = '1'
+         AND jsonb_typeof(v_payload->'items') = 'array' THEN
+        FOR v_item IN SELECT value FROM jsonb_array_elements(v_payload->'items')
+        LOOP
+          v_bucket := v_item->>'bucket';
+          v_path := v_item->>'path';
+          IF v_bucket IN ('chat-media', 'community-media')
+             AND v_path IS NOT NULL AND length(v_path) > 0 THEN
+            INSERT INTO private.antispam_storage_deletions(bucket_id, object_name)
+            VALUES (v_bucket, v_path)
+            ON CONFLICT DO NOTHING;
+          END IF;
+        END LOOP;
+      END IF;
+    EXCEPTION WHEN invalid_text_representation THEN
+      NULL;
+    END;
   END IF;
 
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
