@@ -311,9 +311,10 @@ test('active or recently opened direct chats survive membership-list refreshes',
   const start = app.indexOf('async function loadConversations(){');
   const end = app.indexOf('\nfunction isConversationUnread', start);
   const block = app.slice(start, end);
-  assert.match(block, /if\(!ids\.length\)\{conversationLoadError=null;conversations=current\?\.id\?\[current\]:\[\]/);
+  assert.match(block, /if\(!ids\.length\)\{conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\]\)/);
+  assert.match(block, /const remoteConversations=\(rows\|\|\[\]\)\.map\(conversation=>/);
+  assert.match(block, /conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\],remoteConversations\)/);
   assert.match(block, /person:person\|\|previousById\.get\(key\)\?\.person/);
-  assert.match(block, /if\(current\?\.id&&!conversations\.some\(row=>String\(row\.id\)===String\(current\.id\)\)\)conversations\.unshift\(current\)/);
   assert.match(app, /if\(!c&&String\(current\?\.id\)===key\)\{c=current;conversations\.unshift\(c\)\}/);
 });
 
@@ -387,12 +388,12 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261223-albums2/);
+  assert.match(html, /app\.js\?v=20261224-messenger9/);
 });
 
 
 test('панель отладки подключается после app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('app.js?v=20261223-albums2') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
+  assert.ok(html.indexOf('app.js?v=20261224-messenger9') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
   assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
 });
 
@@ -479,7 +480,8 @@ test('chat previews show bold type labels instead of raw contact and poll JSON',
   assert.ok(app.includes('function messagePreviewMarkup(m)'));
   assert.ok(app.includes("poll:'Опрос'"));
   assert.ok(app.includes("contact:'Контакт'"));
-  assert.ok(app.includes("album:'Фото и видео'"));
+  assert.ok(app.includes("album:'Фото'"));
+  assert.ok(app.includes('function albumKindLabel(message)'));
 });
 
 test('assistant-added Supabase migrations remain removed', () => {
