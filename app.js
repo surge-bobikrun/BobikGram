@@ -331,7 +331,10 @@ async function loadPeople(){
 }
 
 function setConversationLoadError(error){conversationLoadError=friendlyUserError(error,'загрузить чаты');toast(conversationLoadError);renderLists()}
-function directChatIndexKey(){return user?.id?'bg-direct-chat-index:'+String(user.id):''}\nfunction readDirectChatIndex(){try{const key=directChatIndexKey(),value=key?JSON.parse(localStorage.getItem(key)||'[]'):[];return Array.isArray(value)?value.filter(row=>row&&row.id&&row.person).slice(0,100):[]}catch(_){return []}}\nfunction persistDirectChatIndex(){const key=directChatIndexKey();if(!key)return;try{localStorage.setItem(key,JSON.stringify(conversations.filter(row=>row?.id&&row?.person).slice(0,100).map(row=>({id:String(row.id),person:{id:row.person.id||null,name:row.person.name||'Собеседник',username:row.person.username||'',avatar_url:row.person.avatar_url||'builtin:dog',bio:row.person.bio||'',badge:row.person.badge||''},last:row.last||null,last_message_at:row.last_message_at||null,last_read_at:row.last_read_at||null}))))}catch(error){console.warn('Direct chat local index could not be saved:',error?.message||error)}}\nasync function loadConversations(){
+function directChatIndexKey(){return user?.id?'bg-direct-chat-index:'+String(user.id):''} 
+function readDirectChatIndex(){try{const key=directChatIndexKey(),value=key?JSON.parse(localStorage.getItem(key)||'[]'):[];return Array.isArray(value)?value.filter(row=>row&&row.id&&row.person).slice(0,100):[]}catch(_){return []}} 
+function persistDirectChatIndex(){const key=directChatIndexKey();if(!key)return;try{localStorage.setItem(key,JSON.stringify(conversations.filter(row=>row?.id&&row?.person).slice(0,100).map(row=>({id:String(row.id),person:{id:row.person.id||null,name:row.person.name||'Собеседник',username:row.person.username||'',avatar_url:row.person.avatar_url||'builtin:dog',bio:row.person.bio||'',badge:row.person.badge||''},last:row.last||null,last_message_at:row.last_message_at||null,last_read_at:row.last_read_at||null}))))}catch(error){console.warn('Direct chat local index could not be saved:',error?.message||error)}} 
+async function loadConversations(){
  const seq=++conversationLoadSeq,requestStartedAt=Date.now();
  let memberships;
  try{memberships=await sb.from('conversation_members').select('conversation_id,last_read_at').eq('user_id',user.id)}
