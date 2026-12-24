@@ -2691,3 +2691,12 @@ body .media-preview-send:disabled{opacity:.55}
 body .media-queue-progress{width:100%;height:3px}
 body .selection-lock{opacity:.45;pointer-events:none}
 @media(max-width:520px){body .media-preview-screen{gap:8px;padding-left:10px;padding-right:10px}body .media-preview-round{width:44px;height:44px}body .media-preview-stage{gap:4px}body .media-preview-arrow{width:34px;height:34px}}
+
+/* Final conversation geometry: keep header/pin in normal flow and date at the top of the scroll area. */
+body .pinned-message,body #communityPinned{position:relative!important;top:auto!important;left:auto!important;width:100%!important;margin:0!important;transform:none!important}
+body #messages,body #chatScreen:has(#pinnedBar:not(.hidden)) #messages{padding-top:8px!important}
+body .community-timeline,body .community-conversation:has(#communityPinned:not(.hidden)) .community-timeline{padding-top:8px!important}
+body .day.glass-date{top:8px!important;z-index:5!important;margin:0 auto 6px!important;background:rgba(28,43,55,.92)!important;border-color:rgba(220,235,244,.14)!important;box-shadow:0 2px 7px rgba(0,0,0,.12)!important;backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important}
+body .chat-head-main,body .community-chat-main,body .chathead .mobileBack,body .chathead .chat-more,body .community-chat-header .mobileBack,body .community-chat-header .community-more{background:rgba(46,66,81,.46)!important;border:1px solid rgba(218,237,247,.18)!important;box-shadow:0 3px 10px rgba(0,0,0,.10),inset 0 1px rgba(255,255,255,.10)!important;backdrop-filter:blur(13px) saturate(120%)!important;-webkit-backdrop-filter:blur(13px) saturate(120%)!important}
+body .chathead .chat-head-main,body .community-chat-header .community-chat-main{border-radius:22px!important}
+body .chathead .mobileBack,body .chathead .chat-more,body .community-chat-header .mobileBack,body .community-chat-header .community-more{border-radius:50%!important}
