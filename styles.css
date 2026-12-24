@@ -2700,3 +2700,29 @@ body .day.glass-date{top:8px!important;z-index:5!important;margin:0 auto 6px!imp
 body .chat-head-main,body .community-chat-main,body .chathead .mobileBack,body .chathead .chat-more,body .community-chat-header .mobileBack,body .community-chat-header .community-more{background:rgba(46,66,81,.46)!important;border:1px solid rgba(218,237,247,.18)!important;box-shadow:0 3px 10px rgba(0,0,0,.10),inset 0 1px rgba(255,255,255,.10)!important;backdrop-filter:blur(13px) saturate(120%)!important;-webkit-backdrop-filter:blur(13px) saturate(120%)!important}
 body .chathead .chat-head-main,body .community-chat-header .community-chat-main{border-radius:22px!important}
 body .chathead .mobileBack,body .chathead .chat-more,body .community-chat-header .mobileBack,body .community-chat-header .community-more{border-radius:50%!important}
+
+/* One date-marker position shared by direct chats, communities and comment threads. */
+body #chatScreen #messages .day.glass-date,
+body #chatScreen:has(#pinnedBar:not(.hidden)) #messages .day.glass-date,
+body .community-conversation .community-timeline .day.glass-date,
+body .community-conversation:has(#communityPinned:not(.hidden)) .community-timeline .day.glass-date,
+body .comments-page .comments-page-list .day.glass-date{
+ top:var(--date-stick-top,8px)!important;
+ z-index:14!important;
+}
+
+/* Compact multi-select tray: keeps every action reachable without covering the composer. */
+body .message-selection-bar:not(.hidden){
+ position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+ margin:6px 10px 0;padding:8px 9px calc(8px + env(safe-area-inset-bottom));
+ border:1px solid var(--line)!important;border-radius:14px!important;
+ background:color-mix(in srgb,var(--surface) 94%,transparent)!important;
+ box-shadow:0 2px 9px rgba(0,0,0,.08)!important;
+ -webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;
+}
+body .message-selection-bar:not(.hidden)>span{grid-column:1/-1;padding:0 2px;font-size:12px;font-weight:700}
+body .message-selection-bar:not(.hidden)>button{min-width:0;min-height:38px;padding:7px 4px;border-radius:10px;font-size:10.5px}
+@media(max-width:430px){
+ body .message-selection-bar:not(.hidden){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
