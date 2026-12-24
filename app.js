@@ -2,7 +2,8 @@
 const SUPABASE_URL='https://kjcmgughjqpurumljpbu.supabase.co';
 const SUPABASE_KEY='sb_publishable_mAg6up1SHNJuOE4T9m6N5w_OAKHVOf5';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
-let user=null,profile=null,current=null,conversations=[],people=[],messages=[],messageCache=new Map(),messageCacheAt=new Map(),directMessageChanges=new Map(),conversationLocalLast=new Map(),channel=null,conversationListChannel=null,conversationListOwnerId='',activeTab='chats',presenceTimer=null,directTypingTimer=null,directTypingAt=0,hasMoreMessages=false,loadingOlderMessages=false,directMessageLoadSeq=0,conversationLoadSeq=0,communityPreviewSeq=0,communityListLoadSeq=0,communityOpenSeq=0,communityCommentsSeq=0,conversationLoadError=null,settings={theme:'dark',mode:'dark',colorTheme:'classic',font:'onest',messageSize:'normal',wallpaper:'bobik',wallpaperIntensity:.12,wallpaperPatternOff:false,wallpaperOverrides:{},customWallpaperData:'',sound:true,chatPreview:'on',compactChats:'on',animations:'on'};
+window.__bgConversationLoadSeq=Number(window.__bgConversationLoadSeq)||0;
+let user=null,profile=null,current=null,conversations=[],people=[],messages=[],messageCache=new Map(),messageCacheAt=new Map(),directMessageChanges=new Map(),conversationLocalLast=new Map(),channel=null,conversationListChannel=null,conversationListOwnerId='',activeTab='chats',presenceTimer=null,directTypingTimer=null,directTypingAt=0,hasMoreMessages=false,loadingOlderMessages=false,directMessageLoadSeq=0,communityPreviewSeq=0,communityListLoadSeq=0,communityOpenSeq=0,communityCommentsSeq=0,conversationLoadError=null,settings={theme:'dark',mode:'dark',colorTheme:'classic',font:'onest',messageSize:'normal',wallpaper:'bobik',wallpaperIntensity:.12,wallpaperPatternOff:false,wallpaperOverrides:{},customWallpaperData:'',sound:true,chatPreview:'on',compactChats:'on',animations:'on'};
 let wallpaperEditScope='global',localAppearanceTimestamp=0;
 const supabaseDebugEnabled=new URLSearchParams(location.search).get('debug')==='1';
 let supabaseDebugEntries=[],directProfileLoadSeq=0;
@@ -162,7 +163,7 @@ function renderAuthForm(){
 renderAuthForm();
 function clearSignedInState(){
  if(fullPage){fullPage.dirty=false;fullPage.onClose?.();fullPage.element.remove();fullPage=null}$('app')?.classList.remove('has-full-page');const pageUrl=new URL(location.href);pageUrl.searchParams.delete('bgPage');pageUrl.searchParams.delete('bgReturnTab');pageUrl.searchParams.delete('bgReturnCommunity');history.replaceState({},'',pageUrl);
- directMessageLoadSeq++;conversationLoadSeq++;communityPreviewSeq++;communityListLoadSeq++;communityOpenSeq++;communityCommentsSeq++;
+ directMessageLoadSeq++;window.__bgConversationLoadSeq++;communityPreviewSeq++;communityListLoadSeq++;communityOpenSeq++;communityCommentsSeq++;
  clearTimeout(globalSearchTimer);chatListFilter='all';globalSearchScope='all';selectedMessageIds.clear();unreadBoundaryId=null;
  if(channel){void sb.removeChannel(channel);channel=null}stopConversationListSubscription();stopPresence();stopCommunityPresence();
  if(directTypingTimer){clearTimeout(directTypingTimer);directTypingTimer=null}directTypingAt=0;
@@ -354,11 +355,11 @@ function forgetDirectChat(chatId){
  try{if(cacheKey)localStorage.setItem(cacheKey,JSON.stringify(stored))}catch(error){console.warn('Direct chat index update failed:',error?.message||error)}
 }
 async function loadConversations(){
- const seq=++conversationLoadSeq,requestStartedAt=Date.now();
+ const seq=++window.__bgConversationLoadSeq,requestStartedAt=Date.now();
  let memberships;
  try{memberships=await sb.from('conversation_members').select('conversation_id,last_read_at').eq('user_id',user.id)}
-  catch(error){if(seq===conversationLoadSeq)setConversationLoadError(error);return}
- if(seq!==conversationLoadSeq)return;
+  catch(error){if(seq===window.__bgConversationLoadSeq)setConversationLoadError(error);return}
+ if(seq!==window.__bgConversationLoadSeq)return;
   if(memberships.error){recordSupabaseError('Загрузить conversation_members',memberships.error);setConversationLoadError(memberships.error);return}
  recordSupabaseInfo('Загрузить conversation_members',`user=${String(user.id).slice(0,8)}…; rows=${memberships.data?.length||0}`);
  const ownMemberByConversation=new Map((memberships.data||[]).map(row=>[String(row.conversation_id),row]));
@@ -371,8 +372,8 @@ async function loadConversations(){
    sb.from('conversation_members').select('conversation_id,user_id').in('conversation_id',ids),
    sb.rpc('get_latest_conversation_messages',{p_conversation_ids:ids})
   ]);
-  }catch(error){if(seq===conversationLoadSeq)setConversationLoadError(error);return}
- if(seq!==conversationLoadSeq)return;
+  }catch(error){if(seq===window.__bgConversationLoadSeq)setConversationLoadError(error);return}
+ if(seq!==window.__bgConversationLoadSeq)return;
  const [{data:rows,error:conversationError},{data:members,error:memberError},{data:latest,error:latestError}]=results;
   if(conversationError||memberError){recordSupabaseError('Загрузить conversations/members',conversationError||memberError);setConversationLoadError(conversationError||memberError);return}
  recordSupabaseInfo('Загрузить conversations/members',`ids=${ids.length}; conversations=${rows?.length||0}; member_rows=${members?.length||0}; latest=${latest?.length||0}; latest_error=${latestError?.code||'none'}`);
@@ -383,10 +384,10 @@ async function loadConversations(){
   try{const result=await sb.from('public_profiles').select('id,name,username,avatar_url,badge,show_online,last_seen,bio,channel').in('id',otherIds);profiles=result.data||[];profileError=result.error}
   catch(error){profileError=error}
  }
- if(seq!==conversationLoadSeq)return;
+ if(seq!==window.__bgConversationLoadSeq)return;
  if(profileError)console.warn('Chat profile details unavailable:',profileError?.message||profileError);
  try{profiles=await signProfileRows(profiles)}catch(error){console.warn('Chat avatar signing failed:',error?.message||error)}
- if(seq!==conversationLoadSeq)return;
+ if(seq!==window.__bgConversationLoadSeq)return;
  const latestById=new Map((latest||[]).map(row=>[String(row.conversation_id),row]));
  const memberByConversation=new Map(others.map(row=>[String(row.conversation_id),row]));
  const profileById=new Map((profiles||[]).map(row=>[String(row.id),row]));
