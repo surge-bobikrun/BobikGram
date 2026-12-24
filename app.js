@@ -145,13 +145,11 @@ async function startGoogleSignIn(){
    provider:'google',
    options:{
     redirectTo:'https://surge-bobikrun.github.io/BobikGram/',
-    queryParams:{prompt:'select_account'},
-    skipBrowserRedirect:true
+    queryParams:{prompt:'select_account'}
    }
   });
   if(error)throw error;
   if(!data?.url)throw new Error('Supabase не вернул ссылку Google OAuth.');
-  window.location.assign(data.url);
  }catch(e){
   googleRedirectPending=false;
   if(b){b.disabled=false;b.removeAttribute('aria-busy')}
@@ -165,8 +163,9 @@ function renderAuthForm(){
  $('authSwitch').textContent='После входа останется придумать имя и юзернейм.';
  const b=$('googleSignIn');
  b.disabled=false;
- b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();startGoogleSignIn()});
+ b.onclick=e=>{e.preventDefault();startGoogleSignIn()};
 }
+window.startGoogleSignIn=startGoogleSignIn;
 renderAuthForm();
 function clearSignedInState(){
  if(fullPage){fullPage.dirty=false;fullPage.onClose?.();fullPage.element.remove();fullPage=null}$('app')?.classList.remove('has-full-page');const pageUrl=new URL(location.href);pageUrl.searchParams.delete('bgPage');pageUrl.searchParams.delete('bgReturnTab');pageUrl.searchParams.delete('bgReturnCommunity');history.replaceState({},'',pageUrl);
