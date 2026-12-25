@@ -22,7 +22,7 @@ box.addEventListener('click',e=>{
 });
 const stop=()=>{clearTimeout(timer);start=null};
 box.addEventListener('pointerdown',e=>{
- stop();if(e.target!==box||e.button)return;
+ held=0;stop();if(e.target!==box||e.button)return;
  const el=atRow(e.clientY);if(!el)return;
  start={x:e.clientX,y:e.clientY};
  timer=setTimeout(()=>{held=Date.now()+850;selectMessageOnLongPress(el.dataset.id,scope())},480);
@@ -37,12 +37,7 @@ box.addEventListener('contextmenu',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selecting()){selectedMessageIds.clear();selectedMessageScope='';updateSelectionView(scope())}});
 function sync(){
  const on=selecting();box.classList.toggle('bg-selecting',on);
- if(!on||selectedMessageIds.size!==1||bar.querySelector('[data-bg-pin]'))return;
- const b=document.createElement('button');b.type='button';b.dataset.bgPin='';
- const id=[...selectedMessageIds][0],pinned=String(settings.pinnedMessages?.[String(current.id)]||'')===id;
- b.textContent=pinned?'Открепить':'Закрепить';
- b.onclick=async e=>{e.stopPropagation();const chat=String(current.id),s=scope();await setPinnedMessage(chat,pinned?null:byId(id)?.id);selectedMessageIds.clear();selectedMessageScope='';updateSelectionView(s)};
- bar.append(b);
+
 }
 new MutationObserver(sync).observe(bar,{childList:true,attributes:true});
 })();

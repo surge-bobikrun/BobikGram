@@ -2,7 +2,7 @@
 (()=>{
 const css=document.createElement('style');
 css.textContent=`body .direct-info-card,body .direct-info-hero,body .profile-username-card{height:auto!important;max-height:none!important;overflow:visible!important;flex-shrink:0!important}
-.bubble .body a{color:#8fd3ff;text-decoration:underline;overflow-wrap:anywhere}
+.bubble .body a,.community-message-content .body a{color:var(--accent,#4c9fff);text-decoration:underline;overflow-wrap:anywhere}
 .popover-reactions{flex-wrap:wrap;max-width:264px}
 .popover-reactions.bg-short [data-value]:nth-of-type(n+6){display:none}
 .bg-more{transition:transform .2s}.popover-reactions:not(.bg-short) .bg-more{transform:rotate(180deg)}
@@ -34,9 +34,14 @@ function reactions(row){
   if(over>0)pop.style.top=(pop.offsetTop-over)+'px'};
  row.classList.add('bg-short');row.insertBefore(more,row.querySelectorAll('[data-value]')[5]);
 }
-new MutationObserver(()=>{
- document.querySelectorAll('.bubble .body').forEach(link);
- document.querySelectorAll('.popover-reactions').forEach(reactions);
+new MutationObserver(records=>{
+ for(const record of records)for(const node of record.addedNodes){
+  if(!(node instanceof Element))continue;
+  if(node.matches('.bubble .body,.community-message-content .body'))link(node);
+  node.querySelectorAll('.bubble .body,.community-message-content .body').forEach(link);
+  if(node.matches('.popover-reactions'))reactions(node);
+  node.querySelectorAll('.popover-reactions').forEach(reactions);
+ }
 }).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('click',async e=>{
  const card=e.target.closest('.profile-username-card');
@@ -45,8 +50,6 @@ document.addEventListener('click',async e=>{
  e.preventDefault();
  const {data,error}=await sb.from('public_profiles').select('id').ilike('username',a.dataset.mention.replace(/_/g,'\\_')).maybeSingle();
  if(error||!data){toast('Пользователь не найден');return}
- if(data.id===user?.id){showTab('profile');return}
- const chat=conversations.find(c=>String(c.person?.id)===String(data.id));
- if(chat)await openChat(chat);else await startChat(data.id);
+ await openPublicProfileCard(data.id);
 },true);
 })();
