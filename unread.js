@@ -6,7 +6,7 @@
   down.setAttribute('aria-label', 'К новым сообщениям');
   document.body.append(down);
   let counts = new Map(), channel = null, owner = '', timer = 0, generation = 0, countsReady = false, scheduledAt = 0;
-  const seenEvents = new Set();
+  const seenEvents = new Set(), notifiedIds = new Set();
   let lastSignature = '', positioned = '', activeChat = '', seenAt = 0, scrollFrame = 0;
   const badge = (value, dog = false) => '<span class="bg-badge">' + (dog ? '🐶 ' : '') + (value > 99 ? '99+' : value) + '</span>';
   function paint() {
@@ -82,7 +82,10 @@
   }
   function notify(payload) {
     const message = payload?.new;
-    if (!message || String(message.sender) === String(user?.id) || message.kind !== 'text' || !model.hasMention(message.body, profile?.username)) return;
+    if (!message || message.deleted || String(message.sender) === String(user?.id) || message.kind !== 'text' || !model.hasMention(message.body, profile?.username)) return;
+    const joined = message.conversation_id && conversations.some(c => String(c.id) === String(message.conversation_id)) || message.community_id && myCommunities.some(c => c.myRole && String(c.id) === String(message.community_id));
+    const id = String(message.id || ''); if (!joined || !id || notifiedIds.has(id)) return;
+    notifiedIds.add(id); if (notifiedIds.size > 1000) notifiedIds.delete(notifiedIds.values().next().value);
     if (document.visibilityState === 'visible') toast('Тебя упомянули в сообщении');
     else if (settings.mentionNotifications === 'on' && 'Notification' in window && Notification.permission === 'granted') {
       try { new Notification('BobikGram', { body: 'Тебя упомянули в сообщении' }); } catch {}
@@ -92,7 +95,7 @@
     const me = String(user?.id || '');
     if (me !== owner) {
       if (channel) void sb.removeChannel(channel);
-      channel = null; owner = me; counts = new Map(); countsReady = false; seenEvents.clear(); generation++; lastSignature = ''; positioned = '';
+      channel = null; owner = me; counts = new Map(); countsReady = false; seenEvents.clear(); notifiedIds.clear(); generation++; lastSignature = ''; positioned = '';
       if (me) channel = sb.channel('bg-inbox-activity-' + me)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, payload => {
           if (payload.eventType === 'INSERT') { notify(payload); incomingCount(payload.new); later(3000); }

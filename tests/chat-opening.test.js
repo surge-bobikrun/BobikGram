@@ -15,7 +15,7 @@ test('the full application script parses before interaction tests run', () => {
 });
 
 test('the app bundle URL changes when a runtime fix is made', () => {
-  assert.match(html, /app\.js\?v=20261225-messenger-ux5/);
+  assert.match(html, /app\.js\?v=20261225-messenger-ux6/);
 });
 
 function setup(history) {

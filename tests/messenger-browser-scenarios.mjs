@@ -27,6 +27,7 @@ export async function checkMessengerScenarios(page, mobile) {
       const q = {
         select() { return q; },
         eq(k, v) { filters.push(r => String(r[k]) === String(v)); return q; },
+        ilike(k, v) { filters.push(r => String(r[k]).toLowerCase() === String(v).replaceAll('\\_', '_').toLowerCase()); return q; },
         neq(k, v) { filters.push(r => String(r[k]) !== String(v)); return q; },
         gt(k, v) { filters.push(r => r[k] > v); return q; },
         lt(k, v) { filters.push(r => r[k] < v); return q; },
@@ -134,6 +135,97 @@ export async function checkMessengerScenarios(page, mobile) {
   await page.locator('#messageInput').fill('Ответ из браузера');
   await page.locator('#sendBtn').click();
   await page.waitForFunction(() => window.__scenarioTables.messages.some(m => m.body === 'Ответ из браузера' && m.reply_to === '5'));
+  await page.locator('#messageInput').fill('Привет @maria_test https://example.org/path, +79991234567 test@example.com');
+  await page.locator('#sendBtn').click();
+  const smart = page.locator('.bubble .body').filter({ hasText: 'Привет @maria_test' });
+  await smart.locator('a[data-mention="maria_test"]').waitFor();
+  assert.equal(await smart.locator('a[href="https://example.org/path"]').count(), 1);
+  assert.equal(await smart.locator('a[href="tel:+79991234567"]').count(), 1);
+  assert.equal(await smart.locator('a[href="mailto:test@example.com"]').count(), 1);
+  await smart.locator('a[data-mention="maria_test"]').click();
+  await page.locator('.full-page-layer:not(.is-exiting) .person-profile-banner').waitFor();
+  await page.evaluate(() => history.back());
+  await page.locator('.full-page-layer:not(.is-exiting)').waitFor({ state: 'detached' });
+  // Exercise the full media preview, retry and album flow through the real UI.
+  const png = Buffer.from(await page.evaluate(() => {
+    const canvas = document.createElement('canvas'); canvas.width = 900; canvas.height = 600;
+    const ctx = canvas.getContext('2d'), sky = ctx.createLinearGradient(0, 0, 0, 600);
+    sky.addColorStop(0, '#82b7e5'); sky.addColorStop(1, '#f4dec4');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, 900, 600);
+    ctx.fillStyle = '#fff1c6'; ctx.beginPath(); ctx.arc(690, 150, 55, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#759fa6'; ctx.beginPath(); ctx.moveTo(0, 400); ctx.lineTo(230, 160); ctx.lineTo(480, 400); ctx.lineTo(700, 230); ctx.lineTo(900, 400); ctx.lineTo(900, 600); ctx.lineTo(0, 600); ctx.fill();
+    ctx.fillStyle = '#487b81'; ctx.beginPath(); ctx.moveTo(0, 470); ctx.quadraticCurveTo(280, 320, 520, 490); ctx.quadraticCurveTo(730, 370, 900, 450); ctx.lineTo(900, 600); ctx.lineTo(0, 600); ctx.fill();
+    return canvas.toDataURL('image/png').split(',')[1];
+  }), 'base64');
+  await page.route('**/storage/v1/object/sign/chat-media/**', route => route.fulfill({ contentType: 'image/png', body: png }));
+  await page.evaluate(() => {
+    window.__mediaUploads = { calls: {}, active: 0, maxActive: 0, removed: [] };
+    sb.storage = { from: bucket => ({
+      async upload(path) {
+        const state = window.__mediaUploads, name = path.split('-').at(-1);
+        state.calls[name] = (state.calls[name] || 0) + 1;
+        state.active++; state.maxActive = Math.max(state.maxActive, state.active);
+        await new Promise(resolve => setTimeout(resolve, 100)); state.active--;
+        if (name === 'second.png' && state.calls[name] === 1) return { error: new Error('Тестовый сбой загрузки') };
+        return { error: null };
+      },
+      async createSignedUrl(path) { return { data: { signedUrl: location.origin + '/storage/v1/object/sign/' + bucket + '/' + path }, error: null }; },
+      async remove(paths) { window.__mediaUploads.removed.push(...paths); return { error: null }; }
+    }) };
+  });
+  await page.locator('#fileInput').setInputFiles([
+    { name: 'first.png', mimeType: 'image/png', buffer: png },
+    { name: 'second.png', mimeType: 'image/png', buffer: png }
+  ]);
+  await page.locator('.media-preview-screen').waitFor();
+  await page.screenshot({ path: 'artifacts/' + (mobile ? 'phone' : 'desktop') + '-media-preview.png' });
+  assert.equal(await page.locator('#mediaPreviewCounter').textContent(), '1 / 2');
+  await page.locator('#mediaPreviewNext').click();
+  assert.equal(await page.locator('#mediaPreviewCounter').textContent(), '2 / 2');
+  await page.locator('#mediaPreviewPrev').click();
+  await page.locator('#mediaCaption').fill('Общая подпись альбома');
+  await page.locator('#mediaPreviewSend').click();
+  await page.locator('#mediaPreviewSend:not([disabled])').waitFor();
+  assert.match(await page.locator('#mediaSendProgress').textContent(), /Повтори|повторить/i);
+  assert.equal(await page.locator('#mediaQueueProgress').evaluate(p => p.value), 1);
+  assert.equal(await page.evaluate(() => window.__scenarioTables.messages.filter(m => m.kind === 'album').length), 0);
+  await page.locator('#mediaPreviewSend').click();
+  await page.locator('.media-preview-screen').waitFor({ state: 'hidden' });
+  const album = await page.evaluate(() => window.__scenarioTables.messages.find(m => m.kind === 'album'));
+  assert.ok(album);
+  assert.equal(JSON.parse(album.body).caption, 'Общая подпись альбома');
+  assert.equal(JSON.parse(album.body).items.length, 2);
+  const uploads = await page.evaluate(() => window.__mediaUploads);
+  assert.deepEqual(uploads.calls, { 'first.png': 1, 'second.png': 2 });
+  assert.ok(uploads.maxActive >= 2);
+  await page.locator('.bubble .media-album-item').first().locator('[data-album-open]').click();
+  await page.locator('.album-viewer').waitFor();
+  await page.locator('[data-album-next]').click();
+  assert.equal(await page.locator('[data-album-count]').textContent(), '2 / 2');
+  await page.locator('[data-album-close]').click();
+  // Recent media opens the same full-screen caption preview and reuses stored files.
+  await page.evaluate(() => {
+    const album = messages.find(m => m.kind === 'album');
+    messages.push({ ...album, id: 'duplicate-album' });
+    openMediaChooser('chat');
+    messages = messages.filter(m => m.id !== 'duplicate-album');
+  });
+  assert.equal(await page.locator('[data-recent-media]').count(), 2);
+  await page.locator('[data-recent-media]').nth(0).click();
+  await page.locator('[data-recent-media]').nth(1).click();
+  await page.locator('#recentMediaSend').click();
+  await page.locator('.media-preview-screen').waitFor();
+  await page.locator('#mediaCaption').fill('Повторная отправка без загрузки');
+  await page.locator('#mediaPreviewSend').click();
+  await page.locator('.media-preview-screen').waitFor({ state: 'hidden' });
+  const recent = await page.evaluate(() => ({
+    albums: window.__scenarioTables.messages.filter(m => m.kind === 'album').map(m => JSON.parse(m.body)),
+    uploads: window.__mediaUploads
+  }));
+  assert.equal(recent.albums.length, 2);
+  assert.equal(recent.albums[1].caption, 'Повторная отправка без загрузки');
+  assert.deepEqual(recent.uploads.calls, { 'first.png': 1, 'second.png': 2 });
+  assert.deepEqual(recent.uploads.removed, []);
   await page.locator('.bubble[data-id="4"] .body').click();
   await page.locator('.glass-popover:not(.is-closing) [data-pop-action="forward"]').click();
   await page.evaluate(() => { window.__delayForward = true; });
@@ -207,4 +299,71 @@ export async function checkMessengerScenarios(page, mobile) {
   await page.evaluate(() => $('communityBack').click());
   await list.locator('[data-chat-community="group-a"]').click();
   await page.locator('#communityPinned:not(.hidden)').waitFor();
+  await page.evaluate(() => $('communityBack').click());
+  await page.locator('.nav [data-tab="settings"]').click();
+  await page.locator('[data-settings-category="view"]').click();
+  await page.locator('[data-settings-open="wallpaper"]').click();
+  await page.locator('.wallpaper-art').first().waitFor();
+  await page.evaluate(() => history.back());
+  await page.locator('[data-settings-open="wallpaper"]').waitFor();
+  await page.locator('[data-settings-back="home"]').click();
+  await page.locator('[data-settings-category="chats"]').waitFor();
+  await page.locator('[data-settings-category="chats"]').click();
+  await page.locator('[data-settings-open="chatPreview"]').click();
+  assert.equal(await page.locator('.settings-art-chat').count(), 2);
+  await page.screenshot({ path: 'artifacts/' + (mobile ? 'phone' : 'desktop') + '-settings-preview.png' });
+  await page.locator('[data-settings-choice="chatPreview"][data-choice-value="off"]').click();
+  await page.waitForFunction(() => settings.chatPreview === 'off');
+  await page.evaluate(() => history.back());
+  await page.locator('[data-settings-open="chatPreview"]').waitFor();
+  await page.locator('[data-settings-open="animations"]').click();
+  assert.equal(await page.locator('.settings-art-motion').count(), 2);
+  await page.locator('[data-settings-back="chats"]').click();
+  await page.locator('[data-settings-open="animations"]').waitFor();
+
+  const mentionEvents = await page.evaluate(() => {
+    document.dispatchEvent(new Event('bg-inbox-changed'));
+    const channel = window.__mockRealtimeChannels.find(c => c.name === 'bg-inbox-activity-me');
+    if (!channel) throw new Error('Inbox subscription is missing');
+    const send = row => channel.handlers[0]({ eventType: 'INSERT', new: row });
+    const base = { sender: 'other', kind: 'text', body: '@my_test привет', created_at: new Date().toISOString() };
+    $('toast').textContent = '';
+    send({ ...base, id: 'unjoined-mention', community_id: 'unjoined' });
+    const unjoined = $('toast').textContent;
+    send({ ...base, id: 'joined-mention', community_id: 'group-a' });
+    const joined = $('toast').textContent;
+    $('toast').textContent = '';
+    send({ ...base, id: 'joined-mention', community_id: 'group-a' });
+    return { unjoined, joined, repeated: $('toast').textContent };
+  });
+  assert.deepEqual(mentionEvents, { unjoined: '', joined: 'Тебя упомянули в сообщении', repeated: '' });
+  await page.locator('.nav [data-tab="profile"]').click();
+  await page.locator('#editProfile').click();
+  await page.locator('#eUsername').fill('maria_test');
+  await page.locator('#eUsernameHint').filter({ hasText: 'Юзернейм уже занят' }).waitFor();
+  await page.locator('#eUsername').fill('fresh_test');
+  await page.locator('#eUsernameHint').filter({ hasText: 'Юзернейм свободен' }).waitFor();
+  await page.locator('[data-editor-tab="media"]').click();
+  await page.locator('#eAvatarPreview').waitFor();
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('.full-page-back').click();
+  await page.locator('.full-page-layer:not(.is-exiting)').waitFor({ state: 'detached' });
+  await page.locator('.profile-page').waitFor();
+
+  await page.locator('.nav [data-tab="chats"]').click();
+  await list.locator('[data-chat="direct-a"]').click();
+  await page.locator('#chatInfo').click();
+  await page.locator('#shareDirectContact').click();
+  await page.locator('[data-forward-target="chat:direct-b"]').click();
+  await page.waitForFunction(() => window.__scenarioTables.messages.some(m => m.conversation_id === 'direct-b' && m.kind === 'contact'));
+  await page.locator('.full-page-back').click();
+  await page.locator('.full-page-layer:not(.is-exiting)').waitFor({ state: 'detached' });
+  await page.evaluate(() => $('back').click());
+  await list.locator('[data-chat="direct-b"]').click();
+  await page.locator('[data-open-contact="other"]').click();
+  await page.locator('.full-page-layer [data-profile-message]').waitFor();
+  assert.match(await page.locator('.full-page-layer').innerText(), /Мария/);
+  await page.locator('.full-page-back').click();
+  await page.locator('.full-page-layer:not(.is-exiting)').waitFor({ state: 'detached' });
+
 }
