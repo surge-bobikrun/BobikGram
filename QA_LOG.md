@@ -82,4 +82,4 @@ Branch: `work/mobile-layout-group-1-screenshots`
 - **Cause:** the independent `message_pins` request was serialized ahead of the primary message read.
 - **Severity:** Medium; it added avoidable delay to opening chats.
 - **Fix:** check/render the fresh cache without waiting, then refresh its pin state in the background; cold history and pin lookup now run concurrently.
-- **Status:** found → fixed → covered by regression checks for the warm-cache and parallel cold-load paths. GitHub Actions run #310 caught one stale source assertion for the old sequential call; the assertion now checks the concurrent path and is awaiting the next CI run.
+- **Status:** found → fixed → covered by regression checks for the warm-cache and parallel cold-load paths. GitHub Actions run #310 caught one stale source assertion for the old sequential call; the assertion now checks the concurrent path. Run #311 passed all 92 Node checks and the responsive browser audit.
