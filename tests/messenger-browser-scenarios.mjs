@@ -39,7 +39,7 @@ export async function checkMessengerScenarios(page, mobile) {
         delete() { operation = 'delete'; return q; },
         maybeSingle() { return Promise.resolve(run(true)); },
         single() { if (table === 'messages' && operation === 'insert' && window.__delayForward) return new Promise(resolve => { window.__releaseForward = () => { window.__delayForward = false; resolve(run(true)); }; }); return Promise.resolve(run(true)); },
-        then(resolve, reject) { return Promise.resolve(run(false)).then(resolve, reject); }
+        then(resolve, reject) { if (table === 'messages' && operation === 'select' && window.__delayHistory) return new Promise(done => { window.__releaseHistory = () => { window.__delayHistory = false; done(run(false)); }; }).then(resolve, reject); return Promise.resolve(run(false)).then(resolve, reject); }
       };
       function run(single) {
         const source = tables[table] ||= [];
@@ -105,12 +105,12 @@ export async function checkMessengerScenarios(page, mobile) {
     }
   };
   await hold(list.locator('[data-chat="direct-b"]'));
-  await page.locator('.glass-popover [data-pop-action="pin"]').click();
+  await page.locator('.glass-popover:not(.is-closing) [data-pop-action="pin"]').click();
   await hold(list.locator('[data-chat-community="group-a"]'));
-  await page.locator('.glass-popover [data-pop-action="pin"]').click();
+  await page.locator('.glass-popover:not(.is-closing) [data-pop-action="pin"]').click();
   assert.deepEqual(await page.evaluate(() => settings.pinnedChats), ['chat:direct-b', 'community:group-a']);
   await hold(list.locator('[data-chat="direct-b"]'));
-  await page.locator('.glass-popover [data-pop-action="order"]').click();
+  await page.locator('.glass-popover:not(.is-closing) [data-pop-action="order"]').click();
   await page.locator('.pin-order-row').first().locator('[data-move]').last().click();
   await page.locator('[data-pin-save]').click();
   await page.waitForFunction(() => window.__scenarioTables.user_settings[0]?.preferences?.pinnedChats?.[0] === 'community:group-a');
@@ -127,22 +127,30 @@ export async function checkMessengerScenarios(page, mobile) {
     throw error;
   }
   await page.locator('.bubble[data-id="5"] .body').click();
-  await page.locator('.glass-popover .bg-more').click();
-  assert.ok(await page.locator('.glass-popover .popover-reactions [data-value]:visible').count() > 5);
-  await page.locator('.glass-popover .bg-more').click();
-  await page.locator('.glass-popover [data-pop-action="reply"]').click();
+  await page.locator('.glass-popover:not(.is-closing) .bg-more').click();
+  assert.ok(await page.locator('.glass-popover:not(.is-closing) .popover-reactions [data-value]:visible').count() > 5);
+  await page.locator('.glass-popover:not(.is-closing) .bg-more').click();
+  await page.locator('.glass-popover:not(.is-closing) [data-pop-action="reply"]').click();
   await page.locator('#messageInput').fill('Ответ из браузера');
   await page.locator('#sendBtn').click();
   await page.waitForFunction(() => window.__scenarioTables.messages.some(m => m.body === 'Ответ из браузера' && m.reply_to === '5'));
   await page.locator('.bubble[data-id="4"] .body').click();
-  await page.locator('.glass-popover [data-pop-action="forward"]').click();
+  await page.locator('.glass-popover:not(.is-closing) [data-pop-action="forward"]').click();
   await page.evaluate(() => { window.__delayForward = true; });
   await page.locator('[data-forward-target="chat:direct-b"]').click();
   await page.waitForFunction(() => conversations.find(c => c.id === 'direct-b')?.last?.pending === true);
   assert.equal(await page.evaluate(() => conversations.find(c => c.id === 'direct-b').last.body), 'Сообщение 4');
+  assert.notEqual(await page.evaluate(() => readDirectChatIndex().find(c => c.id === 'direct-b')?.last?.pending), true);
   await page.evaluate(() => window.__releaseForward());
   await page.waitForFunction(() => conversations.find(c => c.id === 'direct-b')?.last?.pending !== true);
   assert.ok(await page.evaluate(() => window.__scenarioTables.messages.some(m => m.conversation_id === 'direct-b' && m.body === 'Сообщение 4')));
+  await page.evaluate(() => { window.__delayHistory = true; window.__historyLoad = loadMessages({ latest: true }); });
+  await page.waitForFunction(() => typeof window.__releaseHistory === 'function');
+  await page.evaluate(async () => {
+    recordDirectMessageChange({ id: 'other-chat-race', conversation_id: 'direct-b', sender: 'me', body: 'Чужой чат', kind: 'text', created_at: new Date().toISOString() });
+    window.__releaseHistory(); await window.__historyLoad;
+  });
+  assert.equal(await page.locator('.bubble[data-id="other-chat-race"]').count(), 0);
   await hold(page.locator('.bubble[data-id="6"]'));
 
   await page.locator('.bubble[data-id="7"] .body').click();
@@ -152,7 +160,7 @@ export async function checkMessengerScenarios(page, mobile) {
   assert.equal(await page.locator('#messageSelectionBar [data-selection-pin]').count(), 0);
   await page.locator('#messageSelectionBar [data-selection-clear]').click();
   await page.locator('.bubble[data-id="8"] .body').click();
-  await page.locator('.glass-popover [data-pop-action="pin"]').click();
+  await page.locator('.glass-popover:not(.is-closing) [data-pop-action="pin"]').click();
   await page.locator('#pinnedBar:not(.hidden)').waitFor();
   assert.equal(await page.evaluate(() => window.__scenarioTables.message_pins[0]?.message_id), '8');
   await page.evaluate(() => createDirectPoll());
@@ -180,7 +188,7 @@ export async function checkMessengerScenarios(page, mobile) {
   const order = await page.locator('#communityTimeline > [data-community-message],#communityTimeline > [data-community-poll]').evaluateAll(nodes => nodes.map(n => n.dataset.communityMessage || n.dataset.communityPoll));
   assert.ok(order.indexOf('g5') < order.indexOf('poll-a') && order.indexOf('poll-a') < order.indexOf('g6'));
   await page.locator('[data-community-message="g5"] .community-message-content').click();
-  await page.locator('.glass-popover [data-pop-action="pin"]').click();
+  await page.locator('.glass-popover:not(.is-closing) [data-pop-action="pin"]').click();
   await page.locator('#communityPinned:not(.hidden)').waitFor();
   assert.equal(await page.evaluate(() => window.__scenarioTables.message_pins.find(p => p.community_id === 'group-a')?.message_id), 'g5');
   await hold(page.locator('[data-community-message="g6"]'));
