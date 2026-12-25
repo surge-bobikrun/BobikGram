@@ -22,6 +22,7 @@ export async function checkMessengerScenarios(page, mobile) {
         { community_id: 'group-a', user_id: 'other', role: 'member', banned: false }]
     };
     window.__scenarioTables = tables;
+    let nextMessageId = 100;
     sb.from = table => {
       let filters = [], order = [], max = Infinity, operation = 'select', payload;
       const q = {
@@ -32,7 +33,15 @@ export async function checkMessengerScenarios(page, mobile) {
         gt(k, v) { filters.push(r => r[k] > v); return q; },
         lt(k, v) { filters.push(r => r[k] < v); return q; },
         in(k, v) { filters.push(r => v.map(String).includes(String(r[k]))); return q; },
-        or() { return q; },
+        or(filter) {
+          if (filter.startsWith('created_at.gt.')) {
+            const timestamp = filter.slice('created_at.gt.'.length).split(',')[0];
+            const id = filter.match(/id\.gt\.([^)]+)/)?.[1];
+            filters.push(r => Date.parse(r.created_at) > Date.parse(timestamp) ||
+              Date.parse(r.created_at) === Date.parse(timestamp) && String(r.id).localeCompare(String(id), undefined, { numeric: true }) > 0);
+          }
+          return q;
+        },
         order(k, opts) { order.push([k, opts?.ascending !== false]); return q; },
         limit(n) { max = n; return q; },
         insert(v) { operation = 'insert'; payload = v; return q; },
@@ -46,7 +55,7 @@ export async function checkMessengerScenarios(page, mobile) {
         const source = tables[table] ||= [];
         let selected = source.filter(r => filters.every(f => f(r)));
         if (operation === 'insert') {
-          const row = { ...payload, id: String(100 + source.length), created_at: new Date().toISOString(), reactions: {} };
+          const row = { ...payload, id: String(nextMessageId++), created_at: new Date().toISOString(), reactions: {} };
           source.push(row); selected = [row];
         } else if (operation === 'upsert') {
           const key = q.conflict, index = source.findIndex(r => String(r[key]) === String(payload[key]));
@@ -127,6 +136,81 @@ export async function checkMessengerScenarios(page, mobile) {
     console.error('Chat state', await page.evaluate(() => ({ current, messages: messages.map(m => m.id), html: $('messages').innerHTML.slice(0, 1200), toast: $('toast').textContent, app: $('app').className })));
     throw error;
   }
+  // Simulate a suspended tab missing a message, an edit and a deletion.
+  const simulateResume = async (scope) => {
+    const root = scope === 'chat' ? '#messages' : '#communityTimeline';
+    const input = scope === 'chat' ? '#messageInput' : '#communityComposer';
+    await page.locator(input).fill('Черновик после сна');
+    await page.evaluate(async root => {
+      const box = document.querySelector(root); box.scrollTop = Math.max(0, box.scrollHeight - box.clientHeight - 180);
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    }, root);
+    const before = await page.evaluate(({ scope, root }) => {
+      window.__savedResumeLoaders = [loadConversations, loadCommunities];
+      loadConversations = async () => true; loadCommunities = async () => true;
+      const box = document.querySelector(root);
+      const bounds = box.getBoundingClientRect(), selector = scope === 'chat' ? '.bubble[data-id]' : '[data-community-message]';
+      const first = [...box.querySelectorAll(selector)].find(node => { const r = node.getBoundingClientRect(); return r.bottom > bounds.top + 1 && r.top < bounds.bottom; });
+      const anchor = first ? { id: scope === 'chat' ? first.dataset.id : first.dataset.communityMessage, offset: first.getBoundingClientRect().top - bounds.top } : null;
+      const table = window.__scenarioTables.messages, field = scope === 'chat' ? 'conversation_id' : 'community_id';
+      const id = scope === 'chat' ? 'direct-a' : 'group-a';
+      const edit = scope === 'chat' ? '2' : 'g5', del = scope === 'chat' ? '3' : 'g4', incoming = scope === 'chat' ? '9001' : '9002';
+      const editIndex = table.findIndex(m => m.id === edit);
+      table[editIndex] = { ...table[editIndex], body: 'Изменено пока вкладка спала' };
+      const index = table.findIndex(m => m.id === del); table.splice(index, 1);
+      table.push({ id: incoming, [field]: id, sender: 'other', body: 'Пришло во время сна', kind: 'text', created_at: new Date().toISOString(), reactions: {} });
+      if (scope === 'chat') {
+        Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete document.hidden;
+      } else window.dispatchEvent(new Event('online'));
+      return { edit, del, incoming, anchor };
+    }, { scope, root });
+    const row = id => scope === 'chat' ? page.locator('.bubble[data-id="' + id + '"]') : page.locator('[data-community-message="' + id + '"]');
+    await row(before.incoming).waitFor({ state: 'attached' });
+    await page.waitForFunction(() => !window.bgTimelineResumePending);
+    assert.match(await row(before.edit).innerText(), /Изменено пока вкладка спала/);
+    assert.equal(await row(before.del).count(), 0);
+    assert.equal(await page.locator(input).inputValue(), 'Черновик после сна');
+    if (before.anchor && before.anchor.id !== before.del && await row(before.anchor.id).count()) {
+      const offset = await row(before.anchor.id).evaluate((node, root) => node.getBoundingClientRect().top - document.querySelector(root).getBoundingClientRect().top, root);
+      assert.ok(Math.abs(offset - before.anchor.offset) < 4, 'resume should preserve the visible message position (' + before.anchor.offset + ' -> ' + offset + ')');
+    }
+    if (scope === 'community') {
+      await page.evaluate(id => { const table = window.__scenarioTables.messages; table.splice(table.findIndex(m => m.id === id), 1); window.dispatchEvent(new Event('online')); }, before.incoming);
+      await row(before.incoming).waitFor({ state: 'detached' });
+      await page.waitForFunction(() => !window.bgTimelineResumePending);
+    }
+    await page.locator(input).fill('');
+    await page.evaluate(() => { [loadConversations, loadCommunities] = window.__savedResumeLoaders; delete window.__savedResumeLoaders; });
+  };
+  await simulateResume('chat');
+  await page.evaluate(() => {
+    window.__savedResumeLoaders = [loadConversations, loadCommunities];
+    loadConversations = async () => true; loadCommunities = async () => true;
+    const entry = window.__mockRealtimeChannels.findLast(c => c.name === 'chat-direct-a');
+    if (!entry?.channel.reportStatus) throw new Error('Chat subscription missing');
+    entry.channel.reportStatus('CHANNEL_ERROR', new Error('Simulated interruption'));
+    window.__scenarioTables.messages.push({ id: '9003', conversation_id: 'direct-a', sender: 'other', body: 'После переподключения', kind: 'text', created_at: new Date().toISOString(), reactions: {} });
+    entry.channel.reportStatus('SUBSCRIBED');
+  });
+  await page.locator('.bubble[data-id="9003"]').waitFor();
+  await page.waitForFunction(() => !window.bgTimelineResumePending);
+  await page.evaluate(() => { [loadConversations, loadCommunities] = window.__savedResumeLoaders; delete window.__savedResumeLoaders; });
+  await page.locator('#messageInput').fill('Черновик Марии');
+  await page.evaluate(() => $('back').click());
+  await list.locator('[data-chat="direct-b"]').click();
+  await page.waitForFunction(() => current?.id === 'direct-b');
+  assert.equal(await page.locator('#messageInput').inputValue(), '');
+  await page.locator('#messageInput').fill('Черновик Алексея');
+  await page.evaluate(() => $('back').click());
+  await list.locator('[data-chat="direct-a"]').click();
+  await page.waitForFunction(() => current?.id === 'direct-a');
+  assert.equal(await page.locator('#messageInput').inputValue(), 'Черновик Марии');
+  assert.equal(await page.evaluate(() => localStorage.getItem('bg-draft-v1:me:chat%3Adirect-b')), 'Черновик Алексея');
+  await page.locator('#messageInput').fill('');
   await page.locator('.bubble[data-id="5"] .body').click();
   await page.locator('.glass-popover:not(.is-closing) .bg-more').click();
   assert.ok(await page.locator('.glass-popover:not(.is-closing) .popover-reactions [data-value]:visible').count() > 5);
@@ -277,6 +361,13 @@ export async function checkMessengerScenarios(page, mobile) {
   await page.evaluate(() => $('back').click());
   await list.locator('[data-chat-community="group-a"]').click();
   await page.locator('[data-community-message="g5"]').waitFor();
+  await simulateResume('community');
+  await page.locator('#communityComposer').fill('Черновик группы');
+  await page.evaluate(() => $('communityBack').click());
+  await list.locator('[data-chat-community="group-a"]').click();
+  await page.locator('#communityComposer').waitFor();
+  assert.equal(await page.locator('#communityComposer').inputValue(), 'Черновик группы');
+  await page.locator('#communityComposer').fill('');
   await page.locator('[data-community-poll="poll-a"] [data-vote="opt-a"]').click();
   await page.locator('[data-community-poll="poll-a"] [data-vote="opt-a"].voted').waitFor();
   await page.locator('[data-community-poll="poll-a"] [data-vote="opt-a"]').click();
@@ -364,7 +455,7 @@ export async function checkMessengerScenarios(page, mobile) {
   await page.locator('.full-page-layer:not(.is-exiting)').waitFor({ state: 'detached' });
   await page.evaluate(() => $('back').click());
   await list.locator('[data-chat="direct-b"]').click();
-  await page.locator('[data-open-contact="other"]').click();
+  try { await page.locator('[data-open-contact="other"]').click(); } catch (error) { console.error('Contact state', await page.evaluate(() => ({ current, messages: messages.map(m => ({id:m.id,kind:m.kind,body:m.body?.slice(0,80)})), table: window.__scenarioTables.messages.filter(m => m.conversation_id === 'direct-b').map(m => ({id:m.id,kind:m.kind,at:m.created_at})), html: $('messages').innerHTML.slice(0,700), pending: window.bgTimelineResumePending }))); throw error; }
   await page.locator('.full-page-layer [data-profile-message]').waitFor();
   assert.match(await page.locator('.full-page-layer:not(.is-exiting)').innerText(), /Мария/);
   await page.locator('.full-page-layer:not(.is-exiting) .full-page-back').click();

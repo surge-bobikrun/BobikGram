@@ -312,9 +312,9 @@ test('active or recently opened direct chats survive membership-list refreshes',
   const end = app.indexOf('\nfunction isConversationUnread', start);
   const block = app.slice(start, end);
   assert.match(block, /if\(!ids\.length\)\{recordSupabaseInfo\('Восстановление личных чатов'/);
-  assert.match(block, /conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\]\)/);
+  assert.match(block, /conversations=mergeDirectChatRows\(readDirectChatIndex\(\),conversations,current\?\[current\]:\[\]\)/);
   assert.match(block, /const remoteConversations=\(rows\|\|\[\]\)\.map\(conversation=>/);
-  assert.match(block, /conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\],remoteConversations\)/);
+  assert.match(block, /conversations=mergeDirectChatRows\(readDirectChatIndex\(\),conversations,current\?\[current\]:\[\],remoteConversations\)/);
   assert.match(block, /person:person\|\|previousById\.get\(key\)\?\.person/);
   assert.match(app, /if\(!c&&String\(current\?\.id\)===key\)\{c=current;conversations\.unshift\(c\)\}/);
 });

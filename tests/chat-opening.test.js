@@ -15,7 +15,7 @@ test('the full application script parses before interaction tests run', () => {
 });
 
 test('the app bundle URL changes when a runtime fix is made', () => {
-  assert.match(html, /app\.js\?v=20261225-messenger-ux7/);
+  assert.match(html, /app\.js\?v=20261225-messenger-ux9/);
 });
 
 function setup(history) {
@@ -32,6 +32,7 @@ function setup(history) {
   };
   const context = vm.createContext({
     $: element, user: { id: 'me' }, current: null, channel: null,
+    BobikDrafts: { read: () => '', write() {} }, updateComposerControls() {},
     directMessageLoadSeq: 0, unreadBoundaryId: null, selectedMessageIds: new Set(), hasNewerMessages: false,
     messageCache: new Map(), messageCacheAt: new Map(), messages: [], hasMoreMessages: false,
     presenceBaseText: () => '', setAvatar() {}, renderMessages() {}, renderLists() {}, renderReplyComposer() {},

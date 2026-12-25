@@ -88,7 +88,7 @@ test('shared contacts open a profile and sharing opens the chat chooser', () => 
   assert.match(app, /\$\('shareDirectContact'\)\.onclick=\(\)=>openForwardChooser/);
 });
 
-test('direct chats keep a per-account local index when membership rows are temporarily empty',()=>{assert.match(app,/function directChatIndexKey\(\)/);assert.match(app,/function persistDirectChatIndex\(\)/);assert.match(app,/if\(!ids\.length\)\{recordSupabaseInfo\('Восстановление личных чатов'/);assert.match(app,/conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\]\)/)});
+test('direct chats keep a per-account local index when membership rows are temporarily empty',()=>{assert.match(app,/function directChatIndexKey\(\)/);assert.match(app,/function persistDirectChatIndex\(\)/);assert.match(app,/if\(!ids\.length\)\{recordSupabaseInfo\('Восстановление личных чатов'/);assert.match(app,/conversations=mergeDirectChatRows\(readDirectChatIndex\(\),conversations,current\?\[current\]:\[\]\)/)});
 
 test('failed send in a previous chat updates that chat cache without replacing current messages', () => {
   const start = app.indexOf('function cacheFailedDirectMessage(target,row)');
@@ -207,6 +207,7 @@ test('retry clears only the matching failed text and preserves a newer draft', a
     const messageCache = new Map();
     const context = vm.createContext({
       current: { id: 'chat-a' }, user: { id: 'me' }, messages: [retryRow], messageCache,
+      BobikDrafts: { write() {}, merge() {} },
       directMessageChanges: new Map(), messageReplyTargets: new Map(), clearSentReply() {},
       $(id) { return id === 'messageInput' ? input : id === 'messages' ? { scrollTop: 0, scrollHeight: 0 } : null; },
       recordDirectMessageChange() {}, cacheFailedDirectMessage() {}, cacheDirectMessages() {}, renderMessages() {}, setConversationLast() {}, updateComposerControls() {},
@@ -289,7 +290,7 @@ test('selection mode locks the composer and date marker stays compact below the 
 
 test('loaded personal conversations are written to the per-account fallback index',()=>{
  assert.match(app,/function mergeDirectChatRows\(\.\.\.sources\)/);
- assert.match(app,/conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\],remoteConversations\)/);
+ assert.match(app,/conversations=mergeDirectChatRows\(readDirectChatIndex\(\),conversations,current\?\[current\]:\[\],remoteConversations\)/);
  assert.match(app,/persistDirectChatIndex\(\);conversationLoadError=null;renderLists\(\)/);
 });
 test('intentional personal-chat removal clears the fallback index',()=>{
@@ -311,4 +312,21 @@ test('date marker follows the measured header and pinned-banner offset',()=>{
 });
 test('multi-select tray stays in layout and does not cover the composer',()=>{
  assert.match(styles,/position:relative!important;left:auto!important;right:auto!important;bottom:auto!important/);
+});
+
+test('an empty membership response preserves already loaded chats even without a local index', async () => {
+  const mergeStart = app.indexOf('function mergeDirectChatRows(');
+  const mergeEnd = app.indexOf('\nfunction forgetDirectChat(', mergeStart);
+  const loadStart = app.indexOf('async function loadConversations(');
+  const loadEnd = app.indexOf('\nfunction isConversationUnread(', loadStart);
+  const query = { select() { return query; }, eq() { return Promise.resolve({ data: [], error: null }); } };
+  const context = vm.createContext({
+    window: { __bgConversationLoadSeq: 0 }, user: { id: 'me' }, current: null,
+    conversations: [{ id: 'chat-a', person: { name: 'Мария' } }],
+    sb: { from() { return query; } }, readDirectChatIndex: () => [],
+    recordSupabaseInfo() {}, persistDirectChatIndex() {}, renderLists() {}
+  });
+  vm.runInContext(app.slice(mergeStart, mergeEnd) + '\n' + app.slice(loadStart, loadEnd) + '\nthis.loadConversations=loadConversations;', context);
+  await context.loadConversations();
+  assert.equal(context.conversations[0].id, 'chat-a');
 });
