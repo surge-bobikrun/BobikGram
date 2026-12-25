@@ -1,0 +1,49 @@
+From 94dc41168af208e4a6d530fb4e23342be47a9d55 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 10:23:49 +0000
+Subject: [PATCH] Fix app.js redeclarations, stacked date chips, photo album
+ preview
+
+---
+ app.js                              | 4 ++--
+ tests/messenger-reliability.test.js | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/app.js b/app.js
+index a2fab89..ff6c02f 100644
+--- a/app.js
++++ b/app.js
+@@ -1139,7 +1139,7 @@ function stopPresence(){if(presenceTimer){clearInterval(presenceTimer);presenceT
+ async function startPresence(){stopPresence();const update=async()=>{if(!user)return;const {error}=await sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',user.id);if(error)console.warn('Presence update failed:',error.message)};await update();presenceTimer=setInterval(update,60000)}
+ 
+ // BobikGram Communities: groups, public/private channels, invites, polls and moderation.
+-let myCommunities=[],communityLastMessages=new Map(),communityReadAt=new Map(),communityReadOwnerId='',activeCommunity=null, communityPosts=[], communityMembers=[], communityPolls=[],communityPollResultCache=new Map(),communityPresenceChannel=null,communityPresenceId=null,communityTypingTimer=null,communityTypingAt=0,communityOpenSeq=0,communityCommentsSeq=0,communityCommentCache=new Map(),communityCommentReturnState=null,communityReturnTab='communities',communityComposerDraft='',communityDraftCommunityId=null,activeCommentMediaSender=null;
++let myCommunities=[],communityLastMessages=new Map(),communityReadAt=new Map(),communityReadOwnerId='',activeCommunity=null, communityPosts=[], communityMembers=[], communityPolls=[],communityPollResultCache=new Map(),communityPresenceChannel=null,communityPresenceId=null,communityTypingTimer=null,communityTypingAt=0,communityCommentCache=new Map(),communityCommentReturnState=null,communityReturnTab='communities',communityComposerDraft='',communityDraftCommunityId=null,activeCommentMediaSender=null;
+ function ensureCommunityReadState(){const owner=String(user?.id||'');if(!owner||owner===communityReadOwnerId)return;communityReadOwnerId=owner;try{communityReadAt=new Map(Object.entries(JSON.parse(localStorage.getItem('bg-community-read-v1:'+owner)||'{}')))}catch(_){communityReadAt=new Map()}}
+ function persistCommunityReadState(){try{localStorage.setItem('bg-community-read-v1:'+String(user?.id||''),JSON.stringify(Object.fromEntries(communityReadAt)))}catch(_){}}
+ function markCommunityRead(id,last=communityPosts.at(-1)){if(!id||!last?.created_at)return;ensureCommunityReadState();const key=String(id),membership=myCommunities.find(row=>String(row.id)===key);if(!membership?.myRole)return;const previous=communityReadAt.get(key);if(!previous||Date.parse(last.created_at)>Date.parse(previous))communityReadAt.set(key,last.created_at);persistCommunityReadState();renderLists();void sb.rpc('mark_community_read',{p_community_id:id,p_last_read_at:last.created_at}).then(({data,error})=>{if(error){recordSupabaseError('Отметить сообщество прочитанным',error);console.warn('Community read receipt failed:',error.message);return}if(data&&(!communityReadAt.get(key)||Date.parse(data)>Date.parse(communityReadAt.get(key)))){communityReadAt.set(key,data);persistCommunityReadState();renderLists()}}).catch(error=>{recordSupabaseError('Отметить сообщество прочитанным',error);console.warn('Community read receipt failed:',error?.message||error)})}
+@@ -1167,7 +1167,7 @@ function connectCommunityPresence(id,c,members){
+   })
+   .subscribe(status=>{if(status==='SUBSCRIBED')void communityPresenceChannel.track({user_id:user.id,name:profile?.name||'Участник',typing:false,at:Date.now()});if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Соединение с сообществом потеряно. Проверь сеть.')});
+ }
+-let communityListLoadedAt=0,communityListLoadSeq=0;
++let communityListLoadedAt=0;
+ async function loadCommunityPreviews(ids){
+  const seq=++communityPreviewSeq,unique=[...new Set((ids||[]).map(String))];
+  if(!unique.length){communityLastMessages.clear();if(activeTab==='chats')renderLists();return}
+diff --git a/tests/messenger-reliability.test.js b/tests/messenger-reliability.test.js
+index 1d08cbd..fe6bf1a 100644
+--- a/tests/messenger-reliability.test.js
++++ b/tests/messenger-reliability.test.js
+@@ -103,7 +103,7 @@ test('joining from an open community refreshes membership before reopening it',(
+  assert.match(app,/await loadCommunities\(true\);activeCommunity=null;await openCommunity\(c\.id\)/);
+ });
+ test('date marker follows the measured header and pinned-banner offset',()=>{
+- assert.match(app,/dateTop=pinVisible\?Math\.max\(headerBottom\+8,pinRect\.bottom-portRect\.top\+8\):headerBottom\+8/);
++ assert.match(app,/dateTop=Math\.max\(4,\(pinVisible\?/);
+  assert.match(styles,/top:var\(--date-stick-top,8px\)!important/);
+ });
+ test('multi-select tray stays in layout and does not cover the composer',()=>{
+-- 
+2.43.0
+

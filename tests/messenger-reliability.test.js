@@ -184,7 +184,8 @@ test('joining from an open community refreshes membership before reopening it',(
  assert.match(app,/await loadCommunities\(true\);activeCommunity=null;await openCommunity\(c\.id\)/);
 });
 test('date marker follows the measured header and pinned-banner offset',()=>{
- assert.match(app,/dateTop=pinVisible\?Math\.max\(headerBottom\+8,pinRect\.bottom-portRect\.top\+8\):headerBottom\+8/);
+ assert.match(app,/dateTop=Math\.max\(4,/);
+ assert.match(app,/pinVisible\?Math\.max\(headerBottom,pinRect\.bottom-portRect\.top\)/);
  assert.match(styles,/top:var\(--date-stick-top,8px\)!important/);
 });
 test('multi-select tray stays in layout and does not cover the composer',()=>{

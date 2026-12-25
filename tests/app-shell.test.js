@@ -389,13 +389,13 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261223-chat-parsefix1/);
+  assert.match(html, /app\.js\?v=20261225-chat-realtime1/);
 });
 
 
-test('панель отладки подключается после app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('app.js?v=20261223-chat-parsefix1') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
-  assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
+test('панель отладки подключается перед app.js отдельным скриптом', () => {
+  assert.ok(html.indexOf('supabase-debug-start.js?v=20261224-debug4') < html.indexOf('app.js?v=20261225-chat-realtime1'));
+  assert.match(html, /supabase-debug-start\.js\?v=20261224-debug4/);
 });
 
 
