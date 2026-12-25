@@ -141,10 +141,14 @@ export async function checkMessengerScenarios(page, mobile) {
     const root = scope === 'chat' ? '#messages' : '#communityTimeline';
     const input = scope === 'chat' ? '#messageInput' : '#communityComposer';
     await page.locator(input).fill('Черновик после сна');
+    await page.evaluate(async root => {
+      const box = document.querySelector(root); box.scrollTop = Math.max(0, box.scrollHeight - box.clientHeight - 180);
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    }, root);
     const before = await page.evaluate(({ scope, root }) => {
       window.__savedResumeLoaders = [loadConversations, loadCommunities];
       loadConversations = async () => true; loadCommunities = async () => true;
-      const box = document.querySelector(root); box.scrollTop = Math.max(0, box.scrollHeight - box.clientHeight - 180);
+      const box = document.querySelector(root);
       const bounds = box.getBoundingClientRect(), selector = scope === 'chat' ? '.bubble[data-id]' : '[data-community-message]';
       const first = [...box.querySelectorAll(selector)].find(node => { const r = node.getBoundingClientRect(); return r.bottom > bounds.top + 1 && r.top < bounds.bottom; });
       const anchor = first ? { id: scope === 'chat' ? first.dataset.id : first.dataset.communityMessage, offset: first.getBoundingClientRect().top - bounds.top } : null;
@@ -172,7 +176,7 @@ export async function checkMessengerScenarios(page, mobile) {
     assert.equal(await page.locator(input).inputValue(), 'Черновик после сна');
     if (before.anchor && before.anchor.id !== before.del && await row(before.anchor.id).count()) {
       const offset = await row(before.anchor.id).evaluate((node, root) => node.getBoundingClientRect().top - document.querySelector(root).getBoundingClientRect().top, root);
-      assert.ok(Math.abs(offset - before.anchor.offset) < 4, 'resume should preserve the visible message position');
+      assert.ok(Math.abs(offset - before.anchor.offset) < 4, 'resume should preserve the visible message position (' + before.anchor.offset + ' -> ' + offset + ')');
     }
     if (scope === 'community') {
       await page.evaluate(id => { const table = window.__scenarioTables.messages; table.splice(table.findIndex(m => m.id === id), 1); window.dispatchEvent(new Event('online')); }, before.incoming);

@@ -34,6 +34,22 @@
     if (node) root.scrollTop += node.getBoundingClientRect().top - root.getBoundingClientRect().top - saved.anchor.offset;
     else root.scrollTop = saved.top;
   }
+  const positionUpdates = new WeakMap();
+  function updateAtPosition(root, community, saved, update) {
+    const previous = positionUpdates.get(root);
+    const state = { original: previous?.original ?? root.style.overflowAnchor };
+    positionUpdates.set(root, state);
+    root.style.overflowAnchor = 'none';
+    update();
+    restoreAnchor(root, community, saved);
+    const top = root.scrollTop;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (positionUpdates.get(root) !== state) return;
+      if (root.isConnected && Math.abs(root.scrollTop - top) < 2) restoreAnchor(root, community, saved);
+      root.style.overflowAnchor = state.original;
+      positionUpdates.delete(root);
+    }));
+  }
   function context() {
     const communityRoot = $id('communityTimeline');
     if (activeCommunity?.id && visible(communityRoot)) return {
@@ -118,16 +134,18 @@
       merged.push(row); known.add(String(row.id)); changed = true;
     }
     const position = viewportAnchor(root, community);
-    if (community) {
-      if (!edge) communityHasOlder = added.length === limit;
-      communityHasNewer = !!edge && added.length === limit;
-      if (changed) { communityPosts = merged.sort(stampSort); redrawCommunityTimeline(); bindCustomMediaPlayers(root); }
-    } else {
-      if (!edge) hasMoreMessages = added.length === limit;
-      hasNewerMessages = !!edge && added.length === limit;
-      if (changed) { messages = merged.sort(stampSort); cacheDirectMessages(id, messages, !hasNewerMessages); renderMessages(); }
-    }
-    if (changed) restoreAnchor(root, community, position);
+    const update = () => {
+      if (community) {
+        if (!edge) communityHasOlder = added.length === limit;
+        communityHasNewer = !!edge && added.length === limit;
+        if (changed) { communityPosts = merged.sort(stampSort); redrawCommunityTimeline(); bindCustomMediaPlayers(root); }
+      } else {
+        if (!edge) hasMoreMessages = added.length === limit;
+        hasNewerMessages = !!edge && added.length === limit;
+        if (changed) { messages = merged.sort(stampSort); cacheDirectMessages(id, messages, !hasNewerMessages); renderMessages(); }
+      }
+    };
+    if (changed) updateAtPosition(root, community, position, update); else update();
     return changed;
   }
   async function refreshPin(ctx) {
@@ -149,8 +167,9 @@
       const saved = viewportAnchor(ctx.root, ctx.community);
       const updated = add ? [extra, ...kept] : kept;
       if (ctx.community) communityPosts = updated; else { messages = updated; cacheDirectMessages(ctx.id, messages, !hasNewerMessages); }
-      if (ctx.community) { redrawCommunityTimeline(); bindCustomMediaPlayers(ctx.root); } else renderMessages();
-      restoreAnchor(ctx.root, ctx.community, saved);
+      updateAtPosition(ctx.root, ctx.community, saved, () => {
+        if (ctx.community) { redrawCommunityTimeline(); bindCustomMediaPlayers(ctx.root); } else renderMessages();
+      });
     }
     renderPinnedMessage(ctx.community ? 'communityPinned' : 'pinnedBar', key, ctx.community ? communityPosts : messages);
   }
@@ -173,7 +192,7 @@
             await loadCommunityPollResults(polls);
             if (previous !== JSON.stringify([communityPolls, [...communityPollResultCache]]) && sameContext(ctx)) {
               const saved = viewportAnchor(ctx.root, true);
-              redrawCommunityTimeline(); bindCustomMediaPlayers(ctx.root); restoreAnchor(ctx.root, true, saved);
+              updateAtPosition(ctx.root, true, saved, () => { redrawCommunityTimeline(); bindCustomMediaPlayers(ctx.root); });
             }
           }));
       } else if (ctx) {
