@@ -5,9 +5,18 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const start = source.indexOf('async function openChat(c)');
 const end = source.indexOf('async function loadMessages()', start);
 const openChatSource = source.slice(start, end);
+
+test('the full application script parses before interaction tests run', () => {
+  assert.doesNotThrow(() => new vm.Script(source, { filename: 'app.js' }));
+});
+
+test('the app bundle URL changes when a runtime fix is made', () => {
+  assert.match(html, /app\.js\?v=20261223-chat-parsefix1/);
+});
 
 function setup(history) {
   const elements = new Map();
