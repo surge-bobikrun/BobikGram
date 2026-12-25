@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
@@ -80,6 +81,86 @@ test('shared contact opens the recipient and profile share opens a chat chooser'
 });
 
 test('direct chats keep a per-account local index when membership rows are temporarily empty',()=>{assert.match(app,/function directChatIndexKey\(\)/);assert.match(app,/function persistDirectChatIndex\(\)/);assert.match(app,/if\(!ids\.length\)\{recordSupabaseInfo\('Восстановление личных чатов'/);assert.match(app,/conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\]\)/)});
+
+test('failed send in a previous chat updates that chat cache without replacing current messages', () => {
+  const start = app.indexOf('function cacheFailedDirectMessage(target,row)');
+  const end = app.indexOf('function recordDirectMessageChange(', start);
+  assert.ok(start >= 0 && end > start);
+  const cache = new Map([['chat-a', [{ id: 'a-pending' }]]]);
+  let lastFresh;
+  const context = vm.createContext({
+    current: { id: 'chat-b' }, messages: [{ id: 'b-message' }], messageCache: cache,
+    cacheDirectMessages(key, rows, fresh) { cache.set(String(key), rows.slice()); lastFresh = fresh; }
+  });
+  vm.runInContext(app.slice(start, end) + '\nthis.cacheFailedDirectMessage=cacheFailedDirectMessage;', context);
+
+  context.cacheFailedDirectMessage({ id: 'chat-a' }, { id: 'a-pending', failed: true });
+
+  assert.deepEqual(Array.from(context.messages, row => row.id), ['b-message']);
+  assert.deepEqual(Array.from(context.messageCache.get('chat-a'), row => row.id), ['a-pending']);
+  assert.equal(context.messageCache.get('chat-a')[0].failed, true);
+  assert.equal(context.messageCache.has('chat-b'), false);
+  assert.equal(lastFresh, false);
+});
+
+test('older-page media completion cannot append messages into a newly opened chat', async () => {
+  const start = app.indexOf('async function loadOlderMessages()');
+  const end = app.indexOf('async function refreshSignedMediaUrls(', start);
+  assert.ok(start >= 0 && end > start);
+  let resolveMedia;
+  let refreshStarted = false;
+  let rendered = 0;
+  const box = { scrollHeight: 120, scrollTop: 10 };
+  const context = vm.createContext({
+    current: { id: 'chat-a' }, messages: [{ id: 'a-latest', created_at: '2026-01-02T00:00:00Z' }],
+    hasMoreMessages: true, loadingOlderMessages: false, directMessageLoadSeq: 5,
+    $: id => id === 'messages' ? box : ({ remove() {} }),
+    sb: { from() { const query = { select() { return query; }, eq() { return query; }, or() { return query; }, order() { return query; }, limit() { return Promise.resolve({ data: [{ id: 'a-older', created_at: '2026-01-01T00:00:00Z' }], error: null }); } }; return query; } },
+    refreshSignedMediaUrls() { refreshStarted = true; return new Promise(resolve => { resolveMedia = resolve; }); },
+    cacheDirectMessages() {}, renderMessages() { rendered += 1; }, toast() {}
+  });
+  vm.runInContext(app.slice(start, end) + '\nthis.loadOlderMessages=loadOlderMessages;', context);
+
+  const loading = context.loadOlderMessages();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(refreshStarted, true);
+  context.current = { id: 'chat-b' };
+  context.messages = [{ id: 'b-message' }];
+  context.directMessageLoadSeq += 1;
+  resolveMedia();
+  await loading;
+
+  assert.deepEqual(Array.from(context.messages, row => row.id), ['b-message']);
+  assert.equal(rendered, 0);
+});
+
+test('stale direct realtime errors are ignored after switching chats and useful details are retained', () => {
+  const start = app.indexOf('function realtimeFailureDetails(status,error)');
+  const end = app.indexOf('function subscribeChat(', start);
+  assert.ok(start >= 0 && end > start);
+  const currentChannel = { id: 'new-channel' };
+  const infos = [];
+  const toasts = [];
+  const context = vm.createContext({
+    current: { id: 'chat-b' }, channel: currentChannel,
+    recordSupabaseInfo: (...args) => infos.push(args),
+    console: { warn() {} }, toast: message => toasts.push(message)
+  });
+  vm.runInContext(app.slice(start, end) + '\nthis.handleDirectChatRealtimeStatus=handleDirectChatRealtimeStatus;', context);
+
+  assert.equal(context.handleDirectChatRealtimeStatus('chat-a', 'CHANNEL_ERROR', { code: 'closed' }, { id: 'old-channel' }), false);
+  assert.equal(infos.length, 0);
+  assert.equal(toasts.length, 0);
+
+  assert.equal(context.handleDirectChatRealtimeStatus('chat-b', 'CHANNEL_ERROR', { code: 'websocket_error', message: 'socket closed', cause: { message: 'network reset' } }, currentChannel), true);
+  assert.equal(infos.length, 1);
+  assert.match(infos[0][1], /status=CHANNEL_ERROR/);
+  assert.match(infos[0][1], /code=websocket_error/);
+  assert.match(infos[0][1], /cause=network reset/);
+  assert.equal(toasts.length, 1);
+  assert.match(app, /communityPresenceChannel!==subscription\|\|String\(activeCommunity\?\.id\)!==key/);
+});
+
 test('media composer is a full-screen preview with back, more, arrows, thumbnails and voice action',()=>{for(const token of ['media-preview-screen','mediaPreviewPrev','mediaPreviewNext','mediaPreviewThumbs','mediaPreviewVoice'])assert.ok(app.includes(token));assert.match(styles,/body \.media-preview-dialog\{position:fixed!important;inset:0!important/)});
 test('recent media are deduplicated by storage object and album items are included',()=>{assert.match(app,/message\.kind==='album'/);assert.match(app,/seenRecent\.has\(key\)/)});
 test('album previews say photo for photo-only albums',()=>{assert.match(app,/function albumKindLabel\(message\)/);assert.match(app,/return !types\.length\|\|types\.every\(type=>type\.startsWith\('image\/'\)\)\?'Фото'/)});
