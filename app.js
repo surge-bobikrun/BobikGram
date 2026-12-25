@@ -525,17 +525,31 @@ async function loadMessages(){
  const key=String(chatId),requestSeq=++directMessageLoadSeq,requestStartedAt=Date.now(),pinLoad=loadPinnedMessage(key);
  if(String(current?.id)!==String(chatId))return;
  const lastReadAt=current.last_read_at||null;
- const cacheTime=messageCacheAt.get(key)||0,preview=conversations.find(c=>String(c.id)===key)?.last,cachedRows=messages.filter(m=>!m.pinnedContext),cachedLast=cachedRows.at(-1),previewTime=Date.parse(preview?.created_at||0),cachedTime=Date.parse(cachedLast?.created_at||0),cacheCoversPreview=!preview||!!cachedLast&&(cachedTime>previewTime||cachedTime===previewTime&&String(cachedLast.id)>=String(preview.id));if(messageCache.has(key)&&Date.now()-cacheTime<30000&&cacheCoversPreview){unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(lastReadAt||0))?.id||null;renderMessages();markCurrentConversationRead(chatId);void pinLoad.then(()=>{if(String(current?.id)===String(chatId)&&requestSeq===directMessageLoadSeq)renderMessages()});return}
+ const cacheTime=messageCacheAt.get(key)||0,preview=conversations.find(c=>String(c.id)===key)?.last,cachedRows=messages.filter(m=>!m.pinnedContext),cachedLast=cachedRows.at(-1),previewTime=Date.parse(preview?.created_at||0),cachedTime=Date.parse(cachedLast?.created_at||0),cacheCoversPreview=!preview||!!cachedLast&&(cachedTime>previewTime||cachedTime===previewTime&&String(cachedLast.id)>=String(preview.id));if(messageCache.has(key)&&Date.now()-cacheTime<30000&&cacheCoversPreview){unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(lastReadAt||0))?.id||null;renderMessages();markCurrentConversationRead(chatId);void refreshDirectPinnedContext(chatId,requestSeq,pinLoad);return}
  const historyLoad=(async()=>{try{return await sb.from('messages').select('*').eq('conversation_id',chatId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(50)}catch(error){return {data:null,error}}})();
- const [result]=await Promise.all([historyLoad,pinLoad]);if(String(current?.id)!==String(chatId)||requestSeq!==directMessageLoadSeq)return;
+ const result=await historyLoad;if(String(current?.id)!==String(chatId)||requestSeq!==directMessageLoadSeq)return;
  const {data,error}=result||{};
    if(error){if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;console.error('Message load failed:',error);toast(friendlyUserError(error,'загрузить сообщения'));$('messages').innerHTML='<div class="chat-loading chat-loading-error"><b>Не удалось загрузить сообщения</b><button type="button" class="btn" data-chat-retry>Повторить</button></div>';return}if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;
  const merged=new Map((data||[]).reverse().map(row=>[String(row.id),row]));for(const [id,change] of directMessageChanges){if(change.at<requestStartedAt)continue;if(change.deleted)merged.delete(id);else merged.set(id,change.row)}for(const m of messages)if(m.pending||Date.parse(m.created_at||'')>=requestStartedAt)merged.set(String(m.id),m);for(const [id,change] of directMessageChanges)if(change.at<requestStartedAt)directMessageChanges.delete(id);messages=[...merged.values()].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||String(a.id).localeCompare(String(b.id)));if(messages.length>50)messages=messages.slice(-50);hasMoreMessages=(data||[]).length===50;unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(lastReadAt||0))?.id||null;
- const pinnedId=settings.pinnedMessages?.[String(chatId)];
-  if(pinnedId&&!messages.some(m=>String(m.id)===String(pinnedId))){let pinned;try{pinned=await sb.from('messages').select('*').eq('id',pinnedId).eq('conversation_id',chatId).maybeSingle()}catch(error){console.warn('Pinned message load failed:',error?.message||error)}if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;if(pinned?.data)messages.unshift({...pinned.data,pinnedContext:true})}
    cacheDirectMessages(chatId,messages);renderMessages();
   void refreshSignedMediaUrls(messages).then(()=>{if(current?.id===chatId)renderMessages()}).catch(error=>console.warn('Message media refresh failed:',error?.message||error));
  markCurrentConversationRead(chatId);
+ void refreshDirectPinnedContext(chatId,requestSeq,pinLoad);
+}
+async function refreshDirectPinnedContext(chatId,requestSeq,pinLoad){
+ try{
+  await pinLoad;
+  if(String(current?.id)!==String(chatId)||requestSeq!==directMessageLoadSeq)return;
+  const pinnedId=settings.pinnedMessages?.[String(chatId)];
+  messages=messages.filter(m=>!m.pinnedContext||String(m.id)===String(pinnedId));
+  if(pinnedId&&!messages.some(m=>String(m.id)===String(pinnedId))){
+   const {data,error}=await sb.from('messages').select('*').eq('id',pinnedId).eq('conversation_id',chatId).maybeSingle();
+   if(error)throw error;
+   if(String(current?.id)!==String(chatId)||requestSeq!==directMessageLoadSeq||String(settings.pinnedMessages?.[String(chatId)])!==String(pinnedId))return;
+   if(data&&!messages.some(m=>String(m.id)===String(pinnedId)))messages.unshift({...data,pinnedContext:true});
+  }
+  cacheDirectMessages(chatId,messages);renderMessages();
+ }catch(error){console.warn('Pinned message refresh failed:',error?.message||error)}
 }
 function markCurrentConversationRead(chatId){if(String(current?.id)!==String(chatId))return;const readNow=new Date().toISOString(),previous=current.last_read_at;current.last_read_at=readNow;const listRow=conversations.find(row=>String(row.id)===String(chatId)),previousListRead=listRow?.last_read_at;if(listRow)listRow.last_read_at=readNow;renderLists();void sb.rpc('mark_conversation_read',{p_conversation_id:chatId}).then(({error})=>{if(!error)return;if(current?.id===chatId&&current.last_read_at===readNow)current.last_read_at=previous;if(listRow&&listRow.last_read_at===readNow)listRow.last_read_at=previousListRead;renderLists();if(typeof recordSupabaseError==='function')recordSupabaseError('Отметить чат прочитанным',error);console.warn('Read receipt RPC failed:',error.message)}).catch(error=>{if(current?.id===chatId&&current.last_read_at===readNow)current.last_read_at=previous;if(listRow&&listRow.last_read_at===readNow)listRow.last_read_at=previousListRead;renderLists();if(typeof recordSupabaseError==='function')recordSupabaseError('Отметить чат прочитанным',error);console.warn('Read receipt RPC failed:',error?.message||error)})}
 async function loadOlderMessages(){
