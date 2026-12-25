@@ -9,7 +9,7 @@ import { chromium } from 'playwright';
 
 const baseUrl = 'http://127.0.0.1:4173';
 const root = fileURLToPath(new URL('../', import.meta.url));
-const files = new Map(['index.html','app.js','unread.js','select.js','extras.js','profile-save-guard.js','design-system.js','supabase-debug-start.js','styles.css','design-tokens.css','wallpaper-dogs.svg','messenger-ux.js','messenger-model.js','messenger-ux.css'].map(name => [name, name.endsWith('.html') ? 'text/html' : name.endsWith('.css') ? 'text/css' : name.endsWith('.svg') ? 'image/svg+xml' : 'text/javascript']));
+const files = new Map(['index.html','app.js','unread.js','select.js','extras.js','profile-save-guard.js','design-system.js','supabase-debug-start.js','styles.css','design-tokens.css','wallpaper-dogs.svg','messenger-ux.js','messenger-drafts.js','messenger-resume.js','messenger-model.js','messenger-ux.css'].map(name => [name, name.endsWith('.html') ? 'text/html' : name.endsWith('.css') ? 'text/css' : name.endsWith('.svg') ? 'image/svg+xml' : 'text/javascript']));
 const server = createServer(async (request, response) => {
   const name = new URL(request.url || '/', baseUrl).pathname.slice(1) || 'index.html';
   if (!files.has(name)) { response.writeHead(404).end(); return; }
@@ -66,7 +66,7 @@ async function preparePage(page) {
           const handlers = [];
           const channel = {
             on: (event, filter, callback) => { if (event === 'postgres_changes') handlers.push(callback); return channel; },
-            subscribe: callback => { callback?.('SUBSCRIBED'); return channel; },
+            subscribe: callback => { channel.reportStatus = callback; callback?.('SUBSCRIBED'); return channel; },
             track: async () => {},
             presenceState: () => ({})
           };

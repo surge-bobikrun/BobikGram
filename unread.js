@@ -130,7 +130,7 @@
     const away = box.scrollHeight - box.scrollTop - box.clientHeight > 120;
     if (!away && !communityHasNewer) {
       down.hidden = true;
-      if (!document.hidden && incoming.length) {
+      if (!document.hidden && !window.bgTimelineResumePending && incoming.length) {
         markCommunityRead(activeCommunity.id, rows.at(-1));
         document.dispatchEvent(new Event('bg-inbox-changed'));
       }
@@ -153,7 +153,7 @@
     if (updateCommunityDown()) return;
     communityPosition = ''; down.dataset.scope = 'chat';
     const box = $('messages'), rect = box?.getBoundingClientRect();
-    const visible = !!user?.id && !!current?.id && !!rect?.width && !!rect?.height && !box.closest('.hidden');
+    const visible = !!user?.id && !!current?.id && !!rect?.width && !!rect?.height && !box.closest('.hidden') && !fullPage;
     if (!visible) { down.hidden = true; positioned = ''; return; }
     if (activeChat !== String(current.id)) { activeChat = String(current.id); positioned = ''; seenAt = 0; }
     const key = String(current.id) + ':' + String(unreadBoundaryId || '');
@@ -176,7 +176,7 @@
       seenAt = Date.parse(messages.filter(m => !m.pinnedContext).at(-1)?.created_at || '') || 0;
       if (unreadBoundaryId && positioned === key) unreadBoundaryId = null;
       const lastIncoming = messages.find(m => !m.pinnedContext && String(m.sender) !== String(user.id) && Date.parse(m.created_at || '') > (Date.parse(current.last_read_at || current.created_at || '') || 0));
-      if (!document.hidden && lastIncoming) { markCurrentConversationRead(current.id); document.dispatchEvent(new Event('bg-inbox-changed')); }
+      if (!document.hidden && !window.bgTimelineResumePending && lastIncoming) { markCurrentConversationRead(current.id); document.dispatchEvent(new Event('bg-inbox-changed')); }
       return;
     }
     const loadedUnread = messages.filter(m => !m.pinnedContext && String(m.sender) !== String(user.id) && Date.parse(m.created_at) > seenAt).length;
