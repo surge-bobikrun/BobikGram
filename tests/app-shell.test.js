@@ -442,7 +442,8 @@ test('message pins are loaded from and saved to the member-protected message_pin
   assert.ok(app.includes("from('message_pins').select('message_id')"));
   assert.ok(app.includes("from('message_pins').upsert(row,{onConflict:field})"));
   assert.ok(app.includes("from('message_pins').delete().eq(field,targetId)"));
-  assert.ok(app.includes('await loadPinnedMessage(String(chatId))'));
+  assert.ok(app.includes('pinLoad=loadPinnedMessage(key)'));
+  assert.ok(app.includes('Promise.all([historyLoad,pinLoad])'));
 });
 
 test('photos and videos selected together are sent as one album message with at most nine items', () => {
