@@ -389,12 +389,12 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261225-chat-retry2/);
+  assert.match(html, /app\.js\?v=20261225-chat-history3/);
 });
 
 
 test('панель отладки подключается перед app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('supabase-debug-start.js?v=20261224-debug4') < html.indexOf('app.js?v=20261225-chat-retry2'));
+  assert.ok(html.indexOf('supabase-debug-start.js?v=20261224-debug4') < html.indexOf('app.js?v=20261225-chat-history3'));
   assert.match(html, /supabase-debug-start\.js\?v=20261224-debug4/);
 });
 
@@ -443,7 +443,8 @@ test('message pins are loaded from and saved to the member-protected message_pin
   assert.ok(app.includes("from('message_pins').upsert(row,{onConflict:field})"));
   assert.ok(app.includes("from('message_pins').delete().eq(field,targetId)"));
   assert.ok(app.includes('pinLoad=loadPinnedMessage(key)'));
-  assert.ok(app.includes('Promise.all([historyLoad,pinLoad])'));
+  assert.ok(app.includes('await historyLoad'));
+  assert.ok(app.includes('refreshDirectPinnedContext(chatId,requestSeq,pinLoad)'));
 });
 
 test('photos and videos selected together are sent as one album message with at most nine items', () => {

@@ -83,3 +83,14 @@ Branch: `work/mobile-layout-group-1-screenshots`
 - **Severity:** Medium; it added avoidable delay to opening chats.
 - **Fix:** check/render the fresh cache without waiting, then refresh its pin state in the background; cold history and pin lookup now run concurrently.
 - **Status:** found → fixed → covered by regression checks for the warm-cache and parallel cold-load paths. GitHub Actions run #310 caught one stale source assertion for the old sequential call; the assertion now checks the concurrent path. Run #311 passed all 92 Node checks and the responsive browser audit.
+
+## BG-CHAT-023 — A slow pin lookup could hold the initial history screen
+
+- **Where:** `app.js`, `loadMessages` and `refreshDirectPinnedContext`.
+- **Reproduction:** resolve the history request while leaving the pin lookup pending.
+- **Expected:** display history immediately and add the pinned context when available.
+- **Actual:** the initial screen waited for both requests, and could remain loading indefinitely.
+- **Cause:** the history and pin promises were awaited together before rendering.
+- **Severity:** High for opening chats on a slow connection.
+- **Fix:** render the history as soon as it arrives and refresh pinned context separately. Discard late pinned results after switching chats.
+- **Status:** found → reproduced with a pending promise → fixed → covered by regression checks for slow pins and chat switching.

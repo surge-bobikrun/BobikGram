@@ -114,6 +114,7 @@ test('fresh chat history renders without waiting for the pin lookup', async () =
     current: { id: 'chat-a', last_read_at: null }, user: { id: 'me' }, directMessageLoadSeq: 0,
     messages: rows.slice(), messageCache: new Map([['chat-a', rows.slice()]]),
     messageCacheAt: new Map([['chat-a', Date.now()]]), conversations: [{ id: 'chat-a', last: null }],
+    settings: {}, cacheDirectMessages() {},
     loadPinnedMessage: () => new Promise(resolve => { resolvePin = resolve; }),
     renderMessages() { rendered += 1; }, markCurrentConversationRead() {}
   });
@@ -128,7 +129,7 @@ test('fresh chat history renders without waiting for the pin lookup', async () =
   assert.equal(rendered, 2);
 });
 
-test('cold message history query starts in parallel with the pin lookup', async () => {
+test('cold message history renders before a slow pin lookup completes', async () => {
   const start = app.indexOf('async function loadMessages()');
   const end = app.indexOf('\nfunction markCurrentConversationRead', start);
   assert.ok(start >= 0 && end > start);
@@ -154,12 +155,37 @@ test('cold message history query starts in parallel with the pin lookup', async 
   assert.equal(historyStarted, true);
   assert.equal(rendered, 0);
 
-  resolveHistory({ data: [], error: null });
+  resolveHistory({ data: [{ id: 'm-1', sender: 'peer', created_at: '2026-12-24T10:00:00Z' }], error: null });
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(rendered, 0);
-  resolvePin(true);
-  await loading;
   assert.ok(rendered >= 1);
+  await loading;
+  assert.equal(context.messages[0].id, 'm-1');
+  resolvePin(true);
+  await new Promise(resolve => setImmediate(resolve));
+});
+
+test('a delayed pinned message cannot enter a different chat', async () => {
+  const start = app.indexOf('async function refreshDirectPinnedContext(');
+  const end = app.indexOf('\nfunction markCurrentConversationRead', start);
+  assert.ok(start >= 0 && end > start);
+  let resolvePinned, rendered = 0;
+  const query = { select() { return query; }, eq() { return query; }, maybeSingle() { return new Promise(resolve => { resolvePinned = resolve; }); } };
+  const context = vm.createContext({
+    current: { id: 'chat-a' }, directMessageLoadSeq: 1, messages: [{ id: 'a' }],
+    settings: { pinnedMessages: { 'chat-a': 'old-pin' } }, sb: { from() { return query; } },
+    cacheDirectMessages() {}, renderMessages() { rendered += 1; }
+  });
+  vm.runInContext(app.slice(start, end) + '\nthis.refreshDirectPinnedContext=refreshDirectPinnedContext;', context);
+  const loading = context.refreshDirectPinnedContext('chat-a', 1, Promise.resolve(true));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(typeof resolvePinned, 'function');
+  context.current = { id: 'chat-b' };
+  context.directMessageLoadSeq = 2;
+  context.messages = [{ id: 'b' }];
+  resolvePinned({ data: { id: 'old-pin' }, error: null });
+  await loading;
+  assert.deepEqual(Array.from(context.messages, row => row.id), ['b']);
+  assert.equal(rendered, 0);
 });
 
 test('retry clears only the matching failed text and preserves a newer draft', async () => {
