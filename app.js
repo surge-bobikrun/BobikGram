@@ -232,7 +232,7 @@ function normalizeSettings(){
  if(settings.colorTheme==='midnight'||!design?.COLOR_THEMES?.[settings.colorTheme])settings.colorTheme='classic';if(!design?.WALLPAPERS?.[settings.wallpaper])settings.wallpaper='bobik';
  const intensity=Number(settings.wallpaperIntensity??design?.WALLPAPERS?.[settings.wallpaper]?.intensity??.12);settings.wallpaperIntensity=Number.isFinite(intensity)?Math.max(0,Math.min(.22,intensity)):(design?.WALLPAPERS?.[settings.wallpaper]?.intensity??.12);
  settings.wallpaperPatternOff=settings.wallpaperPatternOff===true;settings.wallpaperOverrides=settings.wallpaperOverrides&&typeof settings.wallpaperOverrides==='object'?settings.wallpaperOverrides:{};
- settings.compactChats=settings.compactChats==='off'?'off':'on';
+ settings.compactChats=settings.compactChats==='off'?'off':'on';settings.chatPreview=settings.chatPreview==='off'?'off':'on';settings.animations=settings.animations==='off'?'off':'on';
  settings.pinnedChats=Array.isArray(settings.pinnedChats)?[...new Set(settings.pinnedChats.map(String).filter(Boolean))]:[];
  settings.pinnedMessages=settings.pinnedMessages&&typeof settings.pinnedMessages==='object'&&!Array.isArray(settings.pinnedMessages)?settings.pinnedMessages:{};
  return settings;
@@ -984,9 +984,7 @@ async function openSharedContactMessage(button,message){
  let payload={};try{payload=JSON.parse(message?.body||'{}')}catch(_){}
  const peerId=String(button?.dataset.openContact||payload.id||'').trim();
  if(!peerId){toast('В карточке контакта нет идентификатора пользователя.');return}
- const existing=conversations.find(chat=>String(chat.person?.id)===peerId);
- if(existing){await openChat(existing);return}
- await startChat(peerId);
+ openPublicProfileCard(peerId);
 }
 function reactionToggleValue(source,emoji,uid=user?.id){const r=JSON.parse(JSON.stringify(source||{})),arr=Array.isArray(r[emoji])?r[emoji]:[];r[emoji]=arr.some(x=>String(x)===String(uid))?arr.filter(x=>String(x)!==String(uid)):[...arr,uid];if(!r[emoji].length)delete r[emoji];return r}
 async function saveReactionToggle(m,emoji,onChange){const before=JSON.parse(JSON.stringify(m.reactions||{}));m.reactions=reactionToggleValue(before,emoji);onChange?.();const {data,error}=await sb.rpc('toggle_message_reaction',{p_message_id:m.id,p_emoji:emoji});if(error){m.reactions=before;onChange?.();toast(error.message);return false}if(data&&typeof data==='object')m.reactions=data;onChange?.();return true}
@@ -1049,7 +1047,7 @@ function openDirectChatMenu(){
 }
 $('chatMore').onclick=openDirectChatMenu;
 
-function showTab(tab){activeTab=tab;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='chats'){$('layout').classList.remove('hidden');$('screen').classList.add('hidden');return}$('layout').classList.add('hidden');$('screen').classList.remove('hidden');if(tab==='profile'){renderProfile();if(Date.now()-communityListLoadedAt>=30000)void loadCommunities().then(()=>{if(activeTab==='profile')renderProfile()})}if(tab==='settings')renderSettings();if(tab==='communities')void renderCommunities()}
+function showTab(tab){if(tab!=='settings'&&!fullPage&&history.state?.bgSettings){history.replaceState({...history.state,bgSettings:null},'',location.href)}activeTab=tab;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='chats'){$('layout').classList.remove('hidden');$('screen').classList.add('hidden');return}$('layout').classList.add('hidden');$('screen').classList.remove('hidden');if(tab==='profile'){renderProfile();if(Date.now()-communityListLoadedAt>=30000)void loadCommunities().then(()=>{if(activeTab==='profile')renderProfile()})}if(tab==='settings')renderSettings();if(tab==='communities')void renderCommunities()}
 document.querySelector('.nav').onclick=e=>{let b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)};
 function cropImageFile(file,aspect=1,title='Обрезать изображение'){
  return new Promise((resolve,reject)=>{
@@ -1167,9 +1165,9 @@ function renderSettings(){
    const saving=saveSettings();showSetting('chats');if(await saving)toast('Настройка уведомлений сохранена');return;
   }
   const customWallpaper=e.target.closest('[data-wallpaper-custom]');if(customWallpaper){body.querySelector('[data-wallpaper-file]')?.click();return}
-  const category=e.target.closest('[data-settings-category]');if(category){showSetting(category.dataset.settingsCategory);return}
-  const back=e.target.closest('[data-settings-back]');if(back){showSetting(back.dataset.settingsBack);return}
-  const open=e.target.closest('[data-settings-open]');if(open){showSettingDetail(open.dataset.settingsParent,open.dataset.settingsOpen);return}
+  const category=e.target.closest('[data-settings-category]');if(category){navigateSettingsRoute({tab:category.dataset.settingsCategory});return}
+  const back=e.target.closest('[data-settings-back]');if(back){backSettingsRoute(back.dataset.settingsBack);return}
+  const open=e.target.closest('[data-settings-open]');if(open){navigateSettingsRoute({tab:open.dataset.settingsParent,key:open.dataset.settingsOpen});return}
   const action=e.target.closest('[data-settings-action]');
   if(action){if(action.dataset.settingsAction==='edit-profile')editProfile();if(action.dataset.settingsAction==='open-profile')showTab('profile');if(action.dataset.settingsAction==='logout')$('logout').click();return}
   const choice=e.target.closest('[data-settings-choice]');
@@ -1206,6 +1204,31 @@ async function compressWallpaperImage(file){
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.7));if(!blob)throw new Error('Не удалось сжать изображение.');if(blob.size>450*1024)throw new Error('Фото после сжатия всё ещё слишком большое. Выбери другое изображение.');
  return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Не удалось прочитать изображение.'));reader.readAsDataURL(blob)})
 }
+function renderSettingsRoute(route={tab:'home'},back=false){
+ if(activeTab!=='settings')showTab('settings');
+ if(route.key)showSettingDetail(route.tab,route.key);else showSetting(route.tab||'home');
+ const body=$('settingsBody'),screen=$('screen');if(screen)screen.scrollTop=0;
+ if(body&&settings.animations!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&body.animate){
+  body.getAnimations().forEach(animation=>animation.cancel());
+  body.animate([{opacity:.7,transform:'translateX('+(back?'-12px':'12px')+')'},{opacity:1,transform:'translateX(0)'}],{duration:240,easing:'cubic-bezier(.2,.7,.2,1)'});
+ }
+}
+function navigateSettingsRoute(route){
+ const currentRoute=history.state?.bgSettings;
+ if(currentRoute?.tab===route.tab&&currentRoute?.key===route.key){renderSettingsRoute(route);return}
+ const state=history.state&&typeof history.state==='object'?history.state:{};
+ history.pushState({...state,bgSettings:route},'',location.href);renderSettingsRoute(route);
+}
+function backSettingsRoute(parent){
+ if(history.state?.bgSettings){history.back();return}
+ renderSettingsRoute({tab:parent||'home'},true);
+}
+window.addEventListener('popstate',event=>{
+ if(fullPage||event.state?.bgPage)return;
+ const route=event.state?.bgSettings;
+ if(route){renderSettingsRoute(route,true);return}
+ if(activeTab==='settings'&&$('settingsBody'))renderSettingsRoute({tab:'home'},true);
+});
 function showSetting(tab){
  const body=$('settingsBody');if(!body)return;
  if(tab==='home'){
@@ -1247,6 +1270,21 @@ function showSetting(tab){
 
  }
   body.innerHTML='<div class="settings-subheading"><button class="settings-back" type="button" data-settings-back="home" aria-label="Назад">'+icon('back')+'</button><div><h3>'+titles[tab]+'</h3><p>'+({'profile':'Управление личными данными и сообществами.','view':'Настрой приложение под себя.','privacy':'Выбери, какую информацию показывать.','chats':'Сделай список и переписки удобнее.','account':'Управление входом и безопасностью аккаунта.'})[tab]+'</p></div></div>'+content;
+}
+function settingsChoiceIllustration(key,value){
+ const person='<i class="settings-art-person"></i>';
+ if(key==='chatPreview'||key==='compactChats'){
+  const preview=key!=='chatPreview'||value==='on',compact=key==='compactChats'&&value==='on';
+  const row='<span class="settings-art-row">'+person+'<i class="settings-art-lines"><b></b>'+(preview?'<b></b>':'')+'</i></span>';
+  return '<span aria-hidden="true" class="settings-art settings-art-chat '+(compact?'is-compact':'')+'">'+row+row+'</span>';
+ }
+ if(key==='animations')return '<span aria-hidden="true" class="settings-art settings-art-motion '+(value==='on'?'is-on':'is-off')+'"><i></i><i></i><b></b></span>';
+ if(key==='show_online')return '<span aria-hidden="true" class="settings-art settings-art-online '+(value==='true'?'is-on':'is-off')+'">'+person+'<b></b></span>';
+ if(key==='avatar_vis'||key==='channel_vis'){
+  const count=value==='all'?3:value==='contacts'?2:0;
+  return '<span aria-hidden="true" class="settings-art settings-art-people">'+[0,1,2].map(i=>'<span class="'+(i<count?'is-visible':'is-hidden')+'">'+(key==='channel_vis'?icon('channel',18):person)+'</span>').join('')+'</span>';
+ }
+ return '<span class="privacy-art" aria-hidden="true">'+icon('privacy')+'</span>';
 }
 function showSettingDetail(parent,key){
  const body=$('settingsBody');if(!body)return;
@@ -1293,7 +1331,7 @@ function showSettingDetail(parent,key){
   else if(key==='wallpaper'){const design=window.BobikDesign,wallpaper=design.WALLPAPERS[o[0]],mode=settings.mode||'dark',gradient=design.wallpaperGradient(o[0],mode),tile=wallpaper.emoji.length&&!settings.wallpaperPatternOff?design.wallpaperTile(o[0],mode,Math.min(2,window.devicePixelRatio||1),settings.wallpaperIntensity??wallpaper.intensity):'none';let previewBackground=gradient;if(o[0]==='custom'&&/^data:image\/(?:jpeg|webp|png);base64,/i.test(settings.customWallpaperData||'')){const tint=mode==='light'?'rgba(241,245,249,.18)':'rgba(8,13,22,.28)';previewBackground='linear-gradient('+tint+','+tint+'),url(\''+settings.customWallpaperData+'\')'}art='<span class="wallpaper-art wallpaper-'+o[0]+'" style="--wallpaper-gradient:'+esc(previewBackground)+';--wallpaper-image:'+esc(tile)+';--wallpaper-tile-size:320px"><i>'+esc(wallpaper.emoji.slice(0,2).join(''))+'</i></span>'}
   else if(key==='messageSize')art='<span class="message-size-art size-'+o[0]+'"><i></i><i></i><i></i></span>';
   else if(key==='font')art='<span class="font-art font-'+o[0]+'">Aa Бб 123</span>';
-  else art='<span class="privacy-art">'+icon(key==='show_online'?(o[0]==='true'?'profile':'privacy'):key==='chatPreview'?'chat':key==='compactChats'?'text':key==='animations'?'motion':o[0]==='all'?'profile':o[0]==='contacts'?'group':'privacy')+'</span>';
+  else art=settingsChoiceIllustration(key,o[0]);
   return '<button class="settings-choice '+(selected?'selected':'')+'" type="button" data-settings-choice="'+key+'" data-choice-parent="'+parent+'" data-choice-value="'+o[0]+'">'+art+'<b>'+o[1]+'</b><small>'+o[2]+'</small><span class="settings-choice-check">'+(selected?icon('check',16):'')+'</span></button>';
  }).join('');
  const wallpaperControls=key==='wallpaper'?'<section class="wallpaper-controls"><label class="wallpaper-intensity"><span><b>Яркость рисунка</b><small><output data-wallpaper-intensity-value>'+Math.round(settings.wallpaperIntensity*100)+'%</output></small></span><input type="range" min="0" max="22" step="1" value="'+Math.round(settings.wallpaperIntensity*100)+'" data-wallpaper-intensity></label><label class="wallpaper-toggle"><input type="checkbox" data-wallpaper-pattern-off '+(settings.wallpaperPatternOff?'checked':'')+'><span><b>Без рисунка</b><small>Оставить только градиент</small></span></label>'+(activeScope?'<label class="wallpaper-toggle"><input type="checkbox" data-wallpaper-chat-scope '+(wallpaperEditScope==='chat'?'checked':'')+'><span><b>Только для этого чата</b><small>Не менять общие обои</small></span></label>':'')+'<button type="button" class="btn wallpaper-photo-button" data-wallpaper-custom>Выбрать фото</button><input type="file" accept="image/*" class="hidden" data-wallpaper-file></section>':'';
@@ -1721,7 +1759,7 @@ function renderBody(m){
  }
  if(m.kind==='contact'){
   let p={};try{p=JSON.parse(m.body||'{}')}catch(_){}
-  return '<div class="contact-share"><div class="contact-share-avatar">'+(httpUrl(p.avatar)?'<img src="'+esc(httpUrl(p.avatar))+'" alt="">':'🐶')+'</div><div><b>'+esc(p.name||'Контакт')+'</b><small>@'+esc(p.username||'')+'</small></div><button type="button" data-open-contact="'+esc(p.id||'')+'">Открыть</button></div>';
+  return '<button type="button" class="contact-share" data-open-contact="'+esc(p.id||'')+'"><span class="contact-share-avatar">'+(httpUrl(p.avatar)?'<img src="'+esc(httpUrl(p.avatar))+'" alt="">':'🐶')+'</span><span class="contact-share-label"><b>'+esc(p.name||'Контакт')+'</b>'+(p.username?'<small>@'+esc(p.username)+'</small>':'')+'<small>Открыть профиль</small></span></button>';
  }
  if(m.kind==='music')return renderCustomAudio(m,'Музыка');
  if(m.kind==='audio'||m.kind==='voice')return renderCustomAudio(m,m.kind==='voice'?'Голосовое сообщение':'Аудио');
@@ -1795,35 +1833,20 @@ function openMediaChooser(context='chat'){
  openModal('<div class="media-chooser"><div class="dialog-head"><div><span class="eyebrow">МЕДИА</span><h3>Фото и видео</h3></div><button class="iconbtn" id="mediaChooserClose" aria-label="Закрыть">×</button></div>'+
   '<div class="camera-launch-card"><span class="camera-launch-icon">'+icon('camera')+'</span><div><b>Сделать снимок</b><small>Камера с собственным предпросмотром</small></div><button type="button" class="btn primary" id="cameraLaunch">Камера</button></div>'+
   '<button class="media-gallery-action" type="button" id="galleryLaunch"><span>'+icon('image')+'</span><span><b>Галерея телефона</b><small>Можно выбрать до 9 файлов</small></span><span>'+icon('next')+'</span></button>'+
-  (recent.length?'<div class="recent-media-head"><b>Недавние в этом разговоре</b><small>Выбери до 9 файлов для одного альбома</small></div><div class="recent-media-grid" id="recentMediaGrid">'+tiles+'</div><textarea class="field media-caption" id="recentMediaCaption" rows="2" maxlength="2000" placeholder="Подпись к медиа…"></textarea><div class="recent-media-footer"><span id="recentMediaCount">Ничего не выбрано</span><button type="button" class="btn primary" id="recentMediaSend" disabled>Отправить</button></div>':'<div class="recent-media-empty">Недавние фото и видео появятся здесь.</div>')+'</div>');
+  (recent.length?'<div class="recent-media-head"><b>Недавние в этом разговоре</b><small>Выбери до 9 файлов для одного альбома</small></div><div class="recent-media-grid" id="recentMediaGrid">'+tiles+'</div><div class="recent-media-footer"><span id="recentMediaCount">Ничего не выбрано</span><button type="button" class="btn primary" id="recentMediaSend" disabled>Далее</button></div>':'<div class="recent-media-empty">Недавние фото и видео появятся здесь.</div>')+'</div>');
  $('modalContent').classList.add('media-chooser-dialog');$('mediaChooserClose').onclick=closeModal;
  $('galleryLaunch').onclick=()=>{closeModal();$(comments?'commentFile':community?'communityFile':'fileInput')?.click()};$('cameraLaunch').onclick=()=>openCameraCapture(context);
  const selected=new Set();
  if($('recentMediaGrid')){
   $('recentMediaGrid').onclick=e=>{const tile=e.target.closest('[data-recent-media]');if(!tile)return;const id=String(tile.dataset.recentMedia);if(selected.has(id)){selected.delete(id);tile.classList.remove('selected')}else if(selected.size<9){selected.add(id);tile.classList.add('selected')}else toast('В одном альбоме максимум 9 файлов.');$('recentMediaCount').textContent=selected.size?('Выбрано: '+selected.size):'Ничего не выбрано';$('recentMediaSend').disabled=!selected.size};
-  $('recentMediaSend').onclick=async()=>{
+  $('recentMediaSend').onclick=()=>{
    const chosen=recent.filter(m=>selected.has(String(m.id)));if(!chosen.length)return;
-   const caption=$('recentMediaCaption')?.value.trim()||'',targetId=community?String(activeCommunity?.id||''):String(current?.id||''),button=$('recentMediaSend');
    const items=chosen.map(m=>{const ref=parseStorageObjectRef(m.file_url);return {url:m.file_url,name:m.file_name||'Медиа',type:m.file_mime||(m.kind==='video'?'video/mp4':'image/*'),size:Number(m.file_size)||0,bucket:ref?.bucket||null,path:ref?.path||null}});
-   button.disabled=true;
-   try{
-    if(community){
-     const c=activeCommunity;if(!c||String(c.id)!==targetId)throw new Error('Разговор уже закрыт.');
-     const album=items.length>1,body=album?JSON.stringify({__bobikAlbum:1,caption,items}):caption,first=items[0],total=items.reduce((sum,item)=>sum+item.size,0);
-     const {data,error}=await sb.from('messages').insert({community_id:targetId,sender:user.id,body,kind:album?'album':chosen[0].kind,file_url:first.url,file_name:first.name,file_mime:album?'application/x-bobikgram-album':first.type,file_size:total,author_mode:c.kind==='channel'?'community':'user'}).select('*').single();
-     if(error||!data)throw error||new Error('Не удалось отправить медиа.');if(data.deleted)throw new Error('Отправка временно ограничена.');upsertCommunityPost(data,c);
-    }else{
-     if(String(current?.id||'')!==targetId)throw new Error('Разговор уже закрыт.');
-     const first=items[0];
-     if(items.length>1){const body=JSON.stringify({__bobikAlbum:1,caption,items}),total=items.reduce((sum,item)=>sum+item.size,0);if(!await sendMessage(body,'album',{url:first.url,name:first.name,type:'application/x-bobikgram-album',size:total}))throw new Error('Не удалось отправить альбом.')}
-     else if(!await sendMessage(caption,chosen[0].kind,{url:first.url,name:first.name,type:first.type,size:first.size}))throw new Error('Не удалось отправить медиа.');
-    }
-    closeModal();toast(items.length>1?'Альбом отправлен одним сообщением':'Медиа отправлено');
-   }catch(error){button.disabled=false;toast(friendlyUserError(error,'отправить медиа'))}
+   closeModal();openMediaPreview([],context,null,items);
   };
  }
 }
-let mediaPreviewUrls=[],dialogPreviewUrls=[],dismissMediaPreview=null;function createDialogPreviewUrl(file){const url=URL.createObjectURL(file);dialogPreviewUrls.push(url);return url}function releaseDialogPreviewUrls(){dialogPreviewUrls.forEach(url=>URL.revokeObjectURL(url));dialogPreviewUrls=[]}const closeModalBaseMedia=closeModal;closeModal=function(){const dismiss=dismissMediaPreview;dismissMediaPreview=null;dismiss?.();mediaPreviewUrls.forEach(url=>URL.revokeObjectURL(url));mediaPreviewUrls=[];releaseDialogPreviewUrls();$('modalContent')?.classList.remove('media-preview-dialog');return closeModalBaseMedia()};
+let mediaPreviewUrls=[],dialogPreviewUrls=[],dismissMediaPreview=null;function createDialogPreviewUrl(file){const url=URL.createObjectURL(file);dialogPreviewUrls.push(url);return url}function releaseDialogPreviewUrls(){dialogPreviewUrls.forEach(url=>URL.revokeObjectURL(url));dialogPreviewUrls=[]}const closeModalBaseMedia=closeModal;closeModal=function(){const dismiss=dismissMediaPreview;dismissMediaPreview=null;dismiss?.();mediaPreviewUrls.forEach(url=>{if(url.startsWith('blob:'))URL.revokeObjectURL(url)});mediaPreviewUrls=[];releaseDialogPreviewUrls();$('modalContent')?.classList.remove('media-preview-dialog','media-chooser-dialog');return closeModalBaseMedia()};
 async function compressPhotoForSending(file){
  if(!['image/jpeg','image/webp'].includes(file.type)||file.size<1024*1024)return file;
  let bitmap;
@@ -1852,21 +1875,21 @@ async function preparePhotoUpload(file,bucket,scopeId){
   return {url:data.signedUrl,name:file.name,type:prepared.type,size:prepared.size,bucket,path,cleanup:()=>storage.remove([path])};
  }catch(error){await storage.remove([path]);throw error}
 }
-function openMediaPreview(fileList,context='chat',forcedKind=null){
+function openMediaPreview(fileList,context='chat',forcedKind=null,existingItems=null){
  const model=window.BobikMessengerModel;
- let files=model.uniqueFiles([...(fileList||[])].filter(f=>f instanceof File)).map(file=>file.type?file:new File([file],file.name,{type:model.mediaType(file),lastModified:file.lastModified}));if(!files.length)return;
+ let files=existingItems?existingItems.map(item=>({...item,existing:true})):model.uniqueFiles([...(fileList||[])].filter(f=>f instanceof File)).map(file=>file.type?file:new File([file],file.name,{type:model.mediaType(file),lastModified:file.lastModified}));if(!files.length)return;
  if(files.length>9){files=files.slice(0,9);toast('За один раз можно отправить не больше 9 файлов.')}
- const mediaOnly=context!=='comments'&&!['music','document'].includes(forcedKind)&&files.every(file=>file.type.startsWith('image/')||file.type.startsWith('video/'));
- mediaPreviewUrls=files.map(f=>URL.createObjectURL(f));
+ const mediaOnly=context!=='comments'&&!['music','document'].includes(forcedKind)&&files.every(file=>String(file.type||'').startsWith('image/')||String(file.type||'').startsWith('video/'));
+ mediaPreviewUrls=files.map(f=>f.existing?f.url:URL.createObjectURL(f));
  const mediaMarkup=(file,index)=>file.type.startsWith('image/')?'<img src="'+esc(mediaPreviewUrls[index])+'" alt="">':file.type.startsWith('video/')?'<video src="'+esc(mediaPreviewUrls[index])+'" controls playsinline></video>':'<span>'+icon(file.type.startsWith('audio/')?'music':'file',32)+'</span>';
  const thumbs=files.map((f,i)=>'<button type="button" class="media-preview-thumb'+(i===0?' active':'')+'" data-media-index="'+i+'" aria-label="Медиа '+(i+1)+'">'+(f.type.startsWith('video/')?'<video src="'+esc(mediaPreviewUrls[i])+'" muted playsinline preload="metadata"></video>':mediaMarkup(f,i))+'</button>').join('');
- openModal('<div class="media-preview-screen"><header class="media-preview-top"><button type="button" class="media-preview-round" id="mediaPreviewClose" aria-label="Назад">'+icon('back',22)+'</button><span class="media-preview-counter" id="mediaPreviewCounter">1 / '+files.length+'</span><button type="button" class="media-preview-round" id="mediaPreviewMore" aria-label="Дополнительно">'+icon('more',22)+'</button></header><main class="media-preview-stage"><button type="button" class="media-preview-arrow" id="mediaPreviewPrev" aria-label="Предыдущее">'+icon('back',20)+'</button><div class="media-preview-current" id="mediaPreviewCurrent">'+mediaMarkup(files[0],0)+'</div><button type="button" class="media-preview-arrow" id="mediaPreviewNext" aria-label="Следующее">'+icon('next',20)+'</button></main>'+(files.length>1?'<div class="media-preview-thumbs" id="mediaPreviewThumbs">'+thumbs+'</div>':'')+'<footer class="media-preview-bottom"><div class="media-preview-caption-wrap"><textarea class="media-preview-caption" id="mediaCaption" maxlength="2000" rows="2" placeholder="Добавить подпись…"></textarea><button type="button" class="media-preview-voice" id="mediaPreviewVoice" aria-label="Отправить голосовое вместо текста" ><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V22M9 22h6"/></svg></button></div><progress class="media-queue-progress" id="mediaQueueProgress" max="'+files.length+'" value="0"></progress><div class="media-preview-sendrow"><span id="mediaSendProgress">Можно добавить подпись и отправить.</span><button type="button" class="media-preview-send" id="mediaPreviewSend">'+icon('send',19)+' Отправить</button></div></footer></div>');
+ openModal('<div class="media-preview-screen"><header class="media-preview-top"><button type="button" class="media-preview-round" id="mediaPreviewClose" aria-label="Назад">'+icon('back',22)+'</button><span class="media-preview-counter" id="mediaPreviewCounter">1 / '+files.length+'</span><button type="button" class="media-preview-round" id="mediaPreviewMore" aria-label="Дополнительно">'+icon('more',22)+'</button></header><main class="media-preview-stage"><button type="button" class="media-preview-arrow" id="mediaPreviewPrev" aria-label="Предыдущее">'+icon('back',20)+'</button><div class="media-preview-current" id="mediaPreviewCurrent">'+mediaMarkup(files[0],0)+'</div><button type="button" class="media-preview-arrow" id="mediaPreviewNext" aria-label="Следующее">'+icon('next',20)+'</button></main>'+(files.length>1?'<div class="media-preview-thumbs" id="mediaPreviewThumbs">'+thumbs+'</div>':'')+'<footer class="media-preview-bottom"><div class="media-preview-caption-wrap"><textarea class="media-preview-caption" id="mediaCaption" maxlength="2000" rows="2" placeholder="Добавить подпись…"></textarea><button type="button" class="media-preview-voice" id="mediaPreviewVoice" aria-label="Отправить голосовое вместо текста" ><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V22M9 22h6"/></svg></button><button type="button" class="media-preview-send" id="mediaPreviewSend" aria-label="Отправить медиа">'+icon('send',20)+'</button></div><div class="media-preview-feedback" id="mediaPreviewFeedback" hidden><progress class="media-queue-progress" id="mediaQueueProgress" max="'+files.length+'" value="0"></progress><span id="mediaSendProgress" role="status"></span></div></footer></div>');
  $('modalContent').classList.add('media-preview-dialog');
  let activeIndex=0;const current=$('mediaPreviewCurrent'),counter=$('mediaPreviewCounter'),prev=$('mediaPreviewPrev'),next=$('mediaPreviewNext');
  const showMedia=index=>{activeIndex=(index+files.length)%files.length;current.innerHTML=mediaMarkup(files[activeIndex],activeIndex);counter.textContent=(activeIndex+1)+' / '+files.length;$('mediaPreviewThumbs')?.querySelectorAll('[data-media-index]').forEach((button,i)=>button.classList.toggle('active',i===activeIndex));prev.disabled=next.disabled=files.length<2};
  showMedia(0);prev.onclick=()=>showMedia(activeIndex-1);next.onclick=()=>showMedia(activeIndex+1);
  $('mediaPreviewThumbs')?.addEventListener('click',e=>{const button=e.target.closest('[data-media-index]');if(button)showMedia(Number(button.dataset.mediaIndex))});
- $('mediaPreviewMore').onclick=()=>openGlassPopover($('mediaPreviewMore'),'<button type="button" data-pop-action="remove">Убрать выбранный файл</button><button type="button" data-pop-action="details">Информация о файле</button>',key=>{if(key==='remove'){if(files.length===1){closeModal();return}URL.revokeObjectURL(mediaPreviewUrls[activeIndex]);files.splice(activeIndex,1);mediaPreviewUrls.splice(activeIndex,1);showMedia(Math.min(activeIndex,files.length-1));$('mediaPreviewThumbs').innerHTML=files.map((f,i)=>'<button type="button" class="media-preview-thumb'+(i===activeIndex?' active':'')+'" data-media-index="'+i+'">'+mediaMarkup(f,i)+'</button>').join('');$('mediaQueueProgress').max=files.length}if(key==='details')toast(files[activeIndex].name+' · '+Math.max(1,Math.round(files[activeIndex].size/1024))+' КБ')});
+ $('mediaPreviewMore').onclick=()=>openGlassPopover($('mediaPreviewMore'),'<button type="button" data-pop-action="remove">Убрать выбранный файл</button><button type="button" data-pop-action="details">Информация о файле</button>',key=>{if(key==='remove'){if(files.length===1){closeModal();return}if(mediaPreviewUrls[activeIndex]?.startsWith('blob:'))URL.revokeObjectURL(mediaPreviewUrls[activeIndex]);files.splice(activeIndex,1);mediaPreviewUrls.splice(activeIndex,1);showMedia(Math.min(activeIndex,files.length-1));$('mediaPreviewThumbs').innerHTML=files.map((f,i)=>'<button type="button" class="media-preview-thumb'+(i===activeIndex?' active':'')+'" data-media-index="'+i+'">'+mediaMarkup(f,i)+'</button>').join('');$('mediaQueueProgress').max=files.length}if(key==='details')toast(files[activeIndex].name+' · '+Math.max(1,Math.round(files[activeIndex].size/1024))+' КБ')});
   let voiceFile=null,voiceUrl='',recorder=null,stream=null,chunks=[],closed=false,starting=false;
  const voiceButton=$('mediaPreviewVoice'),note=document.createElement('div');
  note.className='media-preview-voice-note';note.hidden=true;voiceButton.closest('.media-preview-caption-wrap').after(note);
@@ -1905,12 +1928,18 @@ function openMediaPreview(fileList,context='chat',forcedKind=null){
  dismissMediaPreview=releaseVoice;
  let cursor=0,cancelRequested=false;const sendButton=$('mediaPreviewSend'),status=$('mediaSendProgress'),progress=$('mediaQueueProgress'),prepared=sendButton.preparedUploads||(sendButton.preparedUploads=new Map());
  const cleanupPrepared=()=>{for(const item of prepared.values())void item.cleanup();prepared.clear()};
- const releaseUrls=()=>mediaPreviewUrls.forEach(url=>URL.revokeObjectURL(url));
+ const releaseUrls=()=>mediaPreviewUrls.forEach(url=>{if(url.startsWith('blob:'))URL.revokeObjectURL(url)});
  $('mediaPreviewClose').onclick=()=>{if(sendButton.disabled){cancelRequested=true;status.textContent='Останавливаем отправку…'}else{releaseUrls();closeModal()}};
  sendButton.onclick=async()=>{
-  const caption=$('mediaCaption')?.value.trim()||'',targetId=context==='community'?String(activeCommunity?.id||''):String(current?.id||''),canPrepare=context!=='comments'&&!!targetId,useAlbum=mediaOnly&&(files.length>1||!!voiceFile);
+  $('mediaPreviewFeedback').hidden=false;const caption=$('mediaCaption')?.value.trim()||'',targetId=context==='community'?String(activeCommunity?.id||''):String(current?.id||''),canPrepare=context!=='comments'&&!!targetId,useAlbum=mediaOnly&&(files.length>1||!!voiceFile);
   dismissMediaPreview=()=>{cancelRequested=true;releaseVoice();if(!sendButton.disabled)cleanupPrepared()};sendButton.disabled=true;
-  if(canPrepare){let nextIndex=0;const worker=async()=>{while(nextIndex<files.length&&!cancelRequested){const index=nextIndex++,file=files[index];if(prepared.has(index))continue;try{const item=await preparePhotoUpload(file,context==='community'?'community-media':'chat-media',targetId);if(cancelRequested)void item.cleanup();else prepared.set(index,item)}catch(error){console.warn('Media preparation failed:',error)}}};status.textContent='Подготавливаем файлы…';await Promise.all(Array.from({length:Math.min(3,files.length)},worker))}
+  if(canPrepare){
+   for(let index=0;index<files.length;index++){const file=files[index];if(file.existing&&!prepared.has(index))prepared.set(index,{...file,cleanup:()=>Promise.resolve()})}
+   let nextIndex=0,ready=files.filter((_,index)=>prepared.has(index)).length;
+   const updateProgress=()=>{progress.value=ready;if(!cancelRequested)status.textContent='Подготовлено '+ready+' из '+files.length+' файлов…'};
+   const worker=async()=>{while(nextIndex<files.length&&!cancelRequested){const index=nextIndex++,file=files[index];if(prepared.has(index))continue;try{const item=await preparePhotoUpload(file,context==='community'?'community-media':'chat-media',targetId);if(cancelRequested)void item.cleanup();else{prepared.set(index,item);ready++;updateProgress()}}catch(error){console.warn('Media preparation failed:',error)}}};
+   updateProgress();await Promise.all(Array.from({length:Math.min(3,files.length)},worker))
+  }
   if(cancelRequested){cleanupPrepared();releaseUrls();closeModal();toast('Отправка остановлена.');return}
   if(useAlbum&&canPrepare){try{
    const sameTarget=context==='community'?String(activeCommunity?.id||'')===targetId:String(current?.id||'')===targetId;if(!sameTarget)throw new Error('Разговор уже закрыт.');

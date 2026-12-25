@@ -39,16 +39,19 @@ test('community pins are loaded from message_pins and old pinned messages are fe
 test('photo and video multi-select is capped at nine and sent as one album message', () => {
   assert.match(app, /if\(files\.length>9\)\{files=files\.slice\(0,9\)/);
   assert.match(app, /const album=\{__bobikAlbum:1,caption,items,\.\.\.\(voice\?\{voice\}:\{\}\)\}/);
-  assert.match(app, /sendMessage\(body,'album'/);
+  assert.match(app, /sendMessage\(JSON\.stringify\(album\),'album'/);
   assert.match(app, /kind:'album'/);
   assert.match(app, /Альбом отправлен одним сообщением/);
+  assert.match(app, /progress\.value=ready/);
 });
 
-test('reusing recent media uses a fresh caption instead of the source message body', () => {
+test('recent media opens a fresh caption preview and reuses stored files', () => {
   const chooser = app.slice(app.indexOf('function openMediaChooser('), app.indexOf('\nlet mediaPreviewUrls', app.indexOf('function openMediaChooser(')));
-  assert.match(chooser, /recentMediaCaption/);
-  assert.match(chooser, /sendMessage\(caption,chosen\[0\]\.kind/);
-  assert.match(chooser, /__bobikAlbum:1,caption,items/);
+  assert.match(chooser, /openMediaPreview\(\[\],context,null,items\)/);
+  assert.match(chooser, /uniqueRecentMedia/);
+  assert.match(app, /const caption=\$\('mediaCaption'\)\?\.value/);
+  assert.match(app, /file\.existing&&!prepared\.has\(index\)/);
+  assert.match(app, /cleanup:\(\)=>Promise\.resolve\(\)/);
   assert.doesNotMatch(chooser, /sendMessage\(chosen\[0\]\.body/);
 });
 
@@ -76,9 +79,12 @@ test('chat previews render semantic labels for contacts, polls, and attachments'
   assert.match(app, /poll:'Опрос'/);
 });
 
-test('shared contact opens the recipient and profile share opens a chat chooser', () => {
-  assert.match(app, /async function openSharedContactMessage\(button,message\)/);
-  assert.match(app, /await startChat\(peerId\)/);
+test('shared contacts open a profile and sharing opens the chat chooser', () => {
+  const start = app.indexOf('async function openSharedContactMessage(');
+  const end = app.indexOf('function reactionToggleValue(', start);
+  assert.ok(start >= 0 && end > start);
+  assert.match(app.slice(start, end), /openPublicProfileCard\(peerId\)/);
+  assert.match(app, /<button type="button" class="contact-share" data-open-contact=/);
   assert.match(app, /\$\('shareDirectContact'\)\.onclick=\(\)=>openForwardChooser/);
 });
 
