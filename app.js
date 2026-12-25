@@ -522,12 +522,13 @@ async function openChat(c){
 }
 async function loadMessages(){
  const chatId=current?.id;if(!chatId)return;
- await loadPinnedMessage(String(chatId));if(current?.id!==chatId)return;
+ const key=String(chatId),requestSeq=++directMessageLoadSeq,requestStartedAt=Date.now(),pinLoad=loadPinnedMessage(key);
+ if(String(current?.id)!==String(chatId))return;
  const lastReadAt=current.last_read_at||null;
- const key=String(chatId),cacheTime=messageCacheAt.get(key)||0,preview=conversations.find(c=>String(c.id)===key)?.last,cachedRows=messages.filter(m=>!m.pinnedContext),cachedLast=cachedRows.at(-1),previewTime=Date.parse(preview?.created_at||0),cachedTime=Date.parse(cachedLast?.created_at||0),cacheCoversPreview=!preview||!!cachedLast&&(cachedTime>previewTime||cachedTime===previewTime&&String(cachedLast.id)>=String(preview.id));if(messageCache.has(key)&&Date.now()-cacheTime<30000&&cacheCoversPreview){unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(lastReadAt||0))?.id||null;renderMessages();markCurrentConversationRead(chatId);return}
- const requestSeq=++directMessageLoadSeq,requestStartedAt=Date.now();
-   let result;try{result=await sb.from('messages').select('*').eq('conversation_id',chatId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(50)}catch(error){result={data:null,error}}
-   const {data,error}=result||{};
+ const cacheTime=messageCacheAt.get(key)||0,preview=conversations.find(c=>String(c.id)===key)?.last,cachedRows=messages.filter(m=>!m.pinnedContext),cachedLast=cachedRows.at(-1),previewTime=Date.parse(preview?.created_at||0),cachedTime=Date.parse(cachedLast?.created_at||0),cacheCoversPreview=!preview||!!cachedLast&&(cachedTime>previewTime||cachedTime===previewTime&&String(cachedLast.id)>=String(preview.id));if(messageCache.has(key)&&Date.now()-cacheTime<30000&&cacheCoversPreview){unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(lastReadAt||0))?.id||null;renderMessages();markCurrentConversationRead(chatId);void pinLoad.then(()=>{if(String(current?.id)===String(chatId)&&requestSeq===directMessageLoadSeq)renderMessages()});return}
+ const historyLoad=(async()=>{try{return await sb.from('messages').select('*').eq('conversation_id',chatId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(50)}catch(error){return {data:null,error}}})();
+ const [result]=await Promise.all([historyLoad,pinLoad]);if(String(current?.id)!==String(chatId)||requestSeq!==directMessageLoadSeq)return;
+ const {data,error}=result||{};
    if(error){if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;console.error('Message load failed:',error);toast(friendlyUserError(error,'загрузить сообщения'));$('messages').innerHTML='<div class="chat-loading chat-loading-error"><b>Не удалось загрузить сообщения</b><button type="button" class="btn" data-chat-retry>Повторить</button></div>';return}if(current?.id!==chatId||requestSeq!==directMessageLoadSeq)return;
  const merged=new Map((data||[]).reverse().map(row=>[String(row.id),row]));for(const [id,change] of directMessageChanges){if(change.at<requestStartedAt)continue;if(change.deleted)merged.delete(id);else merged.set(id,change.row)}for(const m of messages)if(m.pending||Date.parse(m.created_at||'')>=requestStartedAt)merged.set(String(m.id),m);for(const [id,change] of directMessageChanges)if(change.at<requestStartedAt)directMessageChanges.delete(id);messages=[...merged.values()].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||String(a.id).localeCompare(String(b.id)));if(messages.length>50)messages=messages.slice(-50);hasMoreMessages=(data||[]).length===50;unreadBoundaryId=messages.find(m=>!m.pinnedContext&&String(m.sender)!==String(user.id)&&Date.parse(m.created_at||'')>Date.parse(lastReadAt||0))?.id||null;
  const pinnedId=settings.pinnedMessages?.[String(chatId)];
@@ -796,16 +797,16 @@ function friendlyUserError(error,action='выполнить действие'){
 }
 async function sendMessage(body,kind='text',file=null,retryRow=null){
  const target=current;if(!target||!user)return false;const senderId=String(user.id);
- const input=$('messageInput'),previous=input?.value||'',tempId=retryRow?String(retryRow.id):'pending-'+crypto.randomUUID();
+ const input=$('messageInput'),previous=input?.value||'',retryDraftMatches=!!retryRow&&kind==='text'&&input?.value.trim()===String(body||'').trim(),tempId=retryRow?String(retryRow.id):'pending-'+crypto.randomUUID();
  const row=retryRow||{conversation_id:target.id,sender:user.id,body,kind,created_at:new Date().toISOString(),reactions:{},animateIn:true};
  Object.assign(row,{conversation_id:target.id,sender:user.id,body,kind,pending:true,failed:false,send_error:null});
  if(file){row.file_url=file.url;row.file_name=file.name;row.file_mime=file.type;row.file_size=file.size}
  if(!retryRow){row.id=tempId;messages.push(row)}
  messages.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));recordDirectMessageChange(row);cacheDirectMessages(target.id,messages);const messagesBox=$('messages');if(messagesBox)messagesBox.scrollTop=messagesBox.scrollHeight;renderMessages();setConversationLast(target.id,row);
- if(input&&kind==='text'&&!retryRow)input.value='';updateComposerControls();
+ if(input&&kind==='text'&&(!retryRow||retryDraftMatches))input.value='';updateComposerControls();
  let data,error;try{({data,error}=await sb.from('messages').insert({conversation_id:target.id,sender:user.id,body,kind,...(file?{file_url:file.url,file_name:file.name,file_mime:file.type,file_size:file.size}:{})}).select('*').single())}catch(e){error=e}
  if(String(user?.id)!==senderId)return false;
- if(error||!data){error=error||new Error('Сервер не вернул отправленное сообщение.');row.pending=false;row.failed=true;row.send_error=String(error.message||error);recordDirectMessageChange(row);cacheFailedDirectMessage(target,row);if(current?.id===target.id){if(input&&kind==='text'&&!retryRow)restoreMessageDraft(input,previous);renderMessages();updateComposerControls()}toast(friendlyUserError(error,'отправить сообщение'));return false}
+ if(error||!data){error=error||new Error('Сервер не вернул отправленное сообщение.');row.pending=false;row.failed=true;row.send_error=String(error.message||error);recordDirectMessageChange(row);cacheFailedDirectMessage(target,row);if(current?.id===target.id){if(input&&kind==='text'&&(!retryRow||retryDraftMatches))restoreMessageDraft(input,previous);renderMessages();updateComposerControls()}toast(friendlyUserError(error,'отправить сообщение'));return false}
  if(data.deleted){purgeRecentMessagesLocally();if(input&&kind==='text'&&String(current?.id)===String(target.id)){restoreMessageDraft(input,previous||body);updateComposerControls()}toast('Сообщения за последние 5 минут удалены. Отправка временно ограничена на 5 минут.');return false}
  directMessageChanges.delete(String(tempId));recordDirectMessageChange(data);{const cached=messageCache.get(String(target.id))||[];const i=cached.findIndex(m=>String(m.id)===String(tempId));if(i>=0)cached[i]=data;else if(!cached.some(m=>String(m.id)===String(data.id)))cached.push(data);cached.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));cacheDirectMessages(target.id,cached,String(current?.id)===String(target.id))}
  if(current?.id===target.id){const i=messages.findIndex(m=>String(m.id)===String(tempId));if(i>=0)messages[i]=data;else if(!messages.some(m=>String(m.id)===String(data.id)))messages.push(data);messages.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));cacheDirectMessages(target.id,messages);renderMessages()}

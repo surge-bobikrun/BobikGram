@@ -61,3 +61,25 @@ Branch: `work/mobile-layout-group-1-screenshots`
 - **Severity:** High for diagnosing failures; it blocked identifying whether the cause was network, service, or channel configuration.
 - **Fix:** record the status, code, message, details, hint, reason, and cause in the debug panel/console, and use a toast that distinguishes loaded history from unavailable live updates.
 - **Status:** found → reproduced → fixed → tested with a simulated channel error. The Supabase Logs connector did not grant access, so the underlying production Realtime cause is still unverified.
+
+## BG-CHAT-021 — Retrying a failed message left its old text in the composer
+
+- **Where:** `app.js`, `sendMessage` retry path and the message retry button handler.
+- **Reproduction:** send a text message while offline, then press Retry after the network returns.
+- **Expected:** a successful retry clears only the original failed text; a draft typed while the retry is pending remains intact.
+- **Actual:** the failed text stayed in the composer after the retry succeeded, so the next Send could create a duplicate.
+- **Cause:** retries reused the message bubble without clearing the matching composer text.
+- **Severity:** High; a normal retry could result in the same message being sent twice.
+- **Fix:** clear the composer only when it still matches the failed message; restore it if another retry fails and preserve any newer draft.
+- **Status:** found → fixed → covered by regression checks for retry success, retry failure, and a newer draft.
+
+## BG-CHAT-022 — Pin lookup delayed chat history and warm-cache rendering
+
+- **Where:** `app.js`, `loadMessages`.
+- **Reproduction:** open a chat with fresh cached messages or a cold history while the pin lookup is slow.
+- **Expected:** a fresh cache renders immediately; cold history and pin lookup begin at the same time.
+- **Actual:** `loadMessages` awaited the pin lookup before checking the cache or starting the history request.
+- **Cause:** the independent `message_pins` request was serialized ahead of the primary message read.
+- **Severity:** Medium; it added avoidable delay to opening chats.
+- **Fix:** check/render the fresh cache without waiting, then refresh its pin state in the background; cold history and pin lookup now run concurrently.
+- **Status:** found → fixed → covered by regression checks for the warm-cache and parallel cold-load paths.
