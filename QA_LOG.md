@@ -36,4 +36,4 @@ Branch: `work/mobile-layout-group-1-screenshots`
 - **Cause:** diagnostic logging had been added to the empty-membership path, and the app bundle version was intentionally bumped with the syntax fix.
 - **Fix:** update the assertions to check the current source and new bundle version.
 - **Severity:** Medium for CI quality; these failures did not indicate a runtime regression.
-- **Status:** fixed locally; waiting for the next GitHub Actions run. The full `app-shell` suite was not run locally in this pass.
+- **Status:** fixed → verified by GitHub Actions run #306 on commit `954b3dd`: 86/86 Node tests passed and the responsive browser audit passed 9/9 viewports. The full `app-shell` suite was not run locally in this pass.
