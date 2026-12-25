@@ -46,3 +46,10 @@ Supabase-проект: kjcmgughjqpurumljpbu.
 ## Supabase
 
 После изменения схемы запусти database/remove_message_policy.sql, а затем database/messenger_reliability.sql в SQL Editor Supabase. Скрипты сохраняют проверку доступа, очередь удаления медиа и антиспам; первый удаляет содержимое public.message_history и функцию владельца истории. SQL-файлы сами по себе не меняют удалённую базу данных.
+
+
+## Проверка интерфейса
+
+Для локальных проверок нужны Node.js 22 и pnpm 11. Установи зависимости командой `pnpm install --frozen-lockfile`, затем выполни `pnpm test` и `pnpm test:mobile`. Для браузерного теста установи Chromium командой `pnpm exec playwright install chromium`. На Windows тест также умеет использовать установленный Microsoft Edge. Путь к Chromium можно указать через `BOBIKGRAM_CHROMIUM_PATH`.
+
+Скриншоты сохраняются в `artifacts/`. Браузерные сценарии используют локальную имитацию Supabase и не отправляют сообщения в рабочую базу. Для проверки доставки, OAuth, микрофона и загрузки файлов нужны два тестовых аккаунта и действующий проект Supabase.

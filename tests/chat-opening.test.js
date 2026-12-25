@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const start = source.indexOf('async function openChat(c)');
-const end = source.indexOf('async function loadMessages()', start);
+const end = source.indexOf('let hasNewerMessages=', start);
 const openChatSource = source.slice(start, end);
 
 test('the full application script parses before interaction tests run', () => {
@@ -15,7 +15,7 @@ test('the full application script parses before interaction tests run', () => {
 });
 
 test('the app bundle URL changes when a runtime fix is made', () => {
-  assert.match(html, /app\.js\?v=20261225-chat-history3/);
+  assert.match(html, /app\.js\?v=20261225-messenger-ux5/);
 });
 
 function setup(history) {
@@ -32,9 +32,9 @@ function setup(history) {
   };
   const context = vm.createContext({
     $: element, user: { id: 'me' }, current: null, channel: null,
-    directMessageLoadSeq: 0, unreadBoundaryId: null, selectedMessageIds: new Set(),
+    directMessageLoadSeq: 0, unreadBoundaryId: null, selectedMessageIds: new Set(), hasNewerMessages: false,
     messageCache: new Map(), messageCacheAt: new Map(), messages: [], hasMoreMessages: false,
-    presenceBaseText: () => '', setAvatar() {}, renderMessages() {}, renderLists() {},
+    presenceBaseText: () => '', setAvatar() {}, renderMessages() {}, renderLists() {}, renderReplyComposer() {},
     loadMessages: history, subscribeChat() { throw new Error('live unavailable'); },
     console: { warn() {}, error() {} }
   });
