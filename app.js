@@ -24,6 +24,14 @@ function observeShellGeometry(){
  window.addEventListener('resize',updateShellGeometry,{passive:true});updateShellGeometry();
 }
 observeShellGeometry();
+// Из прилипших к верху дат показываем только последнюю, чтобы плашки не накладывались.
+document.addEventListener('scroll',event=>{
+ const port=event.target,days=port?.querySelectorAll?.(':scope > .day.glass-date');
+ if(!days?.length)return;
+ const style=getComputedStyle(port),edge=port.getBoundingClientRect().top+(parseFloat(style.paddingTop)||0);
+ const stuck=[...days].filter(day=>day.getBoundingClientRect().top<=edge+(parseFloat(getComputedStyle(day).top)||0)+1);
+ days.forEach(day=>{day.style.visibility=stuck.includes(day)&&day!==stuck.at(-1)?'hidden':''});
+},{capture:true,passive:true});
 let conversationGeometryObserver=null;
 let communityPostViewObserver=null;
 function updateConversationGeometry(){
@@ -31,7 +39,7 @@ function updateConversationGeometry(){
   if(!port||!header||!owner||!header.getClientRects().length)return;
   const portRect=port.getBoundingClientRect(),ownerRect=owner.getBoundingClientRect(),headerRect=header.getBoundingClientRect();
   const headerBottom=Math.max(0,headerRect.bottom-portRect.top),pinVisible=!!pin&&!pin.classList.contains('hidden')&&pin.getClientRects().length>0,pinRect=pinVisible?pin.getBoundingClientRect():null,pinHeight=pinRect?.height||0;
-  const pinTop=Math.max(0,headerRect.bottom-ownerRect.top)+8,dateTop=pinVisible?Math.max(headerBottom+8,pinRect.bottom-portRect.top+8):headerBottom+8;
+  const pinTop=Math.max(0,headerRect.bottom-ownerRect.top)+8,dateTop=Math.max(4,(pinVisible?Math.max(headerBottom,pinRect.bottom-portRect.top):headerBottom)+6-(parseFloat(getComputedStyle(port).paddingTop)||0));
   owner.style.setProperty('--pinned-top',Math.ceil(pinTop)+'px');owner.style.setProperty('--pinned-h',Math.ceil(pinHeight)+'px');port.style.setProperty('--pinned-h',Math.ceil(pinHeight)+'px');port.style.setProperty('--date-stick-top',Math.ceil(dateTop)+'px');
  };
  measure(document.getElementById('messages'),document.querySelector('#chatScreen .chathead'),document.getElementById('pinnedBar'),document.getElementById('chatScreen'));
@@ -579,7 +587,7 @@ function messageCopyText(message){
  if(!message)return '';
  if(message.kind==='contact'){let p={};try{p=JSON.parse(message.body||'{}')}catch(_){}return 'Контакт: '+(p.name||'')+(p.username?' (@'+p.username+')':'')}
  if(message.kind==='poll'){let p={};try{p=JSON.parse(message.body||'{}')}catch(_){}return 'Опрос: '+(p.question||'')}
- if(message.kind==='album'){const data=parseAlbumPayload(message.body);return data?.caption||'Фото и видео: '+(data?.items?.length||0)+' файлов'}
+ if(message.kind==='album'){const data=parseAlbumPayload(message.body);return data?.caption||albumKindLabel(message)}
  if(message.kind==='text')return String(message.body||'');
  return kindLabel(message.kind)+(message.file_name?': '+message.file_name:'')+(message.body?'\n'+message.body:'');
 }
@@ -1152,7 +1160,7 @@ function connectCommunityPresence(id,c,members){
   })
   .subscribe(status=>{if(status==='SUBSCRIBED')void communityPresenceChannel.track({user_id:user.id,name:profile?.name||'Участник',typing:false,at:Date.now()});if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Соединение с сообществом потеряно. Проверь сеть.')});
 }
-let communityListLoadedAt=0,communityListLoadSeq=0;
+let communityListLoadedAt=0;
 async function loadCommunityPreviews(ids){
  const seq=++communityPreviewSeq,unique=[...new Set((ids||[]).map(String))];
  if(!unique.length){communityLastMessages.clear();if(activeTab==='chats')renderLists();return}
