@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { checkMessengerScenarios } from './messenger-browser-scenarios.mjs';
+import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { chromium } from 'playwright';
 
 const baseUrl = 'http://127.0.0.1:4173';
-const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0.1'], { stdio: 'ignore' });
+const root = fileURLToPath(new URL('../', import.meta.url));
+const files = new Map(['index.html','app.js','unread.js','select.js','extras.js','profile-save-guard.js','design-system.js','supabase-debug-start.js','styles.css','design-tokens.css','wallpaper-dogs.svg','messenger-ux.js','messenger-model.js','messenger-ux.css'].map(name => [name, name.endsWith('.html') ? 'text/html' : name.endsWith('.css') ? 'text/css' : name.endsWith('.svg') ? 'image/svg+xml' : 'text/javascript']));
+const server = createServer(async (request, response) => {
+  const name = new URL(request.url || '/', baseUrl).pathname.slice(1) || 'index.html';
+  if (!files.has(name)) { response.writeHead(404).end(); return; }
+  try { response.writeHead(200, { 'content-type': files.get(name) + '; charset=utf-8' }); response.end(await readFile(join(root, name))); }
+  catch { response.end(); }
+});
 const failures = [];
 const results = [];
 const viewports = [
@@ -355,6 +366,7 @@ async function checkViewport(browser, viewport) {
   assert.ok(inboxRealtimeMetrics.subscribed, `${viewport.name}: direct inbox did not subscribe to message changes`);
   assert.ok(inboxRealtimeMetrics.previewUpdated && inboxRealtimeMetrics.timestampUpdated, `${viewport.name}: incoming message did not update its chat-list preview`);
 
+  if (['phone-390x844', 'desktop-1365x900'].includes(viewport.name)) await checkMessengerScenarios(page, viewport.mobile);
   assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
   results.push({ viewport: viewport.name, chatMetrics, settingsMetrics, communityMetrics });
   await context.close();
@@ -362,20 +374,22 @@ async function checkViewport(browser, viewport) {
 
 try {
   await mkdir('artifacts', { recursive: true });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(4173, '127.0.0.1', resolve); });
   await waitForServer();
-  const browser = await chromium.launch({ headless: true });
+  const executablePath = process.env.BOBIKGRAM_CHROMIUM_PATH || (process.platform === 'win32' && [join(process.env['PROGRAMFILES(X86)'] || '', 'Microsoft', 'Edge', 'Application', 'msedge.exe'), join(process.env.PROGRAMFILES || '', 'Microsoft', 'Edge', 'Application', 'msedge.exe')].find(existsSync));
+  const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
   try {
-    for (const viewport of viewports) {
+    for (const viewport of viewports.filter(v => !process.env.BOBIKGRAM_VIEWPORT || v.name.includes(process.env.BOBIKGRAM_VIEWPORT))) {
       console.log('Auditing ' + viewport.name);
       try { await checkViewport(browser, viewport); console.log('Passed ' + viewport.name); }
-      catch (error) { failures.push({ viewport: viewport.name, error: error.message }); console.error('Failed ' + viewport.name + ': ' + error.message); }
+      catch (error) { failures.push({ viewport: viewport.name, error: error.message }); console.error('Failed ' + viewport.name + ': ' + error.stack); }
     }
   } finally {
     await Promise.all(browser.contexts().map(context => context.close().catch(() => {})));
     await browser.close();
   }
 } finally {
-  server.kill('SIGTERM');
+  if (server.listening) await new Promise(resolve => server.close(resolve));
 }
 
 console.log(JSON.stringify({ passedViewports: results.length, failedViewports: failures.length, results, failures }, null, 2));

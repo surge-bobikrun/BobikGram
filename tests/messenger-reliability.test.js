@@ -29,14 +29,16 @@ test('server pin state is authoritative and stale local pins are not recreated',
 
 test('community pins are loaded from message_pins and old pinned messages are fetched', () => {
   const community = app.slice(app.indexOf('async function openCommunity(id)'), app.indexOf('\nfunction returnFromCommunity', app.indexOf('async function openCommunity(id)')));
-  assert.match(community, /if\(joined\)await loadPinnedMessage\(key\)/);
-  assert.match(community, /if\(joined&&pinnedId&&!communityPosts\.some/);
-  assert.match(community, /\.eq\('community_id',id\)\.maybeSingle\(\)/);
+  const loader = app.slice(app.indexOf('async function refreshCommunityPinnedContext('), app.indexOf('function showCommunityOpenError('));
+  assert.match(community, /if\(joined\)void refreshCommunityPinnedContext\(id,request\)/);
+  assert.match(loader, /await loadPinnedMessage\(key\)/);
+  assert.match(loader, /!communityPosts\.some/);
+  assert.match(loader, /\.eq\('community_id',id\)\.maybeSingle\(\)/);
 });
 
 test('photo and video multi-select is capped at nine and sent as one album message', () => {
   assert.match(app, /if\(files\.length>9\)\{files=files\.slice\(0,9\)/);
-  assert.match(app, /const album=\{__bobikAlbum:1,caption,items\}/);
+  assert.match(app, /const album=\{__bobikAlbum:1,caption,items,\.\.\.\(voice\?\{voice\}:\{\}\)\}/);
   assert.match(app, /sendMessage\(body,'album'/);
   assert.match(app, /kind:'album'/);
   assert.match(app, /Альбом отправлен одним сообщением/);
@@ -104,7 +106,7 @@ test('failed send in a previous chat updates that chat cache without replacing c
 });
 
 test('fresh chat history renders without waiting for the pin lookup', async () => {
-  const start = app.indexOf('async function loadMessages()');
+  const start = app.indexOf('async function loadMessages(');
   const end = app.indexOf('\nfunction markCurrentConversationRead', start);
   assert.ok(start >= 0 && end > start);
   let resolvePin;
@@ -130,7 +132,7 @@ test('fresh chat history renders without waiting for the pin lookup', async () =
 });
 
 test('cold message history renders before a slow pin lookup completes', async () => {
-  const start = app.indexOf('async function loadMessages()');
+  const start = app.indexOf('async function loadMessages(');
   const end = app.indexOf('\nfunction markCurrentConversationRead', start);
   assert.ok(start >= 0 && end > start);
   let resolvePin, resolveHistory;
@@ -199,7 +201,7 @@ test('retry clears only the matching failed text and preserves a newer draft', a
     const messageCache = new Map();
     const context = vm.createContext({
       current: { id: 'chat-a' }, user: { id: 'me' }, messages: [retryRow], messageCache,
-      directMessageChanges: new Map(),
+      directMessageChanges: new Map(), messageReplyTargets: new Map(), clearSentReply() {},
       $(id) { return id === 'messageInput' ? input : id === 'messages' ? { scrollTop: 0, scrollHeight: 0 } : null; },
       recordDirectMessageChange() {}, cacheFailedDirectMessage() {}, cacheDirectMessages() {}, renderMessages() {}, setConversationLast() {}, updateComposerControls() {},
       restoreMessageDraft(target, value) { if (!target.value) target.value = value; else if (target.value !== value && !target.value.startsWith(value + '\n')) target.value = value + '\n' + target.value; },
@@ -275,7 +277,7 @@ test('stale direct realtime errors are ignored after switching chats and useful 
 });
 
 test('media composer is a full-screen preview with back, more, arrows, thumbnails and voice action',()=>{for(const token of ['media-preview-screen','mediaPreviewPrev','mediaPreviewNext','mediaPreviewThumbs','mediaPreviewVoice'])assert.ok(app.includes(token));assert.match(styles,/body \.media-preview-dialog\{position:fixed!important;inset:0!important/)});
-test('recent media are deduplicated by storage object and album items are included',()=>{assert.match(app,/message\.kind==='album'/);assert.match(app,/seenRecent\.has\(key\)/)});
+test('recent media are deduplicated by storage object and album items are included',()=>{assert.match(app,/message\.kind==='album'/);assert.match(app,/uniqueRecentMedia\(recentSource/)});
 test('album previews say photo for photo-only albums',()=>{assert.match(app,/function albumKindLabel\(message\)/);assert.match(app,/return !types\.length\|\|types\.every\(type=>type\.startsWith\('image\/'\)\)\?'Фото'/)});
 test('selection mode locks the composer and date marker stays compact below the header',()=>{assert.match(app,/function updateSelectionComposerState\(\)/);assert.match(styles,/top:var\(--date-stick-top,8px\)!important/)});
 
@@ -288,10 +290,10 @@ test('intentional personal-chat removal clears the fallback index',()=>{
  assert.match(app,/function forgetDirectChat\(chatId\)/);
  assert.match(app,/forgetDirectChat\(chat\.id\)/);
 });
-test('legacy message pins migrate only when the referenced message still exists',()=>{
+test('an absent server pin clears stale local state without recreating it',()=>{
  const loader=app.slice(app.indexOf('async function loadPinnedMessage('),app.indexOf('async function setPinnedMessage(',app.indexOf('async function loadPinnedMessage(')));
- assert.match(loader,/legacyMessage\?\.id/);
- assert.match(loader,/\.upsert\(row,\{onConflict:field\}\)/);
+ assert.match(loader,/else delete pins\[rawKey\]/);
+ assert.doesNotMatch(loader,/\.upsert\(/);
 });
 test('joining from an open community refreshes membership before reopening it',()=>{
  assert.match(app,/await loadCommunities\(true\);activeCommunity=null;await openCommunity\(c\.id\)/);

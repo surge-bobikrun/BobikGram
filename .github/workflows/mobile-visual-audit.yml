@@ -1,9 +1,14 @@
-name: Mobile visual audit
+name: Messenger browser checks
 
 on:
   push:
     branches:
+      - main
       - work/mobile-layout-group-1-screenshots
+      - work/main-messenger-ux-audit
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -20,15 +25,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Playwright
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - name: Install dependencies and Chromium
         run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
-      - name: Run Node.js regression tests
-        run: node --test tests/*.test.js
-      - name: Run responsive browser audit
-        run: node tests/mobile-visual-audit.mjs
-      - name: Upload browser screenshots
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+      - name: Run messenger regression tests
+        run: pnpm test
+      - name: Run responsive and interaction checks
+        run: pnpm test:mobile
+      - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:

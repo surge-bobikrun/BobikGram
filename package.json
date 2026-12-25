@@ -1,0 +1,13 @@
+{
+  "name": "bobikgram",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "test": "node --test tests/messenger-model.test.js tests/chat-opening.test.js tests/media-preparation.test.js tests/design-system.test.js tests/messenger-reliability.test.js",
+    "test:mobile": "node tests/mobile-visual-audit.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
