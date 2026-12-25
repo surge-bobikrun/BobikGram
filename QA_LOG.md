@@ -28,3 +28,12 @@ Branch: `work/mobile-layout-group-1-screenshots`
 - `node --test tests/chat-opening.test.js tests/messenger-reliability.test.js tests/design-system.test.js tests/media-preparation.test.js` passed: 31/31.
 - `git diff --check` passed.
 - Live Supabase, two-account delivery, and mobile browser checks were not run in this pass. The production site has not been updated by these local edits.
+
+## BG-CHAT-018 — GitHub Actions found two stale source assertions
+
+- **Where:** `tests/app-shell.test.js`, direct-chat cache assertion and app bundle cache-buster assertions.
+- **Reproduction:** the first GitHub Actions run for commit `24cc6d1` reported 2 failures out of 86 tests; both assertions expected older source text.
+- **Cause:** diagnostic logging had been added to the empty-membership path, and the app bundle version was intentionally bumped with the syntax fix.
+- **Fix:** update the assertions to check the current source and new bundle version.
+- **Severity:** Medium for CI quality; these failures did not indicate a runtime regression.
+- **Status:** fixed locally; waiting for the next GitHub Actions run. The full `app-shell` suite was not run locally in this pass.
