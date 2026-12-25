@@ -203,6 +203,10 @@ export async function checkMessengerScenarios(page, mobile) {
   await page.locator('[data-album-next]').click();
   assert.equal(await page.locator('[data-album-count]').textContent(), '2 / 2');
   await page.locator('[data-album-close]').click();
+  await page.locator('.bubble .body').filter({ hasText: 'Общая подпись альбома' }).click();
+  await page.locator('.glass-popover:not(.is-closing) [data-pop-action="pin"]').click();
+  await page.locator('#pinnedBar:not(.hidden) img.pin-thumb').waitFor();
+  assert.equal(await page.locator('#pinnedBar img.pin-thumb').getAttribute('src'), JSON.parse(album.body).items[0].url);
   // Recent media opens the same full-screen caption preview and reuses stored files.
   await page.evaluate(() => {
     const album = messages.find(m => m.kind === 'album');
@@ -291,7 +295,7 @@ export async function checkMessengerScenarios(page, mobile) {
   await page.locator('#communityMain').click();
   await page.locator('.full-page-layer:not(.is-exiting) .person-profile-banner').waitFor();
   await page.locator('[data-profile-member="other"]').click();
-  await page.locator('.full-page-layer [data-profile-message]').waitFor();
+  await page.locator('.full-page-layer:not(.is-exiting) [data-profile-message]').waitFor();
   await page.evaluate(() => history.back());
   await page.locator('.full-page-layer [data-profile-member="other"]').waitFor();
   await page.evaluate(() => history.back());
@@ -356,14 +360,14 @@ export async function checkMessengerScenarios(page, mobile) {
   await page.locator('#shareDirectContact').click();
   await page.locator('[data-forward-target="chat:direct-b"]').click();
   await page.waitForFunction(() => window.__scenarioTables.messages.some(m => m.conversation_id === 'direct-b' && m.kind === 'contact'));
-  await page.locator('.full-page-back').click();
+  await page.locator('.full-page-layer:not(.is-exiting) .full-page-back').click();
   await page.locator('.full-page-layer:not(.is-exiting)').waitFor({ state: 'detached' });
   await page.evaluate(() => $('back').click());
   await list.locator('[data-chat="direct-b"]').click();
   await page.locator('[data-open-contact="other"]').click();
   await page.locator('.full-page-layer [data-profile-message]').waitFor();
-  assert.match(await page.locator('.full-page-layer').innerText(), /Мария/);
-  await page.locator('.full-page-back').click();
+  assert.match(await page.locator('.full-page-layer:not(.is-exiting)').innerText(), /Мария/);
+  await page.locator('.full-page-layer:not(.is-exiting) .full-page-back').click();
   await page.locator('.full-page-layer:not(.is-exiting)').waitFor({ state: 'detached' });
 
 }
