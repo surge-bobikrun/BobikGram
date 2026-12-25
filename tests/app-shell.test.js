@@ -311,7 +311,8 @@ test('active or recently opened direct chats survive membership-list refreshes',
   const start = app.indexOf('async function loadConversations(){');
   const end = app.indexOf('\nfunction isConversationUnread', start);
   const block = app.slice(start, end);
-  assert.match(block, /if\(!ids\.length\)\{conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\]\)/);
+  assert.match(block, /if\(!ids\.length\)\{recordSupabaseInfo\('Восстановление личных чатов'/);
+  assert.match(block, /conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\]\)/);
   assert.match(block, /const remoteConversations=\(rows\|\|\[\]\)\.map\(conversation=>/);
   assert.match(block, /conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\],remoteConversations\)/);
   assert.match(block, /person:person\|\|previousById\.get\(key\)\?\.person/);
@@ -388,13 +389,13 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261224-messenger9/);
+  assert.match(html, /app\.js\?v=20261225-chat-retry2/);
 });
 
 
-test('панель отладки подключается после app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('app.js?v=20261224-messenger9') < html.indexOf('supabase-debug-start.js?v=20261221-stage1'));
-  assert.match(html, /supabase-debug-start\.js\?v=20261221-stage1/);
+test('панель отладки подключается перед app.js отдельным скриптом', () => {
+  assert.ok(html.indexOf('supabase-debug-start.js?v=20261224-debug4') < html.indexOf('app.js?v=20261225-chat-retry2'));
+  assert.match(html, /supabase-debug-start\.js\?v=20261224-debug4/);
 });
 
 
@@ -441,7 +442,8 @@ test('message pins are loaded from and saved to the member-protected message_pin
   assert.ok(app.includes("from('message_pins').select('message_id')"));
   assert.ok(app.includes("from('message_pins').upsert(row,{onConflict:field})"));
   assert.ok(app.includes("from('message_pins').delete().eq(field,targetId)"));
-  assert.ok(app.includes('await loadPinnedMessage(String(chatId))'));
+  assert.ok(app.includes('pinLoad=loadPinnedMessage(key)'));
+  assert.ok(app.includes('Promise.all([historyLoad,pinLoad])'));
 });
 
 test('photos and videos selected together are sent as one album message with at most nine items', () => {

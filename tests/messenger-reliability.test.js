@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
@@ -79,7 +80,174 @@ test('shared contact opens the recipient and profile share opens a chat chooser'
   assert.match(app, /\$\('shareDirectContact'\)\.onclick=\(\)=>openForwardChooser/);
 });
 
-test('direct chats keep a per-account local index when membership rows are temporarily empty',()=>{assert.match(app,/function directChatIndexKey\(\)/);assert.match(app,/function persistDirectChatIndex\(\)/);assert.match(app,/if\(!ids\.length\)\{conversations=mergeDirectChatRows\(readDirectChatIndex\(\)/)});
+test('direct chats keep a per-account local index when membership rows are temporarily empty',()=>{assert.match(app,/function directChatIndexKey\(\)/);assert.match(app,/function persistDirectChatIndex\(\)/);assert.match(app,/if\(!ids\.length\)\{recordSupabaseInfo\('Восстановление личных чатов'/);assert.match(app,/conversations=mergeDirectChatRows\(readDirectChatIndex\(\),current\?\[current\]:\[\]\)/)});
+
+test('failed send in a previous chat updates that chat cache without replacing current messages', () => {
+  const start = app.indexOf('function cacheFailedDirectMessage(target,row)');
+  const end = app.indexOf('function recordDirectMessageChange(', start);
+  assert.ok(start >= 0 && end > start);
+  const cache = new Map([['chat-a', [{ id: 'a-pending' }]]]);
+  let lastFresh;
+  const context = vm.createContext({
+    current: { id: 'chat-b' }, messages: [{ id: 'b-message' }], messageCache: cache,
+    cacheDirectMessages(key, rows, fresh) { cache.set(String(key), rows.slice()); lastFresh = fresh; }
+  });
+  vm.runInContext(app.slice(start, end) + '\nthis.cacheFailedDirectMessage=cacheFailedDirectMessage;', context);
+
+  context.cacheFailedDirectMessage({ id: 'chat-a' }, { id: 'a-pending', failed: true });
+
+  assert.deepEqual(Array.from(context.messages, row => row.id), ['b-message']);
+  assert.deepEqual(Array.from(context.messageCache.get('chat-a'), row => row.id), ['a-pending']);
+  assert.equal(context.messageCache.get('chat-a')[0].failed, true);
+  assert.equal(context.messageCache.has('chat-b'), false);
+  assert.equal(lastFresh, false);
+});
+
+test('fresh chat history renders without waiting for the pin lookup', async () => {
+  const start = app.indexOf('async function loadMessages()');
+  const end = app.indexOf('\nfunction markCurrentConversationRead', start);
+  assert.ok(start >= 0 && end > start);
+  let resolvePin;
+  let rendered = 0;
+  const rows = [{ id: 'm-1', sender: 'peer', created_at: '2026-12-24T10:00:00Z' }];
+  const context = vm.createContext({
+    current: { id: 'chat-a', last_read_at: null }, user: { id: 'me' }, directMessageLoadSeq: 0,
+    messages: rows.slice(), messageCache: new Map([['chat-a', rows.slice()]]),
+    messageCacheAt: new Map([['chat-a', Date.now()]]), conversations: [{ id: 'chat-a', last: null }],
+    loadPinnedMessage: () => new Promise(resolve => { resolvePin = resolve; }),
+    renderMessages() { rendered += 1; }, markCurrentConversationRead() {}
+  });
+  vm.runInContext(app.slice(start, end) + '\nthis.loadMessages=loadMessages;', context);
+
+  await context.loadMessages();
+  assert.equal(rendered, 1);
+  assert.equal(typeof resolvePin, 'function');
+
+  resolvePin(true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(rendered, 2);
+});
+
+test('cold message history query starts in parallel with the pin lookup', async () => {
+  const start = app.indexOf('async function loadMessages()');
+  const end = app.indexOf('\nfunction markCurrentConversationRead', start);
+  assert.ok(start >= 0 && end > start);
+  let resolvePin, resolveHistory;
+  let historyStarted = false;
+  let rendered = 0;
+  const query = {
+    select() { return query; }, eq() { return query; }, order() { return query; },
+    limit() { historyStarted = true; return new Promise(resolve => { resolveHistory = resolve; }); }
+  };
+  const context = vm.createContext({
+    current: { id: 'chat-a', last_read_at: null }, user: { id: 'me' }, directMessageLoadSeq: 0,
+    messages: [], messageCache: new Map(), messageCacheAt: new Map(), conversations: [{ id: 'chat-a', last: null }],
+    settings: {}, directMessageChanges: new Map(),
+    loadPinnedMessage: () => new Promise(resolve => { resolvePin = resolve; }),
+    sb: { from() { return query; } }, cacheDirectMessages() {}, renderMessages() { rendered += 1; },
+    markCurrentConversationRead() {}, refreshSignedMediaUrls() { return Promise.resolve(); }
+  });
+  vm.runInContext(app.slice(start, end) + '\nthis.loadMessages=loadMessages;', context);
+
+  const loading = context.loadMessages();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(historyStarted, true);
+  assert.equal(rendered, 0);
+
+  resolveHistory({ data: [], error: null });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(rendered, 0);
+  resolvePin(true);
+  await loading;
+  assert.ok(rendered >= 1);
+});
+
+test('retry clears only the matching failed text and preserves a newer draft', async () => {
+  const start = app.indexOf('async function sendMessage(');
+  const end = app.indexOf("\n$('sendBtn')", start);
+  assert.ok(start >= 0 && end > start);
+
+  async function retryWithDraft(draft, shouldFail = false) {
+    const retryRow = { id: 'pending-1', conversation_id: 'chat-a', sender: 'me', body: 'failed body', kind: 'text', created_at: '2026-12-24T10:00:00Z', failed: true };
+    const input = { value: draft };
+    const messageCache = new Map();
+    const context = vm.createContext({
+      current: { id: 'chat-a' }, user: { id: 'me' }, messages: [retryRow], messageCache,
+      directMessageChanges: new Map(),
+      $(id) { return id === 'messageInput' ? input : id === 'messages' ? { scrollTop: 0, scrollHeight: 0 } : null; },
+      recordDirectMessageChange() {}, cacheFailedDirectMessage() {}, cacheDirectMessages() {}, renderMessages() {}, setConversationLast() {}, updateComposerControls() {},
+      restoreMessageDraft(target, value) { if (!target.value) target.value = value; else if (target.value !== value && !target.value.startsWith(value + '\n')) target.value = value + '\n' + target.value; },
+      sb: { from() { const query = { insert() { return query; }, select() { return query; }, single() { return Promise.resolve(shouldFail ? { data: null, error: new Error('offline') } : { data: { id: 55, conversation_id: 'chat-a', sender: 'me', body: 'failed body', kind: 'text', created_at: '2026-12-24T10:00:01Z' }, error: null }); } }; return query; } },
+      friendlyUserError() { return 'send failed'; }, toast() {}
+    });
+    vm.runInContext(app.slice(start, end) + '\nthis.sendMessage=sendMessage;', context);
+    const sent = await context.sendMessage('failed body', 'text', null, retryRow);
+    return { sent, value: input.value };
+  }
+
+  assert.deepEqual(await retryWithDraft('failed body'), { sent: true, value: '' });
+  assert.deepEqual(await retryWithDraft('new draft'), { sent: true, value: 'new draft' });
+  assert.deepEqual(await retryWithDraft('failed body', true), { sent: false, value: 'failed body' });
+});
+
+test('older-page media completion cannot append messages into a newly opened chat', async () => {
+  const start = app.indexOf('async function loadOlderMessages()');
+  const end = app.indexOf('async function refreshSignedMediaUrls(', start);
+  assert.ok(start >= 0 && end > start);
+  let resolveMedia;
+  let refreshStarted = false;
+  let rendered = 0;
+  const box = { scrollHeight: 120, scrollTop: 10 };
+  const context = vm.createContext({
+    current: { id: 'chat-a' }, messages: [{ id: 'a-latest', created_at: '2026-01-02T00:00:00Z' }],
+    hasMoreMessages: true, loadingOlderMessages: false, directMessageLoadSeq: 5,
+    $: id => id === 'messages' ? box : ({ remove() {} }),
+    sb: { from() { const query = { select() { return query; }, eq() { return query; }, or() { return query; }, order() { return query; }, limit() { return Promise.resolve({ data: [{ id: 'a-older', created_at: '2026-01-01T00:00:00Z' }], error: null }); } }; return query; } },
+    refreshSignedMediaUrls() { refreshStarted = true; return new Promise(resolve => { resolveMedia = resolve; }); },
+    cacheDirectMessages() {}, renderMessages() { rendered += 1; }, toast() {}
+  });
+  vm.runInContext(app.slice(start, end) + '\nthis.loadOlderMessages=loadOlderMessages;', context);
+
+  const loading = context.loadOlderMessages();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(refreshStarted, true);
+  context.current = { id: 'chat-b' };
+  context.messages = [{ id: 'b-message' }];
+  context.directMessageLoadSeq += 1;
+  resolveMedia();
+  await loading;
+
+  assert.deepEqual(Array.from(context.messages, row => row.id), ['b-message']);
+  assert.equal(rendered, 0);
+});
+
+test('stale direct realtime errors are ignored after switching chats and useful details are retained', () => {
+  const start = app.indexOf('function realtimeFailureDetails(status,error)');
+  const end = app.indexOf('function subscribeChat(', start);
+  assert.ok(start >= 0 && end > start);
+  const currentChannel = { id: 'new-channel' };
+  const infos = [];
+  const toasts = [];
+  const context = vm.createContext({
+    current: { id: 'chat-b' }, channel: currentChannel,
+    recordSupabaseInfo: (...args) => infos.push(args),
+    console: { warn() {} }, toast: message => toasts.push(message)
+  });
+  vm.runInContext(app.slice(start, end) + '\nthis.handleDirectChatRealtimeStatus=handleDirectChatRealtimeStatus;', context);
+
+  assert.equal(context.handleDirectChatRealtimeStatus('chat-a', 'CHANNEL_ERROR', { code: 'closed' }, { id: 'old-channel' }), false);
+  assert.equal(infos.length, 0);
+  assert.equal(toasts.length, 0);
+
+  assert.equal(context.handleDirectChatRealtimeStatus('chat-b', 'CHANNEL_ERROR', { code: 'websocket_error', message: 'socket closed', cause: { message: 'network reset' } }, currentChannel), true);
+  assert.equal(infos.length, 1);
+  assert.match(infos[0][1], /status=CHANNEL_ERROR/);
+  assert.match(infos[0][1], /code=websocket_error/);
+  assert.match(infos[0][1], /cause=network reset/);
+  assert.equal(toasts.length, 1);
+  assert.match(app, /communityPresenceChannel!==subscription\|\|String\(activeCommunity\?\.id\)!==key/);
+});
+
 test('media composer is a full-screen preview with back, more, arrows, thumbnails and voice action',()=>{for(const token of ['media-preview-screen','mediaPreviewPrev','mediaPreviewNext','mediaPreviewThumbs','mediaPreviewVoice'])assert.ok(app.includes(token));assert.match(styles,/body \.media-preview-dialog\{position:fixed!important;inset:0!important/)});
 test('recent media are deduplicated by storage object and album items are included',()=>{assert.match(app,/message\.kind==='album'/);assert.match(app,/seenRecent\.has\(key\)/)});
 test('album previews say photo for photo-only albums',()=>{assert.match(app,/function albumKindLabel\(message\)/);assert.match(app,/return !types\.length\|\|types\.every\(type=>type\.startsWith\('image\/'\)\)\?'Фото'/)});
@@ -103,7 +271,8 @@ test('joining from an open community refreshes membership before reopening it',(
  assert.match(app,/await loadCommunities\(true\);activeCommunity=null;await openCommunity\(c\.id\)/);
 });
 test('date marker follows the measured header and pinned-banner offset',()=>{
- assert.match(app,/dateTop=pinVisible\?Math\.max\(headerBottom\+8,pinRect\.bottom-portRect\.top\+8\):headerBottom\+8/);
+ assert.match(app,/dateTop=Math\.max\(4,/);
+ assert.match(app,/pinVisible\?Math\.max\(headerBottom,pinRect\.bottom-portRect\.top\)/);
  assert.match(styles,/top:var\(--date-stick-top,8px\)!important/);
 });
 test('multi-select tray stays in layout and does not cover the composer',()=>{
