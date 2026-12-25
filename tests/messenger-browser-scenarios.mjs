@@ -203,6 +203,10 @@ export async function checkMessengerScenarios(page, mobile) {
   await page.locator('[data-album-next]').click();
   assert.equal(await page.locator('[data-album-count]').textContent(), '2 / 2');
   await page.locator('[data-album-close]').click();
+  await page.locator('.bubble .body').filter({ hasText: 'Общая подпись альбома' }).click();
+  await page.locator('.glass-popover:not(.is-closing) [data-pop-action="pin"]').click();
+  await page.locator('#pinnedBar:not(.hidden) img.pin-thumb').waitFor();
+  assert.equal(await page.locator('#pinnedBar img.pin-thumb').getAttribute('src'), JSON.parse(album.body).items[0].url);
   // Recent media opens the same full-screen caption preview and reuses stored files.
   await page.evaluate(() => {
     const album = messages.find(m => m.kind === 'album');

@@ -1624,7 +1624,9 @@ function renderPinnedMessage(containerId,key,rows){
  const item=(rows||[]).find(m=>String(m.id)===String(pinnedId));
  if(!item){bar.classList.add('hidden');bar.innerHTML='';updateConversationGeometry();return}
  const text=item.deleted?'Сообщение удалено':messagePreviewText(item);
-  const safeMediaUrl=httpUrl(item.file_url),media=safeMediaUrl&&['image','gif'].includes(item.kind)?'<img class="pin-thumb" src="'+esc(safeMediaUrl)+'" alt="">':safeMediaUrl&&item.kind==='video'?'<video class="pin-thumb" src="'+esc(safeMediaUrl)+'" muted playsinline preload="metadata"></video>':'';
+  const albumItem=item.kind==='album'?(parseAlbumPayload(item.body)?.items||[]).find(file=>/^(image|video)\//i.test(String(file.type||''))&&httpUrl(file.url)):null;
+  const mediaKind=albumItem?(String(albumItem.type).toLowerCase().startsWith('video/')?'video':'image'):item.kind;
+  const safeMediaUrl=item.deleted?'':httpUrl(albumItem?.url||item.file_url),media=safeMediaUrl&&['image','gif'].includes(mediaKind)?'<img class="pin-thumb" src="'+esc(safeMediaUrl)+'" alt="">':safeMediaUrl&&mediaKind==='video'?'<video class="pin-thumb" src="'+esc(safeMediaUrl)+'" muted playsinline preload="metadata"></video>':'';
  bar.innerHTML=media+'<span class="pin-mark">'+icon('pin')+'</span><span class="pin-copy"><b>Закреплённое сообщение</b><small>'+esc(String(text).slice(0,100))+'</small></span><button class="pin-jump" type="button" data-jump-pin="'+esc(item.id)+'" aria-label="Перейти к сообщению">'+icon('next')+'</button><button class="pin-remove" type="button" data-unpin-key="'+esc(key)+'" aria-label="Открепить">'+icon('close')+'</button>';
  bar.classList.remove('hidden');updateConversationGeometry();
 }
