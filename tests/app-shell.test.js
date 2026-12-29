@@ -285,14 +285,14 @@ test('starting a direct chat fetches the full public profile and validates the R
 });
 
 test('direct chat profile screen renders the counterpart identity fields from the loaded profile', () => {
-  const start = app.indexOf('function openDirectProfile(){');
+  const start = app.indexOf('function personProfileHero(');
   const end = app.indexOf('\nfunction updateComposerControls', start);
   const block = app.slice(start, end);
-  assert.match(block, /directProfileAvatarMarkup\(p\)/);
+  assert.match(block, /directProfileAvatarMarkup\(person\)/);
   assert.match(block, /esc\(name\)/);
-  assert.match(block, /usernameCard\(p\.username\)/);
-  assert.match(block, /descriptionMarkup\(p\.bio/);
-  assert.match(block, /esc\(p\.badge\|\|''\)/);
+  assert.match(block, /usernameCard\(person\?\.username\)/);
+  assert.match(block, /descriptionMarkup\(person\?\.bio/);
+  assert.match(block, /esc\(person\?\.badge\|\|''\)/);
 });
 
 test('sending a direct message rolls back failed optimistic inserts and updates the chat list on success', () => {
@@ -376,7 +376,7 @@ test('ошибки отправки личных сообщений остают
 });
 
 test('информация о собеседнике загружает свежий публичный профиль по ID', () => {
-  const profile = app.slice(app.indexOf('async function openDirectProfile()'), app.indexOf('function updateComposerControls()', app.indexOf('async function openDirectProfile()')));
+  const profile = app.slice(app.indexOf('async function openDirectProfile('), app.indexOf('function updateComposerControls()', app.indexOf('async function openDirectProfile(')));
   assert.match(profile, /from\('public_profiles'\)/);
   assert.match(profile, /eq\('id',peerId\)\.maybeSingle\(\)/);
   assert.match(profile, /signProfileRows\(\[data\]\)/);
@@ -389,12 +389,12 @@ test('диагностика Supabase доступна через debug=1 и х�
   assert.match(app, /error\.code/);
   assert.match(app, /error\.details/);
   assert.match(app, /error\.hint/);
-  assert.match(html, /app\.js\?v=20261225-chat-history3/);
+  assert.match(html, /app\.js\?v=[\w-]+/);
 });
 
 
 test('панель отладки подключается перед app.js отдельным скриптом', () => {
-  assert.ok(html.indexOf('supabase-debug-start.js?v=20261224-debug4') < html.indexOf('app.js?v=20261225-chat-history3'));
+  assert.ok(html.indexOf('supabase-debug-start.js?v=20261224-debug4') < html.indexOf('app.js?v='));
   assert.match(html, /supabase-debug-start\.js\?v=20261224-debug4/);
 });
 
@@ -457,8 +457,8 @@ test('photos and videos selected together are sent as one album message with at 
 });
 
 test('reselecting recent media uses the new caption instead of the original message body', () => {
-  assert.ok(app.includes("const caption=$('recentMediaCaption')?.value.trim()||''"));
-  assert.ok(app.includes("const album=items.length>1,body=album?JSON.stringify({__bobikAlbum:1,caption,items}):caption"));
+  assert.ok(app.includes("const caption=$('mediaCaption')?.value.trim()||''"));
+  assert.ok(app.includes("const album={__bobikAlbum:1,caption,items,"));
   assert.ok(!app.includes("body:m.body||''"));
 });
 
@@ -474,7 +474,7 @@ test('long press starts multi-select in direct chats and communities, then taps 
 
 test('contact cards open the referenced user and contact sharing opens a chat picker', () => {
   assert.ok(app.includes('openSharedContactMessage'));
-  assert.ok(app.includes('await startChat(peerId)'));
+  assert.ok(app.includes('openPublicProfileCard(peerId)') && app.includes('void startChat(id)'));
   assert.ok(app.includes("kind:'contact'"));
   assert.ok(app.includes('allowCurrentChat'));
 });
