@@ -103,7 +103,8 @@
       if (!rect.width || !rect.height || !port.getClientRects().length) { if (badge) badge.hidden = true; continue; }
       const pin = port.parentElement?.querySelector(':scope > .pinned-message:not(.hidden)');
       const pinRect = pin?.getBoundingClientRect();
-      const top = Math.max(rect.top, pinRect?.bottom || 0) + 6;
+      const headRect = port.parentElement?.querySelector(':scope > .chathead')?.getBoundingClientRect();
+      const top = Math.max(rect.top, headRect?.bottom || 0, pinRect?.bottom || 0) + 6;
       const days = [...port.querySelectorAll(':scope > .day.glass-date')];
       let label = days[0]?.textContent || '';
       for (const day of days) {
@@ -119,6 +120,9 @@
       if (badge.textContent !== label) badge.textContent = label;
       badge.style.left = (rect.left + rect.width / 2) + 'px';
       badge.style.top = top + 'px';
+      // Дата не должна висеть поверх страниц и окон, открытых над чатом.
+      const under = document.elementFromPoint(rect.left + rect.width / 2, top + 12);
+      if (under && !port.contains(under)) badge.hidden = true;
     }
   }
   const scheduleDates = () => { if (!dateFrame) dateFrame = requestAnimationFrame(updateDates); };
@@ -128,6 +132,7 @@
     if (records.some(record => record.target instanceof Element && record.target.closest('#messages,.community-timeline,.comments-page-list,#pinnedBar,#communityPinned,#screen,#chatScreen'))) scheduleDates();
   }).observe(document.body, { childList: true, subtree: true });
   scheduleDates();
+  setInterval(scheduleDates, 300);
 
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-album-open]');
@@ -185,59 +190,7 @@
     }, 300);
   });
 
-  // The discovery section shares one compact pager across people, groups and channels.
-  const directoryHeading = $('peopleSection'), peopleList = $('suggestions');
-  if (directoryHeading && peopleList) {
-    const categories = ['Люди', 'Группы', 'Каналы'];
-    const directory = document.createElement('div');
-    directory.className = 'chatlist directory-list'; directory.hidden = true;
-    peopleList.after(directory);
-    const title = document.createElement('strong');
-    const controls = document.createElement('span'); controls.className = 'directory-controls';
-    const previous = document.createElement('button'), next = document.createElement('button');
-    for (const [button, label, glyph] of [[previous, 'Предыдущий раздел', 'back'], [next, 'Следующий раздел', 'next']]) {
-      button.type = 'button'; button.className = 'directory-arrow'; button.setAttribute('aria-label', label); button.innerHTML = icon(glyph, 17);
-      controls.append(button);
-    }
-    directoryHeading.replaceChildren(title, controls); directoryHeading.classList.add('directory-heading');
-    let index = 0, fingerprint = '', touchStart = null;
-    const draw = () => {
-      title.textContent = categories[index];
-      const visible = !directoryHeading.classList.contains('hidden') && activeTab === 'chats';
-      peopleList.classList.toggle('directory-hidden', index !== 0);
-      directory.hidden = !visible || index === 0;
-      if (!visible || index === 0) return;
-      const rows = myCommunities.filter(c => c.kind === (index === 1 ? 'group' : 'channel')).slice(0, 8);
-      const key = JSON.stringify([index, rows.map(c => [c.id, c.title, c.username, c.avatar_url, c.myRole])]);
-      if (key === fingerprint) return;
-      fingerprint = key; directory.replaceChildren();
-      if (!rows.length) {
-        const empty = document.createElement('p'); empty.className = 'small muted directory-empty';
-        empty.textContent = index === 1 ? 'Пока нет доступных групп.' : 'Пока нет доступных каналов.';
-        directory.append(empty); return;
-      }
-      for (const row of rows) {
-        const button = document.createElement('button'); button.type = 'button'; button.className = 'chatrow';
-        const picture = document.createElement('span'); picture.className = 'avatar'; picture.innerHTML = avatar(row.avatar_url, row.title);
-        const meta = document.createElement('span'); meta.className = 'chatmeta';
-        const name = document.createElement('span'); name.className = 'chatname'; name.textContent = row.title;
-        const detail = document.createElement('span'); detail.className = 'preview'; detail.textContent = row.username ? '@' + row.username : (index === 1 ? 'Группа' : 'Канал');
-        meta.append(name, detail); button.append(picture, meta);
-        button.onclick = () => void openCommunity(row.id); directory.append(button);
-      }
-    };
-    const change = delta => { index = (index + delta + categories.length) % categories.length; fingerprint = ''; draw(); };
-    previous.onclick = () => change(-1); next.onclick = () => change(1);
-    directoryHeading.addEventListener('touchstart', e => { touchStart = e.touches[0]?.clientX; }, { passive: true });
-    directoryHeading.addEventListener('touchend', e => {
-      const dx = (e.changedTouches[0]?.clientX ?? touchStart) - touchStart;
-      if (Math.abs(dx) > 45) change(dx < 0 ? 1 : -1);
-      touchStart = null;
-    }, { passive: true });
-    document.addEventListener('bg-inbox-changed', draw);
-    new MutationObserver(draw).observe(directoryHeading, { attributes: true, attributeFilter: ['class'] });
-    draw();
-  }
+  // Под чатами остаётся только список людей.
 
   // Treat the empty space beside a community message as part of its row.
   let rowTimer = 0, rowStart = null, rowHeldUntil = 0;

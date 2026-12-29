@@ -472,7 +472,7 @@ function renderLists(){
   return {key:(direct?'chat:':'community:')+id,at:last?.created_at||row?.last_message_at||row?.created_at,node};
  });
  for(const entry of window.BobikMessengerModel.orderChats(entries,pinnedOrder))list.append(entry.node);
- const peopleFiltered=people.filter(p=>matchesPersonSearch(p,q)).slice(0,q?30:8);
+ const peopleFiltered=people.filter(p=>matchesPersonSearch(p,q)).filter(p=>q||!window.bgHidden?.has(String(p.id))).slice(0,q?30:8);
   $('suggestions').innerHTML=peopleFiltered.map(p=>'<button class="chatrow" data-person="'+esc(p.id)+'"><div class="avatar">'+avatar(p.avatar_url,p.name)+'</div><div class="chatmeta"><div class="chatname">'+esc(p.name)+' '+esc(p.badge||'')+'</div><div class="preview">🐶 @'+esc(p.username)+'</div></div><span class="iconbtn" style="width:30px;height:30px">'+icon('plus',17)+'</span></button>').join('')||(q?'<p class="small muted" style="padding:10px">Люди не найдены.</p>':'<p class="small muted" style="padding:10px">Пока нет предложений.</p>');
  document.dispatchEvent(new Event('bg-inbox-changed'));
 }
@@ -917,7 +917,7 @@ function handleDirectChatRealtimeStatus(chatId,status,error,subscription){
  if(status!=='CHANNEL_ERROR'&&status!=='TIMED_OUT')return false;
  if(String(current?.id)!==String(chatId)||channel!==subscription)return false;
  const details=realtimeFailureDetails(status,error);recordSupabaseInfo('Realtime личного чата',details);console.warn('Direct chat realtime unavailable:',details,error||null);
- toast('История чата открыта, но мгновенные обновления сейчас недоступны. Подробности — в диагностике.');return true;
+ toast('Нет мгновенных обновлений. Проверьте связь.');return true;
 }
 function subscribeChat(chatId){
  if(!chatId||String(current?.id)!==String(chatId))return;
@@ -1835,7 +1835,7 @@ function openAttachmentMenu(context='chat'){
 }
 function openMediaChooser(context='chat'){
  const community=context==='community',comments=context==='comments',source=community?communityPosts:comments?[]:messages;
- const recentSource=[];for(const message of [...(source||[])].reverse()){if(message.deleted)continue;if(message.kind==='album'){for(const item of [...(parseAlbumPayload(message.body)?.items||[])].reverse())recentSource.push({id:String(message.id)+':'+String(item.path||item.url),file_url:item.url,kind:String(item.type||'').startsWith('video/')?'video':'image',file_name:item.name,file_mime:item.type,file_size:item.size})}else if(message.file_url&&['image','video','gif'].includes(message.kind))recentSource.push(message)}const recent=window.BobikMessengerModel.uniqueRecentMedia(recentSource,item=>{const ref=parseStorageObjectRef(item.file_url);return ref?ref.bucket+'/'+ref.path:String(item.file_url||'').split('?')[0]}).slice(0,12);
+ const recentSource=[];for(const message of [...(source||[])].reverse()){if(message.deleted)continue;if(message.kind==='album'){for(const item of [...(parseAlbumPayload(message.body)?.items||[])].reverse())recentSource.push({id:String(message.id)+':'+String(item.path||item.url),file_url:item.url,kind:String(item.type||'').startsWith('video/')?'video':'image',file_name:item.name,file_mime:item.type,file_size:item.size})}else if(message.file_url&&['image','video','gif'].includes(message.kind))recentSource.push(message)}const recent=window.BobikMessengerModel.uniqueRecentMedia(recentSource,item=>{const ref=parseStorageObjectRef(item.file_url);if(item.file_name&&item.file_size)return item.file_name+'|'+item.file_size;return ref?ref.bucket+'/'+ref.path:String(item.file_url||'').split('?')[0]}).slice(0,12);
  const tiles=recent.map(m=>'<button type="button" class="recent-media-tile" data-recent-media="'+esc(m.id)+'">'+(m.kind==='video'?'<video src="'+esc(m.file_url)+'" muted playsinline preload="metadata"></video>':'<img src="'+esc(m.file_url)+'" alt="">')+'<span class="recent-media-check">'+icon('check',16)+'</span></button>').join('');
  openModal('<div class="media-chooser"><div class="dialog-head"><div><span class="eyebrow">МЕДИА</span><h3>Фото и видео</h3></div><button class="iconbtn" id="mediaChooserClose" aria-label="Закрыть">×</button></div>'+
   '<div class="camera-launch-card"><span class="camera-launch-icon">'+icon('camera')+'</span><div><b>Сделать снимок</b><small>Камера с собственным предпросмотром</small></div><button type="button" class="btn primary" id="cameraLaunch">Камера</button></div>'+

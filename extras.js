@@ -1,7 +1,10 @@
 // Ссылки и @упоминания, компактные реакции, карточка юзернейма.
 (()=>{
 const css=document.createElement('style');
-css.textContent=`body .direct-info-card,body .direct-info-hero,body .profile-username-card{height:auto!important;max-height:none!important;overflow:visible!important;flex-shrink:0!important}
+css.textContent=`body .chat-filter-strip{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}body .chat-filter-strip>*{flex:none}
+body .chatrow .chatmeta{flex:1;min-width:0}body .chatrow .chatline{display:flex;align-items:baseline;gap:8px;width:100%}
+body .chatrow .chatname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body .chatrow .chat-time{margin-left:auto;flex:none}
+body .direct-info-card,body .direct-info-hero,body .profile-username-card{height:auto!important;max-height:none!important;overflow:visible!important;flex-shrink:0!important}
 .bubble .body a,.community-message-content .body a{color:var(--accent,#4c9fff);text-decoration:underline;overflow-wrap:anywhere}
 .popover-reactions{flex-wrap:wrap;max-width:264px}
 .popover-reactions.bg-short [data-value]:nth-of-type(n+6){display:none}
@@ -53,3 +56,32 @@ document.addEventListener('click',async e=>{
  await openPublicProfileCard(data.id);
 },true);
 })();
+
+// Экран подписи к медиа: заметный микрофон, парные стрелки, голосовое не теряет выбранные файлы.
+(()=>{
+const css=document.createElement('style');
+css.textContent=`body .settings-row-arrow .icon-svg{transform:none!important}body .dog-avatar .dog-face{width:auto!important;height:auto!important}body .profile-card .profile-actions{display:none}
+#mediaPreviewVoice{color:#fff}#mediaPreviewPrev svg{display:none}#mediaPreviewPrev::after{content:'‹';font-size:26px;line-height:1}#mediaQueueProgress[hidden]{display:none!important}`;
+document.head.append(css);
+new MutationObserver(()=>{const bar=document.getElementById('mediaQueueProgress');if(!bar)return;const idle=!document.getElementById('mediaPreviewSend')?.disabled;if(bar.hidden!==idle)bar.hidden=idle}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+document.addEventListener('click',e=>{
+ if(!e.target.closest('#mediaPreviewVoice'))return;
+ const send=document.getElementById('mediaPreviewSend'),back=document.getElementById('mediaPreviewClose'),chat=current?.id;
+ if(!chat||!send||send.disabled)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ let cancelled=false,tries=0;back.addEventListener('click',()=>{cancelled=true});send.click();
+ const wait=setInterval(()=>{
+  const open=send.isConnected&&send.getClientRects().length;
+  if(cancelled||++tries>600||(open&&!send.disabled))return clearInterval(wait);
+  if(!open){clearInterval(wait);if(current?.id===chat)toggleVoiceRecording('chat')}
+ },200);
+},true);
+})();
+
+// Плашка ответа стоит прямо над полем ввода, а не под шапкой чата.
+setInterval(()=>{
+ const bar=document.querySelector('#chatScreen .reply-compose-bar'),input=document.querySelector('#chatScreen .composer');
+ if(!bar||!input)return;
+ const r=input.getBoundingClientRect();if(!r.width||!bar.offsetHeight)return;
+ Object.assign(bar.style,{position:'fixed',zIndex:'30',left:r.left+'px',width:r.width+'px',boxSizing:'border-box',top:(r.top-bar.offsetHeight-6)+'px',background:'var(--surface,#1d2b36)',borderRadius:'16px'});
+},150);
